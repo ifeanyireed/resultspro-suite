@@ -114,6 +114,11 @@ func (h *ExamHandler) GetSubjectsByExam(c *gin.Context) {
 	}
 
 	userID, exists := c.Get("userId")
+	var user models.User
+	if exists {
+		database.DB.First(&user, "id = ?", userID)
+	}
+
 
 	type SimpleTopic struct {
 		Name      string `json:"name"`
@@ -206,6 +211,8 @@ func (h *ExamHandler) GetSubjectsByExam(c *gin.Context) {
 			McqCount:  mcqCount,
 			TheoryCount: theoryCount,
 			Completed: completed,
+				IsLocked:  exists && utils.IsSubjectLocked(&user, exam.Name, fmt.Sprintf("%d", subject.ID)),
+
 			Color:     subject.Color,
 			Reward:    10,
 			Topics:    subjectTopics,
@@ -284,6 +291,11 @@ func (h *ExamHandler) GetTopicsBySubject(c *gin.Context) {
 	}
 
 	userID, exists := c.Get("userId")
+	var user models.User
+	if exists {
+		database.DB.First(&user, "id = ?", userID)
+	}
+
 
 	type TopicInfo struct {
 		ID         int    `json:"id"`
@@ -506,6 +518,11 @@ func (h *ExamHandler) GetSubjectById(c *gin.Context) {
 func (h *ExamHandler) GetYearsBySubject(c *gin.Context) {
 	subjectIdStr := c.Param("subjectId")
 	userID, exists := c.Get("userId")
+	var user models.User
+	if exists {
+		database.DB.First(&user, "id = ?", userID)
+	}
+
 
 	var subject models.Subject
 	if id, err := strconv.Atoi(subjectIdStr); err == nil {

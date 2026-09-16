@@ -16,6 +16,8 @@ interface Subject {
   name: string;
   questions: number;
   completed: number;
+  isLocked?: boolean;
+
   color: string;
   reward: number;
 }
@@ -216,16 +218,23 @@ export default function SubjectSelectionPage() {
               {filteredSubjects.map((sub, i) => (
                 <motion.div key={sub.id} variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }} className="h-full">
                 <Link
-                  href={`/practice/${examId}/${sub.id}`}
-                  onClick={(e) => handleSubjectClick(e, sub.id)}
-                  className="group p-6 rounded-[1.5rem] shadow-sm hover:-translate-y-1 transition-transform overflow-hidden relative flex flex-col h-full"
+                  href={sub.isLocked ? "#" : `/practice/${examId}/${sub.id}`}
+                  onClick={(e) => {
+                    if (sub.isLocked) {
+                      e.preventDefault();
+                      alert("You have reached the maximum number of papers allowed by your ICAN plan. Upgrade to access more.");
+                    } else {
+                      handleSubjectClick(e, sub.id);
+                    }
+                  }}
+                  className={`group p-6 rounded-[1.5rem] shadow-sm hover:-translate-y-1 transition-transform overflow-hidden relative flex flex-col h-full ${sub.isLocked ? 'opacity-60 grayscale cursor-not-allowed' : ''}`}
                 >
                   <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-[#041533] rounded-full filter blur-[3rem] opacity-60"></div>
                   <div className="absolute -top-12 -left-12 w-40 h-40 bg-white/10 rounded-full filter blur-[3rem] opacity-20"></div>
                   <div className="relative z-10 flex flex-col h-full">
                   <div className="flex justify-between items-start mb-6">
                     <div className="icon-box w-12 h-12 rounded-2xl flex items-center justify-center bg-white/20 backdrop-blur-sm text-white group-hover:scale-110 group-hover:bg-white transition-all">
-                      <BookOpen className="w-6 h-6" />
+                      {sub.isLocked ? <Lock className="w-6 h-6" /> : <BookOpen className="w-6 h-6" />}
                     </div>
                     <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/20 text-white border border-white/10">
                       <Coins className="w-3.5 h-3.5" />
