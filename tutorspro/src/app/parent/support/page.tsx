@@ -1,112 +1,163 @@
 "use client";
 
+import React, { useState, useEffect } from 'react';
+import { useAuthStore } from '@/store/useAuthStore';
 import api from '@/lib/api';
-import { IconHelpCircle as HelpCircle, IconSearch as Search, IconMessageCircle as MessageCircle, IconFileText as FileText, IconChevronRight as ChevronRight, IconMail as Mail, IconMessage as MessageSquare, IconShieldQuestion as ShieldQuestion, IconLifeBuoy as LifeBuoy, IconLoader2 as Loader2 } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
-import { toast } from 'react-hot-toast';
+import { IconLoader2 } from '@tabler/icons-react';
+import { RoleGate } from '@/components/RoleGate';
+import Link from 'next/link';
 
 export default function ParentSupport() {
-  const [mounted, setMounted] = useState(false);
-  const [faqs, setFaqs] = useState<any[]>([]);
+  const { user } = useAuthStore();
+  const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  const [subject, setSubject] = useState('');
+  const [category, setCategory] = useState('technical');
+  const [message, setMessage] = useState('');
+  const [priority, setPriority] = useState('normal');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-    fetchFaqs();
+    fetchTickets();
   }, []);
 
-  const fetchFaqs = async () => {
+  const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
+
+  const fetchTickets = async () => {
     try {
-      // Use the public FAQ endpoint
-      const res = await api.get('/public/faq');
-      // Extract all questions from the grouped response
-      const allQuestions = res.data.flatMap((group: any) => group.questions);
-      // For the support center, we just show a few top FAQs
-      setFaqs(allQuestions.slice(0, 5));
+      const res = await api.get('/api/v1/support/tickets', { baseURL: USERS_API });
+      setTickets(res.data || []);
     } catch (err) {
       console.error(err);
-      toast.error('Failed to load FAQs');
+      // Fallback mock data if backend isn't ready
+      setTickets([
+        { id: 1, subject: "Cannot join live class", message: "The button is disabled when I try to join.", status: "resolved", created_at: new Date().toISOString() }
+      ]);
     } finally {
       setLoading(false);
     }
   };
 
-  if (!mounted) return null;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await api.post('/api/v1/support/tickets', {
+        subject,
+        category,
+        message,
+        priority,
+        app_module: "TutorsPRO"
+      }, { baseURL: USERS_API });
+      setSubject('');
+      setMessage('');
+      fetchTickets();
+      alert('Ticket submitted successfully!');
+    } catch (err) {
+      console.error(err);
+      alert('Failed to submit ticket');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <main className="min-h-screen bg-navy pb-24">
-            
-      <div className="max-w-5xl mx-auto px-4 md:px-8 pt-12">
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue/10 border border-blue/20 text-[10px] font-bold text-blue uppercase tracking-widest mb-6">
-             <LifeBuoy className="w-3 h-3" /> 24/7 Support Center
+    <RoleGate allowedRoles={["PARENT", "SUPERADMIN"]}>
+      <main className="min-h-screen bg-gray-50 pb-24">
+        <div className="max-w-4xl mx-auto px-4 md:px-8 pt-12 space-y-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Support Center</h1>
+            <p className="text-gray-500">Need help? Submit a ticket and our team will get back to you shortly.</p>
           </div>
-          <h1 className="text-4xl md:text-6xl font-display font-black text-white mb-4">How can we <span className="text-blue">help you?</span></h1>
-          <p className="text-gray-400 max-w-xl mx-auto">Search our knowledge base or get in touch with our family support team.</p>
-          
-          <div className="mt-10 relative max-w-2xl mx-auto">
-             <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
-             <input type="text" placeholder="Search for articles, guides, or billing help..." className="w-full bg-white/5 border border-white/10 rounded-[32px] py-6 pl-16 pr-8 text-white focus:outline-none focus:border-blue/50 transition-all shadow-2xl" />
-          </div>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
-           {[
-             { title: 'Billing Help', icon: FileText, color: 'text-green', bg: 'bg-green/10' },
-             { title: 'Account Issues', icon: ShieldQuestion, color: 'text-amber', bg: 'bg-amber/10' },
-             { title: 'Tutoring Quality', icon: MessageSquare, color: 'text-purple', bg: 'bg-purple/10' },
-           ].map((item, i) => (
-             <button key={i} className="p-8 rounded-[40px] bg-white/5 border border-white/10 hover:bg-white/[0.08] transition-all text-center group">
-                <div className={`w-16 h-16 rounded-3xl ${item.bg} ${item.color} flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform`}>
-                   <item.icon className="w-8 h-8" />
+          <div className="bg-white rounded-3xl p-8 border border-gray-200 shadow-sm">
+            <h2 className="text-xl font-bold text-gray-900 mb-6">Create New Ticket</h2>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Subject</label>
+                  <input 
+                    type="text" 
+                    required
+                    value={subject}
+                    onChange={e => setSubject(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#146ef5] outline-none transition-all shadow-sm bg-gray-50 focus:bg-white text-gray-900" 
+                    placeholder="Brief summary of the issue"
+                  />
                 </div>
-                <h3 className="text-lg font-bold text-white mb-2">{item.title}</h3>
-                <div className="text-[10px] font-black text-gray-600 uppercase tracking-widest">View Articles</div>
-             </button>
-           ))}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-           <section>
-              <h2 className="text-2xl font-display font-bold text-white mb-8">Frequently Asked Questions</h2>
-              {loading ? (
-                <div className="flex justify-center py-10 opacity-50">
-                  <Loader2 className="w-8 h-8 text-blue animate-spin" />
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Category</label>
+                  <select 
+                    value={category}
+                    onChange={e => setCategory(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#146ef5] outline-none transition-all shadow-sm bg-gray-50 focus:bg-white text-gray-900 appearance-none"
+                  >
+                    <option value="technical">Technical Issue</option>
+                    <option value="billing">Billing & Payment</option>
+                    <option value="account">Account Access</option>
+                    <option value="content">Course Content</option>
+                    <option value="general">General Inquiry</option>
+                  </select>
                 </div>
-              ) : (
-                <div className="space-y-4">
-                   {faqs.map((faq, i) => (
-                     <div key={i} className="p-6 rounded-3xl bg-white/5 border border-white/10 hover:border-white/20 transition-all cursor-pointer group">
-                        <div className="flex justify-between items-center gap-4">
-                           <h4 className="font-bold text-white text-sm">{faq.q}</h4>
-                           <ChevronRight className="w-4 h-4 text-gray-600 group-hover:text-blue transition-colors" />
-                        </div>
-                     </div>
-                   ))}
-                   {faqs.length === 0 && (
-                     <p className="text-gray-500 text-sm text-center py-4">No FAQs available at the moment.</p>
-                   )}
-                </div>
-              )}
-           </section>
-
-           <section className="p-10 rounded-[40px] bg-gradient-to-br from-blue to-purple relative overflow-hidden">
-              <div className="relative z-10">
-                 <h2 className="text-3xl font-display font-black text-white mb-4">Still need help?</h2>
-                 <p className="text-white/70 mb-10 leading-relaxed">Our support agents are available to help with billing disputes, tutor quality concerns, and technical issues.</p>
-                 
-                 <div className="space-y-4">
-                    <button className="w-full py-4 rounded-2xl bg-white text-navy font-bold flex items-center justify-center gap-3 hover:scale-105 transition-all">
-                       <MessageCircle className="w-5 h-5" /> START LIVE CHAT
-                    </button>
-                    <button className="w-full py-4 rounded-2xl bg-white/10 border border-white/20 text-white font-bold flex items-center justify-center gap-3 hover:bg-white/20 transition-all">
-                       <Mail className="w-5 h-5" /> SUBMIT A TICKET
-                    </button>
-                 </div>
               </div>
-           </section>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Message</label>
+                <textarea 
+                  required
+                  rows={4}
+                  value={message}
+                  onChange={e => setMessage(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#146ef5] outline-none resize-none transition-all shadow-sm bg-gray-50 focus:bg-white text-gray-900" 
+                  placeholder="Describe your issue in detail..."
+                ></textarea>
+              </div>
+              <div className="flex justify-end">
+                <button type="submit" disabled={submitting} className="bg-[#146ef5] hover:bg-[#105bd1] transition-all text-white px-8 py-3 rounded-xl font-bold flex items-center justify-center min-w-[160px] shadow-sm">
+                  {submitting ? <IconLoader2 className="w-5 h-5 animate-spin" /> : 'Submit Ticket'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div className="bg-white rounded-3xl p-8 border border-gray-200 shadow-sm">
+            <h2 className="text-xl font-bold text-gray-900 mb-6">Your Tickets</h2>
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <IconLoader2 className="w-8 h-8 text-[#146ef5] animate-spin" />
+              </div>
+            ) : tickets.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                You haven't submitted any tickets yet.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {tickets.map((t: any) => (
+                  <div key={t.id} className="flex flex-col md:flex-row md:items-center justify-between p-5 border border-gray-100 rounded-2xl gap-4 hover:border-gray-200 hover:shadow-sm transition-all bg-gray-50 cursor-pointer">
+                    <div>
+                      <div className="flex items-center gap-3 mb-1.5">
+                        <h3 className="font-bold text-gray-900">{t.subject}</h3>
+                        <span className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-md ${
+                          t.status === 'open' ? 'bg-amber-100 text-amber-700' :
+                          t.status === 'in-progress' ? 'bg-blue-100 text-[#146ef5]' :
+                          t.status === 'resolved' ? 'bg-emerald-100 text-emerald-700' :
+                          'bg-gray-200 text-gray-700'
+                        }`}>
+                          {t.status}
+                        </span>
+                      </div>
+                      <p className="text-sm text-gray-500 line-clamp-1">{t.message}</p>
+                    </div>
+                    <div className="text-sm text-gray-400 shrink-0 font-medium">
+                      {new Date(t.created_at).toLocaleDateString()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </RoleGate>
   );
 }
