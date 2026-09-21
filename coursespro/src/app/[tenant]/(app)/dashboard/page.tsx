@@ -18,30 +18,25 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useEffect, useState } from 'react';
 import { coursesApi } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
 
 export default function LearnerDashboard() {
 const router = useRouter();
   const { user } = useAuthStore();
-  const [dashboardData, setDashboardData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     if (!user) {
       router.push('/login');
-      return;
     }
-    const fetchDashboard = async () => {
-      try {
-        const res = await coursesApi.get('/api/student/dashboard/summary');
-        setDashboardData(res.data);
-      } catch (err) {
-        console.error("Failed to load dashboard data", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchDashboard();
   }, [user, router]);
+
+  const { data: dashboardData, isLoading: loading, error } = useQuery({
+    queryKey: ['student-dashboard-summary', user?.id],
+    queryFn: async () => {
+      const res = await coursesApi.get('/api/student/dashboard/summary');
+      return res.data;
+    },
+    enabled: !!user
+  });
 
   if (!user || loading || !dashboardData) return (
     <div className="flex justify-center items-center h-64">
