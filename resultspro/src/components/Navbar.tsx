@@ -68,9 +68,11 @@ export default function Navbar() {
     { label: 'Check Result', href: '/check', enabled: true },
     { label: 'For Schools', href: '/schools', enabled: true },
     { label: 'Pricing', href: '/pricing', enabled: true },
+    { label: 'About', href: '/about', enabled: true },
+    { label: 'Contact', href: '/contact', enabled: true },
   ].filter(i => i.enabled);
 
-  const isActive = (href: string) => pathname.startsWith(href) && href !== '/';
+  const isActive = (href: string) => Boolean(pathname && pathname.startsWith(href) && href !== '/');
 
   return (
     <>
@@ -97,9 +99,19 @@ export default function Navbar() {
           {/* Desktop nav */}
           <nav aria-label="Primary Desktop" style={{ gap: '2.5rem', alignItems: 'center' }} className="nav-desktop">
             {mounted ? (
-              navItems.map(l => (
-                <Link key={l.label} href={l.href} className="nav-link">{l.label}</Link>
-              ))
+              navItems.map(l => {
+                const active = isActive(l.href);
+                return (
+                  <Link
+                    key={l.label}
+                    href={l.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={active ? 'nav-link active' : 'nav-link'}
+                  >
+                    {l.label}
+                  </Link>
+                );
+              })
             ) : (
               <div style={{ display: 'flex', gap: '2.5rem' }}>
                 <div style={{ width: '60px', height: '20px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px' }} />
@@ -110,7 +122,7 @@ export default function Navbar() {
             
             {/* Always show a red primary action button at the end of nav links */}
             {mounted && !isAuthenticated ? (
-              <Link href="https://www.resultspro.ng" className="btn btn-red" style={{ padding: '0.5rem 1.25rem', fontSize: '0.875rem', border: 'none', cursor: 'pointer', textDecoration: 'none' }}>
+              <Link href="/onboard" className="btn btn-red" style={{ padding: '0.5rem 1.25rem', fontSize: '0.875rem', border: 'none', cursor: 'pointer', textDecoration: 'none' }}>
                 Sign Up Free
               </Link>
             ) : null}
@@ -220,7 +232,7 @@ export default function Navbar() {
                 style={{ marginTop: '2.5rem', display: 'flex', flexDirection: 'column', gap: '2rem' }}
               >
                 {!isAuthenticated ? (
-                  <Link href="https://www.resultspro.ng" onClick={() => setMobileOpen(false)} className="btn btn-red" style={{ width: '100%', justifyContent: 'center', padding: '1rem', border: 'none', cursor: 'pointer', textDecoration: 'none', textAlign: 'center' }}>
+                  <Link href="/onboard" onClick={() => setMobileOpen(false)} className="btn btn-red" style={{ width: '100%', justifyContent: 'center', padding: '1rem', border: 'none', cursor: 'pointer', textDecoration: 'none', textAlign: 'center' }}>
                     Sign Up Free
                   </Link>
                 ) : (

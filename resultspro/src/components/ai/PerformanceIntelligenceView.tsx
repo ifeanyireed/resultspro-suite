@@ -14,8 +14,8 @@ import {
   ClipboardDocumentCheckIcon,
   TicketIcon,
 } from "@heroicons/react/24/outline";
-import { useCampusProContext } from "@/context/CampusProContext";
-import { resultsApi } from "@/lib/api";
+import { useCampusProContext } from "../../context/CampusProContext";
+import { resultsApi } from "../../lib/api";
 
 interface QueryPreset {
   id: string;
@@ -217,18 +217,15 @@ export const PerformanceIntelligenceView: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto py-4 space-y-8">
-      {/* Multi-Campus Selector & Executive Header */}
-      <div className="bg-[#0D1060] text-white rounded-3xl p-6 md:p-8 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FBBC04] text-[#0D1060] text-xs font-black uppercase tracking-wider">
-            <BuildingLibraryIcon className="w-4 h-4" /> Multi-Campus Performance Intelligence
-          </div>
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-            {schoolName} — School &amp; Cohort Intelligence Engine
+    <div className="max-w-7xl mx-auto py-2 space-y-6">
+      {/* Header */}
+      <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-extrabold text-gray-900">
+            Performance Overview
           </h2>
-          <p className="text-sm text-white/80 leading-relaxed">
-            Combines official examination records from <span className="text-white font-bold">CampusPRO</span> across {branches.length || 3} campus branches with <span className="text-white font-bold">ClassroomPRO&apos;s</span> multi-year topic mastery history.
+          <p className="text-sm text-gray-500 mt-0.5">
+            {schoolName} · {branches.length || 3} campuses
           </p>
         </div>
 
@@ -236,14 +233,14 @@ export const PerformanceIntelligenceView: React.FC = () => {
           <select
             value={selectedCampus}
             onChange={(e) => setSelectedCampus(e.target.value)}
-            className="bg-white/10 border border-white/20 text-white rounded-2xl px-4 py-3 text-xs font-bold outline-none"
+            className="bg-gray-50 border border-gray-200 text-gray-900 rounded-2xl px-4 py-2.5 text-xs font-bold outline-none"
           >
-            <option value="ALL" className="text-gray-900">
-              All {branches.length || 3} Campuses ({schoolName})
+            <option value="ALL">
+              All Campuses
             </option>
             {branches.map((b) => (
-              <option key={b.id} value={b.name} className="text-gray-900">
-                {b.name} ({b.student_count} Students)
+              <option key={b.id} value={b.name}>
+                {b.name}
               </option>
             ))}
           </select>
@@ -280,7 +277,7 @@ export const PerformanceIntelligenceView: React.FC = () => {
               </span>
             </div>
 
-            <div className="text-4xl font-black text-[#0D1060]">{c.avg}</div>
+            <div className="text-4xl font-black text-[#146ef5]">{c.avg}</div>
 
             <div className="space-y-1.5 pt-3 border-t border-gray-100 text-xs">
               <div className="flex justify-between">
@@ -324,7 +321,7 @@ export const PerformanceIntelligenceView: React.FC = () => {
               }}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all text-left ${
                 activeQuery.id === q.id
-                  ? "bg-[#0D1060] text-white shadow-sm"
+                  ? "bg-[#146ef5] text-white shadow-sm"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200"
               }`}
             >
@@ -351,11 +348,11 @@ export const PerformanceIntelligenceView: React.FC = () => {
         {/* AI Narrative + Verifiable Figures Table */}
         <div className="p-6 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#0D1060] text-white flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-8 h-8 rounded-xl bg-[#146ef5] text-white flex items-center justify-center shrink-0 mt-0.5">
               <AcademicCapIcon className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-xs font-black uppercase tracking-wider text-[#0D1060] mb-1">
+              <div className="text-xs font-black uppercase tracking-wider text-[#146ef5] mb-1">
                 Verified School Data Synthesis
               </div>
               <p className="text-sm text-gray-800 font-medium leading-relaxed">
@@ -400,7 +397,7 @@ export const PerformanceIntelligenceView: React.FC = () => {
       <div className="bg-white rounded-3xl p-6 md:p-8 border-2 border-[#0D1060]/15 shadow-sm space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-gray-100">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D1060] text-white text-xs font-black uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#146ef5] text-white text-xs font-black uppercase tracking-wider">
               <ClipboardDocumentCheckIcon className="w-4 h-4" /> AI Results-Processing Officer (Admin Copilot)
             </div>
             <h3 className="text-2xl font-extrabold text-gray-900">
@@ -453,7 +450,7 @@ export const PerformanceIntelligenceView: React.FC = () => {
             </div>
             <button
               onClick={() => setRemindersSent(true)}
-              className="w-full py-2.5 rounded-xl bg-[#0D1060] text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:opacity-95"
+              className="w-full py-2.5 rounded-xl bg-[#146ef5] text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#105bd1]"
             >
               <PaperAirplaneIcon className="w-3.5 h-3.5" />
               {remindersSent ? "WhatsApp & Email Reminders Sent ✓" : "Send 1-Click Teacher Reminders"}
@@ -518,7 +515,7 @@ export const PerformanceIntelligenceView: React.FC = () => {
       <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-100 shadow-sm space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-black text-[#0D1060] uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-black text-[#146ef5] uppercase tracking-wider mb-1">
               <TicketIcon className="w-4 h-4" /> Controlled by ResultsPRO (`service_resultspro`)
             </div>
             <h3 className="text-xl font-extrabold text-gray-900">
@@ -531,7 +528,7 @@ export const PerformanceIntelligenceView: React.FC = () => {
           <button
             onClick={handleGenerateScratchCardBatch}
             disabled={generatingCards}
-            className="px-5 py-3 rounded-2xl bg-[#0D1060] text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 hover:opacity-95 shadow-sm shrink-0"
+            className="px-5 py-3 rounded-2xl bg-[#146ef5] text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 hover:bg-[#105bd1] shadow-sm shrink-0"
           >
             <TicketIcon className="w-4 h-4" />
             {generatingCards ? "Generating PINs..." : "+ Generate 25 Scratch Cards"}
@@ -543,7 +540,7 @@ export const PerformanceIntelligenceView: React.FC = () => {
             <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">
               EOT Gradebook Instances
             </span>
-            <div className="text-2xl font-black text-[#0D1060] mt-1">
+            <div className="text-2xl font-black text-[#146ef5] mt-1">
               {eotInstances.length}
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
@@ -557,7 +554,7 @@ export const PerformanceIntelligenceView: React.FC = () => {
             <span className="text-[10px] font-black uppercase tracking-wider text-gray-400">
               Scratch Card Batches
             </span>
-            <div className="text-2xl font-black text-[#0D1060] mt-1">
+            <div className="text-2xl font-black text-[#146ef5] mt-1">
               {scratchCardBatches.length}
             </div>
             <p className="text-xs text-gray-500 mt-0.5">

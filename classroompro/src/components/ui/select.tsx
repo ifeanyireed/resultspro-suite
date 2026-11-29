@@ -9,12 +9,27 @@ interface SelectContextValue {
   onValueChange?: (val: string) => void
   open: boolean
   setOpen: (open: boolean) => void
+  labels: Map<string, React.ReactNode>
 }
 
 const SelectContext = React.createContext<SelectContextValue>({
   open: false,
   setOpen: () => {},
+  labels: new Map(),
 })
+
+function collectSelectLabels(children: React.ReactNode, map: Map<string, React.ReactNode>) {
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return
+    const props = child.props as { value?: string; children?: React.ReactNode }
+    if (typeof props.value === "string" && child.type === SelectItem) {
+      map.set(props.value, props.children)
+    }
+    if (props.children) {
+      collectSelectLabels(props.children, map)
+    }
+  })
+}
 
 function Select({
   value,
@@ -29,7 +44,25 @@ function Select({
 }) {
   const [internalVal, setInternalVal] = React.useState(defaultValue)
   const [open, setOpen] = React.useState(false)
+  const containerRef = React.useRef<HTMLDivElement>(null)
   const currentValue = value !== undefined ? value : internalVal
+
+  const labels = React.useMemo(() => {
+    const map = new Map<string, React.ReactNode>()
+    collectSelectLabels(children, map)
+    return map
+  }, [children])
+
+  React.useEffect(() => {
+    if (!open) return
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [open])
 
   const handleValueChange = (val: string) => {
     setInternalVal(val)
@@ -38,8 +71,8 @@ function Select({
   }
 
   return (
-    <SelectContext.Provider value={{ value: currentValue, onValueChange: handleValueChange, open, setOpen }}>
-      <div className="relative inline-block w-full">{children}</div>
+    <SelectContext.Provider value={{ value: currentValue, onValueChange: handleValueChange, open, setOpen, labels }}>
+      <div ref={containerRef} className="relative">{children}</div>
     </SelectContext.Provider>
   )
 }
@@ -49,8 +82,9 @@ function SelectGroup({ children, className }: { children: React.ReactNode; class
 }
 
 function SelectValue({ placeholder }: { placeholder?: string }) {
-  const { value } = React.useContext(SelectContext)
-  return <span>{value || placeholder}</span>
+  const { value, labels } = React.useContext(SelectContext)
+  const displayLabel = value !== undefined ? labels.get(value) ?? value : undefined
+  return <span>{displayLabel || placeholder}</span>
 }
 
 const SelectTrigger = React.forwardRef<

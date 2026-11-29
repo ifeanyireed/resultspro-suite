@@ -187,19 +187,19 @@ export default function ExamsPage() {
         </MotionStagger>
 
         {/* Search and Filters */}
-        <MotionRise className="flex flex-col md:flex-row gap-4 bg-white shadow-sm border border-gray-100 p-4 rounded-2xl border border-gray-100 backdrop-blur-xl">
+        <MotionRise className="flex flex-col md:flex-row items-stretch md:items-center gap-3 bg-white shadow-sm border border-gray-100 p-3 rounded-2xl backdrop-blur-xl">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
             <Input 
               placeholder="Search exams..." 
-              className="pl-10 h-12 bg-gray-50 border-gray-200 text-gray-900 focus:ring-0 ring-0"
+              className="pl-10 h-11 bg-gray-50 border-gray-200 text-gray-900 rounded-xl focus:ring-0 ring-0"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                <SelectTrigger className="w-[160px] bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-xl">
+                <SelectTrigger className="w-[160px] bg-gray-50 border-gray-200 text-gray-900 h-11 rounded-xl">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent className="bg-white border-gray-200 text-gray-900">

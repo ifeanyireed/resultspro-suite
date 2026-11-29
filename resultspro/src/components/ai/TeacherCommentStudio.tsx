@@ -9,8 +9,8 @@ import {
   AcademicCapIcon,
   BookOpenIcon,
 } from "@heroicons/react/24/outline";
-import { useCampusProContext } from "@/context/CampusProContext";
-import { resultsApi } from "@/lib/api";
+import { useCampusProContext } from "../../context/CampusProContext";
+import { resultsApi } from "../../lib/api";
 
 type CommentRole = "CLASS_TEACHER" | "PRINCIPAL" | "HEAD_TEACHER" | "SUBJECT_TEACHER";
 type CommentTone = "ENCOURAGING" | "CORRECTIVE" | "DEVELOPMENTAL" | "CELEBRATORY";
@@ -175,45 +175,42 @@ export const TeacherCommentStudio: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto py-4 space-y-6">
       {/* Top Studio Header */}
-      <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0D1060] text-white text-xs font-black uppercase tracking-wider">
-            <SparklesIcon className="w-4 h-4" /> AI Report-Card Narrative Studio
-          </div>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900">
-            Data-Backed Teacher &amp; Principal Report Card Comments
+      <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-extrabold text-gray-900">
+            AI Remarks
           </h2>
-          <p className="text-sm text-gray-600 leading-relaxed">
-            Synthesizes each student&apos;s <span className="font-bold text-[#0D1060]">CampusPRO</span> term scores, previous term trajectory, and attendance with <span className="font-bold text-[#146ef5]">ClassroomPRO&apos;s</span> topic-level learning gaps to draft meaningful, personalized remarks.
+          <p className="text-sm text-gray-500 mt-0.5">
+            Draft and approve personalized report card comments.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {flattenedArms.length > 0 && (
             <select
               value={selectedArmId}
               onChange={(e) => setSelectedArmId(e.target.value)}
-              className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-xs font-bold text-gray-900 outline-none"
+              className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-bold text-gray-900 outline-none"
             >
               {flattenedArms.map((arm) => (
                 <option key={arm.id} value={arm.id}>
-                  {arm.label} ({arm.formTeacher})
+                  {arm.label}
                 </option>
               ))}
             </select>
           )}
           <button
             onClick={() => handleRegenerateAll(tone, role)}
-            className="px-5 py-3 rounded-2xl bg-[#0D1060] text-white font-black text-xs uppercase tracking-wider flex items-center gap-2 hover:opacity-95 transition-all shadow-sm"
+            className="px-4 py-2.5 rounded-2xl bg-[#146ef5] text-white font-extrabold text-xs flex items-center gap-2 hover:bg-[#105bd1] transition-all shadow-sm cursor-pointer"
           >
             <ArrowPathIcon className="w-4 h-4" />
-            Batch Generate Class Remarks
+            Generate All
           </button>
           <button
             onClick={() =>
               setStudents((prev) => prev.map((s) => ({ ...s, approved: true })))
             }
-            className="px-5 py-3 rounded-2xl bg-emerald-600 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 hover:bg-emerald-700 transition-all shadow-sm"
+            className="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white font-bold text-xs flex items-center gap-2 hover:bg-emerald-700 transition-all shadow-sm cursor-pointer"
           >
             <CheckCircleIcon className="w-4 h-4" />
             Approve All ({students.filter((s) => s.approved).length}/{students.length})
@@ -241,7 +238,7 @@ export const TeacherCommentStudio: React.FC = () => {
                 onClick={() => handleRegenerateAll(tone, r.id)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                   role === r.id
-                    ? "bg-[#0D1060] text-white shadow-sm"
+                    ? "bg-[#146ef5] text-white shadow-sm"
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }`}
               >
@@ -284,7 +281,7 @@ export const TeacherCommentStudio: React.FC = () => {
           >
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-gray-100">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-[#0D1060] text-white flex items-center justify-center font-black text-lg">
+                <div className="w-12 h-12 rounded-2xl bg-[#146ef5] text-white flex items-center justify-center font-black text-lg">
                   {student.studentName[0]}
                 </div>
                 <div>

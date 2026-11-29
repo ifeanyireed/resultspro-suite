@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { IconCheck, IconPlayerPlay as IconPlay, IconBook, IconBrain } from '@tabler/icons-react';
 import { motion } from 'framer-motion';
 
@@ -23,6 +25,19 @@ const slideInRight = {
 };
 
 const Hero = () => {
+  const router = useRouter();
+  const [heroPin, setHeroPin] = useState('');
+  const [heroAdmission, setHeroAdmission] = useState('');
+
+  const handleQuickCheck = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (heroPin.trim()) params.set('pin', heroPin.trim());
+    if (heroAdmission.trim()) params.set('admission', heroAdmission.trim());
+    const qs = params.toString();
+    router.push(qs ? `/check?${qs}` : '/check');
+  };
+
   return (
     <section
       id="hero"
@@ -171,21 +186,35 @@ const Hero = () => {
               </h2>
             </div>
 
-            <form aria-label="Check Result" style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+            <form onSubmit={handleQuickCheck} aria-label="Check Result" style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
               <div>
                 <label className="field-label-dark">Scratch Card PIN</label>
-                <input type="text" placeholder="Enter 12-digit PIN" className="input-dark" style={{ padding: '0.625rem 1rem', width: '100%' }} />
+                <input
+                  type="text"
+                  value={heroPin}
+                  onChange={(e) => setHeroPin(e.target.value)}
+                  placeholder="Enter 12-digit PIN (e.g. 8492-9102-3849)"
+                  className="input-dark"
+                  style={{ padding: '0.625rem 1rem', width: '100%' }}
+                />
               </div>
               
               <div>
                 <label className="field-label-dark">Student ID / Registration No.</label>
-                <input type="text" placeholder="e.g. REG-00123" className="input-dark" style={{ padding: '0.625rem 1rem', width: '100%' }} />
+                <input
+                  type="text"
+                  value={heroAdmission}
+                  onChange={(e) => setHeroAdmission(e.target.value)}
+                  placeholder="e.g. SCH/2026/0188"
+                  className="input-dark"
+                  style={{ padding: '0.625rem 1rem', width: '100%' }}
+                />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.75rem', marginTop: '1rem' }}>
-                <Link href="/check" className="btn btn-red" style={{ width: '100%', justifyContent: 'center', border: 'none' }}>
+                <button type="submit" className="btn btn-red" style={{ width: '100%', justifyContent: 'center', border: 'none', cursor: 'pointer' }}>
                   View Result
-                </Link>
+                </button>
               </div>
             </form>
           </div>

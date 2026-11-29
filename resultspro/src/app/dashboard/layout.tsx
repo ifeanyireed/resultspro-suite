@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useMemo, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter, usePathname } from "next/navigation";
 import {
   PlayCircleIcon,
   ChartBarIcon,
@@ -10,31 +11,255 @@ import {
   ShieldExclamationIcon,
   SparklesIcon,
   AcademicCapIcon,
-  ArrowsRightLeftIcon,
-  CheckIcon,
+  TicketIcon,
+  DocumentTextIcon,
+  MagnifyingGlassIcon,
+  EnvelopeIcon,
+  BellIcon,
+  QuestionMarkCircleIcon,
+  ArrowRightOnRectangleIcon,
 } from "@heroicons/react/24/outline";
-import { ModernDashboardLayout } from "@/components/layout/ModernDashboardLayout";
-import { CampusProProvider, useCampusProContext } from "@/context/CampusProContext";
+import {
+  ModernDashboardLayout,
+  useSidebar,
+} from "@/components/layout/ModernDashboardLayout";
+import {
+  CampusProProvider,
+  useCampusProContext,
+} from "@/context/CampusProContext";
 
-interface RoleProfile {
-  id: string;
-  roleName: string;
-  fullName: string;
-  subtitle: string;
-  avatar: string;
+interface SidebarNavItem {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  href: string;
+}
+
+function ResultsProSidebarContent({
+  menuItems,
+  isActive,
+  activeProfile,
+  onLogout,
+}: {
+  menuItems: SidebarNavItem[];
+  isActive: (href: string) => boolean;
+  activeProfile: {
+    roleName: string;
+    fullName: string;
+    subtitle: string;
+    email: string;
+    avatar: string;
+  };
+  onLogout: () => void;
+}) {
+  const { isCollapsed } = useSidebar();
+
+  return (
+    <div className="flex flex-col justify-between h-full">
+      <div>
+        {/* Logo */}
+        <div
+          className={`${
+            isCollapsed ? "px-3 flex justify-center" : "px-8"
+          } mb-6 transition-all`}
+        >
+          <Link href="/dashboard" title="ResultsPRO">
+            <Image
+              src="/logo.png"
+              alt="ResultsPRO"
+              width={isCollapsed ? 44 : 300}
+              height={isCollapsed ? 44 : 80}
+              className={
+                isCollapsed
+                  ? "w-11 h-11 object-contain"
+                  : "w-auto h-20 object-contain"
+              }
+            />
+          </Link>
+        </div>
+
+        {/* Menu Sections */}
+        <div className={`${isCollapsed ? "px-2" : "px-6"} space-y-1 transition-all`}>
+          {!isCollapsed && (
+            <p className="px-2 text-xs font-semibold text-gray-400 tracking-wider mb-3">
+              MENU
+            </p>
+          )}
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={isCollapsed ? item.label : undefined}
+                className={`flex items-center ${
+                  isCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-4 py-2"
+                } text-lg rounded-xl font-normal relative transition-colors ${
+                  active
+                    ? "text-[#146ef5] bg-blue-50/50 before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-[#146ef5] before:rounded-full"
+                    : "text-gray-500 hover:text-gray-900 hover:bg-gray-50"
+                }`}
+              >
+                <Icon className="w-6 h-6 shrink-0" />
+                {!isCollapsed && <span className="truncate">{item.label}</span>}
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* General Section */}
+        <div
+          className={`${
+            isCollapsed ? "px-2 mt-6 pt-4 border-t border-gray-100" : "px-6 mt-10"
+          } space-y-1 transition-all`}
+        >
+          {!isCollapsed && (
+            <p className="px-2 text-xs font-semibold text-gray-400 tracking-wider mb-3">
+              GENERAL
+            </p>
+          )}
+
+          <Link
+            href="/check"
+            title={isCollapsed ? "Check Result (PIN)" : undefined}
+            className={`flex items-center ${
+              isCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-4 py-2"
+            } text-lg rounded-xl font-normal relative transition-colors text-gray-500 hover:text-gray-900 hover:bg-gray-50`}
+          >
+            <TicketIcon className="w-6 h-6 shrink-0" />
+            {!isCollapsed && <span className="truncate">Check Result (PIN)</span>}
+          </Link>
+
+          <Link
+            href="/support"
+            title={isCollapsed ? "Help" : undefined}
+            className={`flex items-center ${
+              isCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-4 py-2"
+            } text-lg rounded-xl font-normal relative transition-colors text-gray-500 hover:text-gray-900 hover:bg-gray-50`}
+          >
+            <QuestionMarkCircleIcon className="w-6 h-6 shrink-0" />
+            {!isCollapsed && <span className="truncate">Help</span>}
+          </Link>
+
+          <button
+            type="button"
+            onClick={onLogout}
+            title={isCollapsed ? "Logout" : undefined}
+            className={`flex w-full items-center ${
+              isCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-4 py-2"
+            } text-lg text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-xl font-normal relative transition-colors border-transparent cursor-pointer`}
+          >
+            <ArrowRightOnRectangleIcon className="w-6 h-6 shrink-0" />
+            {!isCollapsed && <span className="truncate">Logout</span>}
+          </button>
+        </div>
+      </div>
+
+      {/* User Info Card */}
+      <div className={`${isCollapsed ? "px-2 flex justify-center" : "px-6"} mt-8`}>
+        {isCollapsed ? (
+          <div
+            title={activeProfile.fullName}
+            className="w-11 h-11 rounded-full overflow-hidden border-2 border-[#146ef5] shadow-md shrink-0"
+          >
+            <Image
+              src={activeProfile.avatar}
+              alt={activeProfile.fullName}
+              width={44}
+              height={44}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        ) : (
+          <div
+            className="rounded-[1.5rem] p-6 text-white relative overflow-hidden shadow-lg bg-cover bg-center"
+            style={{ backgroundImage: "url('/photo07.jpeg')" }}
+          >
+            <div className="absolute inset-0 bg-[#0D1060]/70 mix-blend-multiply" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0D1060]/90 to-transparent" />
+
+            <div className="w-10 h-10 rounded-full flex items-center justify-center mb-4 relative z-10 shadow-sm border-2 border-white/50 overflow-hidden bg-white/20 backdrop-blur-sm">
+              <Image
+                src={activeProfile.avatar}
+                alt={activeProfile.fullName}
+                width={40}
+                height={40}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <h4 className="font-normal text-lg leading-tight mb-1 relative z-10">
+              {activeProfile.fullName}
+            </h4>
+            <p className="text-[10px] text-gray-300 mb-6 relative z-10">
+              {activeProfile.email}
+            </p>
+
+            <button
+              type="button"
+              className="w-full bg-[#146ef5] hover:bg-[#105bd1] transition-colors text-white text-xs font-semibold py-3 rounded-full relative z-10 shadow-md cursor-pointer"
+            >
+              View Profile
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function ResultsProDashboardShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+
   const { schoolName, branches, staff, parentProfile } = useCampusProContext();
 
-  const roles: RoleProfile[] = useMemo(() => {
-    const branchNames = branches.length > 0
-      ? branches.map((b) => b.name.split("·")[0].trim()).join(", ")
-      : "Multi-Campus Network";
+  const studentItems: SidebarNavItem[] = [
+    { icon: ChartBarIcon, label: "Dashboard", href: "/dashboard" },
+    { icon: SparklesIcon, label: "AI Coach", href: "/dashboard/student/ai-coach" },
+    { icon: DocumentTextIcon, label: "Report Card", href: "/dashboard/student/report-card" },
+  ];
+
+  const teacherItems: SidebarNavItem[] = [
+    { icon: CameraIcon, label: "Marksheet OCR", href: "/dashboard/teacher" },
+    { icon: ShieldExclamationIcon, label: "Result Audit", href: "/dashboard/teacher/audit" },
+    { icon: SparklesIcon, label: "AI Remarks", href: "/dashboard/teacher/comments" },
+    { icon: DocumentTextIcon, label: "Broadsheets", href: "/dashboard/teacher/broadsheet" },
+  ];
+
+  const parentItems: SidebarNavItem[] = [
+    { icon: SparklesIcon, label: "Parent Home", href: "/dashboard/parent" },
+    { icon: ChartBarIcon, label: "Ward Standing", href: "/dashboard/parent/assessments" },
+    { icon: DocumentTextIcon, label: "Report Card", href: "/dashboard/parent/report-card" },
+  ];
+
+  const adminItems: SidebarNavItem[] = [
+    { icon: ChartBarIcon, label: "Overview", href: "/dashboard/admin" },
+    { icon: CameraIcon, label: "Marksheet OCR", href: "/dashboard/admin/ocr" },
+    { icon: ShieldExclamationIcon, label: "Result Audit", href: "/dashboard/admin/audit" },
+    { icon: SparklesIcon, label: "AI Remarks", href: "/dashboard/admin/comments" },
+    { icon: DocumentTextIcon, label: "Broadsheets", href: "/dashboard/broadsheet" },
+    { icon: TicketIcon, label: "Scratch Cards", href: "/dashboard/scratch-cards" },
+  ];
+
+  const getMenuItems = (): SidebarNavItem[] => {
+    if (pathname.startsWith("/dashboard/admin") || pathname.startsWith("/dashboard/broadsheet") || pathname.startsWith("/dashboard/scratch-cards")) return adminItems;
+    if (pathname.startsWith("/dashboard/teacher")) return teacherItems;
+    if (pathname.startsWith("/dashboard/parent")) return parentItems;
+    return studentItems;
+  };
+
+  const activeProfile = useMemo(() => {
+    const branchNames =
+      branches.length > 0
+        ? branches.map((b) => b.name.split("·")[0].trim()).join(", ")
+        : "Multi-Campus Network";
 
     const principalStaff =
-      staff.find((s) => s.designation?.toLowerCase().includes("principal") || s.designation?.toLowerCase().includes("hod")) ||
-      staff[0];
+      staff.find(
+        (s) =>
+          s.designation?.toLowerCase().includes("principal") ||
+          s.designation?.toLowerCase().includes("hod")
+      ) || staff[0];
     const teacherStaff =
       staff.find((s) => s.cadre === "TEACHING" && s.id !== principalStaff?.id) ||
       staff[1] ||
@@ -42,7 +267,9 @@ function ResultsProDashboardShell({ children }: { children: React.ReactNode }) {
 
     const mainPrincipalName =
       branches.find((b) => b.is_main)?.principal_name ||
-      (principalStaff ? `${principalStaff.title} ${principalStaff.full_name}`.trim() : "Dr. Olufemi Adeleke");
+      (principalStaff
+        ? `${principalStaff.title} ${principalStaff.full_name}`.trim()
+        : "Dr. Olufemi Adeleke");
 
     const teacherFullName = teacherStaff
       ? `${teacherStaff.title} ${teacherStaff.full_name}`.trim()
@@ -57,213 +284,111 @@ function ResultsProDashboardShell({ children }: { children: React.ReactNode }) {
       ? `Parent of ${activeWard.name} (${activeWard.class_name} ${activeWard.arm_name})`
       : `Verified Guardian · ${schoolName}`;
 
-    return [
-      {
-        id: "results-officer",
-        roleName: "Principal / Results Officer",
-        fullName: mainPrincipalName,
-        subtitle: `${schoolName} (${branchNames})`,
-        avatar: "/photo01.jpeg",
-      },
-      {
-        id: "subject-teacher",
+    const studentName = activeWard?.name || "Alex Adeleke-Okonkwo";
+    const studentSubtitle = activeWard
+      ? `${activeWard.class_name} ${activeWard.arm_name} · ${activeWard.admission_number}`
+      : "JSS 2 Gold · SCH/2026/0188";
+
+    if (pathname.startsWith("/dashboard/student")) {
+      return {
+        roleName: "Student Candidate",
+        fullName: studentName,
+        subtitle: studentSubtitle,
+        email: "alex.adeleke@laurel.scholars.ng",
+        avatar: "/photo04.jpeg",
+      };
+    }
+    if (pathname.startsWith("/dashboard/teacher")) {
+      return {
         roleName: "Subject Teacher",
         fullName: teacherFullName,
         subtitle: teacherSubtitle,
+        email: teacherStaff?.email || "david.adeleke@laurel.scholars.ng",
         avatar: "/photo02.jpeg",
-      },
-      {
-        id: "parent-guardian",
+      };
+    }
+    if (pathname.startsWith("/dashboard/parent")) {
+      return {
         roleName: "Parent / Guardian",
         fullName: parentName,
         subtitle: parentSubtitle,
+        email: parentProfile.email || "sarah.adeleke@gmail.com",
         avatar: "/photo03.jpeg",
-      },
-    ];
-  }, [schoolName, branches, staff, parentProfile]);
+      };
+    }
+    return {
+      roleName: "Principal / Results Officer",
+      fullName: mainPrincipalName,
+      subtitle: `${schoolName} (${branchNames})`,
+      email:
+        branches.find((b) => b.is_main)?.principal_email ||
+        "principal@laurel.scholars.ng",
+      avatar: "/photo01.jpeg",
+    };
+  }, [pathname, schoolName, branches, staff, parentProfile]);
 
-  const [selectedRoleId, setSelectedRoleId] = useState<string>("results-officer");
-  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const menuItems = getMenuItems();
+  const isActive = (path: string) =>
+    pathname === path || (pathname === "/dashboard/student" && path === "/dashboard");
 
-  const activeProfile = useMemo(
-    () => roles.find((r) => r.id === selectedRoleId) || roles[0],
-    [roles, selectedRoleId]
-  );
-
-  const navItems = [
-    { label: "★ 9-Step Webinar Live Demo", icon: PlayCircleIcon, href: "/dashboard" },
-    { label: "Multi-Campus AI Officer", icon: ChartBarIcon, href: "/dashboard" },
-    { label: "AI Marksheet OCR & Voice", icon: CameraIcon, href: "/dashboard" },
-    { label: "Pre-Publication AI Auditor", icon: ShieldExclamationIcon, href: "/dashboard" },
-    { label: "AI Report Card Comments", icon: SparklesIcon, href: "/dashboard" },
-    { label: "Parent AI Result & Remedial", icon: AcademicCapIcon, href: "/dashboard" },
-  ];
-
-  const branchSummaryText =
-    branches.length > 0
-      ? `${branches.map((b) => b.name).join(" · ")} (CampusPRO Live Sync)`
-      : "CampusPRO System-of-Record Connected";
+  const handleLogout = () => {
+    router.push("/login");
+  };
 
   return (
     <ModernDashboardLayout
       sidebarContent={
-        <>
-          <div>
-            {/* Logo */}
-            <div className="px-8 mb-6">
-              <Link href="/">
-                <Image
-                  src="/logo.png"
-                  alt="ResultsPRO"
-                  width={300}
-                  height={80}
-                  className="w-auto h-20 object-contain"
-                />
-              </Link>
-            </div>
-
-            {/* AI Intelligence Pillars */}
-            <div className="px-6 space-y-1">
-              <p className="px-2 text-xs font-extrabold text-gray-400 tracking-wider uppercase mb-3">
-                ResultsPRO AI Engine
-              </p>
-              {navItems.map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={idx}
-                    href={item.href}
-                    className={`flex items-center gap-3 text-sm px-4 py-2.5 rounded-xl font-bold transition-colors ${
-                      idx === 0
-                        ? "bg-[#0D1060] text-white"
-                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                    }`}
-                  >
-                    <Icon className="w-5 h-5 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* System-of-Record Boundaries */}
-            <div className="px-6 mt-8 space-y-2">
-              <p className="px-2 text-[11px] font-extrabold text-gray-400 tracking-wider uppercase">
-                Connected Suite Boundaries
-              </p>
-              <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-gray-900">CampusPRO</span>
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#0D1060] text-white">
-                    ERP Record
-                  </span>
-                </div>
-                <p className="text-[11px] text-gray-500 leading-snug">
-                  Owns Manage Teachers, Students, Classes, Attendance, Fees &amp; All Messaging.
-                </p>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/70 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-gray-900">ClassroomPRO</span>
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#1565C0] text-white">
-                    Learning Hub
-                  </span>
-                </div>
-                <p className="text-[11px] text-gray-500 leading-snug">
-                  Owns NERDC Notes, AI Stories, Flashcards, CBT Quizzes &amp; Remedial Packs.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Active Persona Card (100% read from CampusPRO) */}
-          <div className="px-6 mt-6">
-            <div
-              className="rounded-3xl p-5 text-white relative overflow-hidden shadow-lg bg-cover bg-center"
-              style={{ backgroundImage: "url('/photo07.jpeg')" }}
-            >
-              <div className="absolute inset-0 bg-[#0D1060]/80 mix-blend-multiply" />
-              <div className="relative z-10 space-y-2">
-                <span className="inline-block text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FBBC04] text-[#0D1060]">
-                  {activeProfile.roleName}
-                </span>
-                <h4 className="font-extrabold text-sm leading-tight">{activeProfile.fullName}</h4>
-                <p className="text-[11px] text-gray-200">{activeProfile.subtitle}</p>
-              </div>
-            </div>
-          </div>
-        </>
+        <ResultsProSidebarContent
+          menuItems={menuItems}
+          isActive={isActive}
+          activeProfile={activeProfile}
+          onLogout={handleLogout}
+        />
       }
       headerContent={
         <>
-          <div className="flex items-center gap-3">
-            <span className="px-3 py-1.5 rounded-xl bg-[#0D1060] text-white text-xs font-extrabold">
-              {schoolName}
-            </span>
-            <span className="hidden md:inline text-xs font-bold text-gray-500">
-              {branchSummaryText}
-            </span>
+          <div className="relative w-96">
+            <MagnifyingGlassIcon className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search students, broadsheets, scratch cards..."
+              className="w-full bg-white border border-white focus:border-gray-200 outline-none rounded-xl py-3 pl-12 pr-12 text-sm text-gray-700 shadow-sm transition-colors placeholder:text-gray-400"
+            />
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-gray-100 rounded px-1.5 py-0.5 border border-gray-200">
+              <span className="text-[10px] font-medium text-gray-500">⌘</span>
+              <span className="text-[10px] font-medium text-gray-500">F</span>
+            </div>
           </div>
 
-          {/* Role Switcher in Header / Floating */}
-          <div className="relative">
+          <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={() => setSwitcherOpen((prev) => !prev)}
-              className="flex items-center gap-3 px-4 py-2 rounded-full bg-white border border-gray-200 shadow-sm hover:border-[#0D1060] transition-all cursor-pointer"
+              className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-500 shadow-sm hover:text-gray-900 transition-colors cursor-pointer"
             >
-              <img
-                src={activeProfile.avatar}
-                alt={activeProfile.fullName}
-                className="w-8 h-8 rounded-full object-cover"
-              />
-              <div className="text-left hidden sm:block">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1565C0]">
-                  Switch Role · {activeProfile.roleName}
-                </p>
-                <p className="text-xs font-extrabold text-gray-900">{activeProfile.fullName}</p>
-              </div>
-              <ArrowsRightLeftIcon className="w-4 h-4 text-[#0D1060]" />
+              <EnvelopeIcon className="w-5 h-5" />
             </button>
-
-            {switcherOpen && (
-              <div className="absolute right-0 mt-2 w-80 bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden z-50">
-                <div className="px-4 py-3 bg-[#0D1060] text-white flex items-center justify-between">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-white">
-                    Switch CampusPRO Persona
-                  </span>
-                </div>
-                <div className="p-2 space-y-1">
-                  {roles.map((prof) => {
-                    const isCurrent = prof.id === activeProfile.id;
-                    return (
-                      <button
-                        key={prof.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedRoleId(prof.id);
-                          setSwitcherOpen(false);
-                        }}
-                        className={`w-full text-left p-2.5 rounded-2xl flex items-center gap-3 transition-colors cursor-pointer ${
-                          isCurrent ? "bg-blue-50 border border-blue-200" : "hover:bg-gray-50"
-                        }`}
-                      >
-                        <img
-                          src={prof.avatar}
-                          alt={prof.fullName}
-                          className="w-9 h-9 rounded-full object-cover"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-extrabold text-gray-900 truncate">{prof.roleName}</p>
-                          <p className="text-[11px] text-gray-500 truncate">{prof.fullName}</p>
-                        </div>
-                        {isCurrent && <CheckIcon className="w-4 h-4 text-[#1565C0]" />}
-                      </button>
-                    );
-                  })}
-                </div>
+            <button
+              type="button"
+              className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-500 shadow-sm hover:text-gray-900 transition-colors relative cursor-pointer"
+            >
+              <BellIcon className="w-5 h-5" />
+              <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
+            </button>
+            <div className="flex items-center gap-3 ml-2 border-l border-gray-200 pl-6">
+              <div className="w-10 h-10 bg-gradient-to-tr from-blue-200 to-blue-100 rounded-full overflow-hidden flex items-center justify-center border-2 border-white shadow-sm">
+                <img
+                  src={activeProfile.avatar}
+                  alt={activeProfile.fullName}
+                  className="w-full h-full object-cover"
+                />
               </div>
-            )}
+              <div className="hidden md:block">
+                <p className="text-sm font-bold text-gray-900 leading-tight">
+                  {activeProfile.fullName}
+                </p>
+                <p className="text-xs text-gray-500">{activeProfile.email}</p>
+              </div>
+            </div>
           </div>
         </>
       }
@@ -280,7 +405,9 @@ export default function ResultsProDashboardLayout({
 }) {
   return (
     <CampusProProvider>
-      <ResultsProDashboardShell>{children}</ResultsProDashboardShell>
+      <Suspense fallback={<div className="min-h-screen bg-[#f9fafc]" />}>
+        <ResultsProDashboardShell>{children}</ResultsProDashboardShell>
+      </Suspense>
     </CampusProProvider>
   );
 }

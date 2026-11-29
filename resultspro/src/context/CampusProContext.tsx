@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { campusApi, resultsApi, getActiveTenantId } from "@/lib/api";
+import { campusApi, resultsApi, getActiveTenantId } from "../lib/api";
 
 export interface CampusBranchRecord {
   id: string;
@@ -190,7 +190,7 @@ interface CampusProContextValue {
 
 const CampusProContext = createContext<CampusProContextValue | undefined>(undefined);
 
-export const CampusProProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+function useCampusProState(enabled: boolean = true): CampusProContextValue {
   const [loading, setLoading] = useState(true);
   const [tenantId, setTenantId] = useState("tenant-greenwoodhigh");
   const [schoolName, setSchoolName] = useState("Greenwood High Academy");
@@ -338,6 +338,7 @@ export const CampusProProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     let mounted = true;
     (async () => {
       setLoading(true);
@@ -347,7 +348,7 @@ export const CampusProProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return () => {
       mounted = false;
     };
-  }, [refreshCampusData, refreshResultsProData]);
+  }, [enabled, refreshCampusData, refreshResultsProData]);
 
   const flattenedArms = React.useMemo(() => {
     const list: { id: string; label: string; className: string; armName: string; formTeacher: string; enrolled: number }[] = [];
@@ -377,42 +378,39 @@ export const CampusProProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
   }, [parentProfile, activeWardId]);
 
-  return (
-    <CampusProContext.Provider
-      value={{
-        loading,
-        tenantId,
-        schoolName,
-        schoolMotto,
-        activeSession,
-        activeTerm,
-        termsList,
-        branches,
-        classes,
-        flattenedArms,
-        students,
-        subjects,
-        staff,
-        parentProfile: activeParentProfile,
-        officialScores,
-        eotInstances,
-        scratchCardBatches,
-        scratchCardUsages,
-        activeWardId,
-        setActiveWardId,
-        refreshCampusData,
-        refreshResultsProData,
-      }}
-    >
-      {children}
-    </CampusProContext.Provider>
-  );
+  return {
+    loading,
+    tenantId,
+    schoolName,
+    schoolMotto,
+    activeSession,
+    activeTerm,
+    termsList,
+    branches,
+    classes,
+    flattenedArms,
+    students,
+    subjects,
+    staff,
+    parentProfile: activeParentProfile,
+    officialScores,
+    eotInstances,
+    scratchCardBatches,
+    scratchCardUsages,
+    activeWardId,
+    setActiveWardId,
+    refreshCampusData,
+    refreshResultsProData,
+  };
+}
+
+export const CampusProProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const value = useCampusProState(true);
+  return <CampusProContext.Provider value={value}>{children}</CampusProContext.Provider>;
 };
 
 export function useCampusProContext(): CampusProContextValue {
   const ctx = useContext(CampusProContext);
-  if (!ctx) {
-    throw new Error("useCampusProContext must be used inside a CampusProProvider");
-  }
-  return ctx;
+  const fallback = useCampusProState(!ctx);
+  return ctx ?? fallback;
 }

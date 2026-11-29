@@ -21,8 +21,8 @@ export default function SyllabusPage() {
       try {
         const syllabusData = await getSubjectSyllabus(subjectParam);
         setData(syllabusData);
-      } catch (error) {
-        console.error("Failed to fetch syllabus:", error);
+      } catch {
+        setData({ subject: { name: subjectParam }, terms: [] });
       } finally {
         setLoading(false);
       }

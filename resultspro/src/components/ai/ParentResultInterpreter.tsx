@@ -11,8 +11,8 @@ import {
   ChatBubbleLeftRightIcon,
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
-import { useCampusProContext } from "@/context/CampusProContext";
-import { resultsApi } from "@/lib/api";
+import { useCampusProContext } from "../../context/CampusProContext";
+import { resultsApi } from "../../lib/api";
 
 interface ParentQA {
   id: string;
@@ -235,7 +235,7 @@ export const ParentResultInterpreter: React.FC = () => {
       {/* Parent & Child Selector Bar (100% Read from CampusPRO `/api/v1/campus/parent/dashboard`) */}
       <div className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#0D1060] text-white flex items-center justify-center">
+          <div className="w-10 h-10 rounded-2xl bg-[#146ef5] text-white flex items-center justify-center">
             <UserCircleIcon className="w-6 h-6" />
           </div>
           <div>
@@ -258,7 +258,7 @@ export const ParentResultInterpreter: React.FC = () => {
                   onClick={() => setActiveWardId(w.student_id || w.id)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all ${
                     isSelected
-                      ? "bg-[#0D1060] text-white shadow-sm"
+                      ? "bg-[#146ef5] text-white shadow-sm"
                       : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                   }`}
                 >
@@ -270,36 +270,37 @@ export const ParentResultInterpreter: React.FC = () => {
         )}
       </div>
 
-      {/* AI Plain-Language Executive Summary Card */}
-      <div className="bg-[#0D1060] text-white rounded-3xl p-6 md:p-8 shadow-lg space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FBBC04] text-[#0D1060] text-xs font-black uppercase tracking-wider w-fit">
-            <SparklesIcon className="w-4 h-4" /> AI Parent Result Interpretation · {schoolName} ({branches[0]?.name || "Main Campus"})
+      {/* AI Summary Card */}
+      <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-2xl font-extrabold text-gray-900">
+              {firstName}&apos;s Progress Summary
+            </h2>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {activeWard.class_name} {activeWard.arm_name} · {activeTerm} ({activeSession}) · {overallAvgDisplay}% Average
+            </p>
           </div>
-          <span className="text-xs text-white/70 font-bold">
-            Student: {activeWard.name} ({activeWard.admission_number}) · {activeWard.class_name} {activeWard.arm_name} · {activeTerm} ({activeSession})
+          <span className="px-3 py-1 rounded-full bg-blue-50 text-[#146ef5] text-xs font-extrabold w-fit">
+            AI Coach
           </span>
         </div>
 
-        <h2 className="text-2xl md:text-3xl font-extrabold leading-tight">
-          {firstName}&apos;s Academic Progress Explained in Plain Language
-        </h2>
-
-        <div className="p-5 rounded-2xl bg-white/10 border border-white/15 text-sm md:text-base text-white/95 leading-relaxed">
-          &ldquo;{firstName} has improved in <strong>three core subjects</strong> compared with the previous term, raising overall term average to <strong>{overallAvgDisplay}%</strong> with a <strong>{activeWard.attendance_rate}%</strong> CampusPRO biometric attendance rate. However, <strong>English Language (58%)</strong> remains an area requiring attention—ClassroomPRO learning records show {firstName} understands grammar rules well but loses marks in <strong>Comprehension Inference and Summary Writing</strong>. We recommend 20 minutes of daily reading practice using the personalized ClassroomPRO revision pack below.&rdquo;
+        <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100 text-sm text-gray-800 leading-relaxed">
+          {firstName} improved across three core subjects this term ({overallAvgDisplay}% avg, {activeWard.attendance_rate}% attendance). Focus area: <strong>English Comprehension &amp; Summary Writing (58%)</strong>.
         </div>
 
         {/* Subject Pill Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-          {subjectSummaries.map((item, i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {subjectSummaries.map((item: any, i: number) => (
             <div
               key={i}
-              className="p-4 rounded-2xl bg-white text-gray-900 shadow-sm flex flex-col justify-between"
+              className="p-4 rounded-2xl bg-gray-50 border border-gray-100 text-gray-900 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-extrabold text-gray-900">{item.subject}</span>
-                  <span className="text-sm font-black text-[#0D1060]">{item.score}</span>
+                  <span className="text-sm font-black text-[#146ef5]">{item.score}</span>
                 </div>
                 <span
                   className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider mb-2 ${
@@ -345,7 +346,7 @@ export const ParentResultInterpreter: React.FC = () => {
               onClick={() => setSelectedQaId(qa.id)}
               className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                 selectedQA.id === qa.id
-                  ? "bg-[#0D1060] text-white shadow-sm"
+                  ? "bg-[#146ef5] text-white shadow-sm"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200"
               }`}
             >
@@ -369,7 +370,7 @@ export const ParentResultInterpreter: React.FC = () => {
       <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-100 shadow-sm space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-black text-[#0D1060] uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-black text-[#146ef5] uppercase tracking-wider mb-1">
               <BoltIcon className="w-4 h-4 text-white" /> Continuous Academic Improvement Loop
             </div>
             <h3 className="text-xl font-extrabold text-gray-900">
@@ -389,7 +390,7 @@ export const ParentResultInterpreter: React.FC = () => {
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="px-3 py-1 rounded-full bg-[#0D1060] text-white text-[10px] font-black uppercase tracking-wider">
+                  <span className="px-3 py-1 rounded-full bg-[#146ef5] text-white text-[10px] font-black uppercase tracking-wider">
                     {pack.subject}
                   </span>
                   <span className="text-[11px] font-bold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">
