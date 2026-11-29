@@ -6,10 +6,10 @@ const footerSections = [
   {
     title: 'Product',
     links: [
-      { label: 'Features',                  href: '/features' },
+      { label: 'Features',                  href: '/#features' },
+      { label: 'For Schools',               href: '/schools' },
       { label: 'Pricing',                   href: '/pricing' },
-      { label: 'School Admin',              href: 'https://www.resultspro.ng' },
-      { label: 'Request Demo',              href: '/contact-sales' },
+      { label: 'Request Demo',              href: '/contact' },
     ],
   },
   {

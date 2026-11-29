@@ -19,7 +19,7 @@ import {
   AcademicCapIcon,
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
-import { useCampusProContext } from "@/context/CampusProContext";
+import { useCampusProContext } from "../../context/CampusProContext";
 
 export interface WebinarStep {
   stepNumber: number;
@@ -399,7 +399,7 @@ export const WebinarWorkflowDemo: React.FC = () => {
               {/* Left 7 Columns: Narrative & Highlights */}
               <div className="lg:col-span-7 space-y-5">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="px-3 py-1 rounded-full bg-[#0D1060] text-white text-xs font-black uppercase tracking-wider">
+                  <span className="px-3 py-1 rounded-full bg-[#146ef5] text-white text-xs font-black uppercase tracking-wider">
                     Step {activeStep.stepNumber} · {activeStep.productBadge}
                   </span>
                   <span className="px-3 py-1 rounded-full bg-blue-50 text-[#146ef5] text-xs font-bold">
@@ -439,9 +439,9 @@ export const WebinarWorkflowDemo: React.FC = () => {
 
                 {/* Architectural Boundary Callout */}
                 <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200 text-xs text-gray-700 flex items-start gap-3">
-                  <BuildingLibraryIcon className="w-5 h-5 text-[#0D1060] shrink-0 mt-0.5" />
+                  <BuildingLibraryIcon className="w-5 h-5 text-[#146ef5] shrink-0 mt-0.5" />
                   <div>
-                    <strong className="font-black text-[#0D1060]">
+                    <strong className="font-black text-[#146ef5]">
                       System-of-Record Boundary:{" "}
                     </strong>
                     {activeStep.systemOfRecordNote}
@@ -460,7 +460,7 @@ export const WebinarWorkflowDemo: React.FC = () => {
                   </div>
 
                   {/* GSAP Tweened Number Counter Card */}
-                  <div className="p-6 rounded-3xl bg-[#0D1060] text-white shadow-lg">
+                  <div className="p-6 rounded-3xl bg-[#146ef5] text-white shadow-lg">
                     <div className="text-[10px] font-black uppercase tracking-widest text-white mb-2">
                       Live Webinar Telemetry
                     </div>

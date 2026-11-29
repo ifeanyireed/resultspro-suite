@@ -31,8 +31,8 @@ export default function SubjectsPage() {
       try {
         const subjectsData = await getStudentSubjects();
         setData(subjectsData);
-      } catch (error) {
-        console.error("Failed to fetch subjects:", error);
+      } catch {
+        setData({ subjects: [], lastTopic: null });
       } finally {
         setLoading(false);
       }

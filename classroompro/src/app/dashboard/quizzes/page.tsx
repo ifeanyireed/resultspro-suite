@@ -306,19 +306,19 @@ export default function QuizzesPage() {
         </MotionStagger>
 
         {/* Search and Filters */}
-        <MotionRise className="flex flex-col md:flex-row gap-4 bg-white shadow-sm border border-gray-100 p-4 rounded-2xl border border-gray-100 backdrop-blur-xl">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+        <MotionRise className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 bg-white shadow-sm border border-gray-100 p-3 rounded-2xl backdrop-blur-xl">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
             <Input 
               placeholder="Search quizzes..." 
-              className="pl-10 h-12 bg-gray-50 border-gray-200 text-gray-900 focus:ring-0 ring-0"
+              className="pl-10 h-11 bg-gray-50 border-gray-200 text-gray-900 rounded-xl focus:ring-0 ring-0"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
              <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-                <SelectTrigger className="w-[130px] bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-xl focus:ring-0 ring-0">
+                <SelectTrigger className="w-[130px] bg-gray-50 border-gray-200 text-gray-900 h-11 rounded-xl focus:ring-0 ring-0">
                   <SelectValue placeholder="Term" />
                 </SelectTrigger>
                 <SelectContent className="bg-white border-gray-200 text-gray-900">
@@ -330,7 +330,7 @@ export default function QuizzesPage() {
              </Select>
 
              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                <SelectTrigger className="w-[140px] bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-xl focus:ring-0 ring-0">
+                <SelectTrigger className="w-[140px] bg-gray-50 border-gray-200 text-gray-900 h-11 rounded-xl focus:ring-0 ring-0">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent className="bg-white border-gray-200 text-gray-900">
@@ -342,7 +342,7 @@ export default function QuizzesPage() {
              </Select>
 
              <Select value={selectedSubjectId || "all"} onValueChange={(val) => setSelectedSubjectId(val === "all" ? null : val)}>
-                <SelectTrigger className="w-[150px] bg-gray-50 border-gray-200 text-gray-900 h-12 rounded-xl focus:ring-0 ring-0">
+                <SelectTrigger className="w-[150px] bg-gray-50 border-gray-200 text-gray-900 h-11 rounded-xl focus:ring-0 ring-0">
                   <SelectValue placeholder="Subject" />
                 </SelectTrigger>
                 <SelectContent className="bg-white border-gray-200 text-gray-900">
@@ -362,7 +362,7 @@ export default function QuizzesPage() {
                   setSearch("");
                 }}
                 className={cn(
-                  "flex items-center justify-center px-4 h-12 rounded-xl border border-gray-100 transition-all text-xs font-bold",
+                  "flex items-center justify-center px-4 h-11 rounded-xl border border-gray-100 transition-all text-xs font-bold",
                   !selectedSubjectId && selectedTerm === "all" && selectedCurriculum === "all" && selectedStatus === "all" && !search ? "bg-white shadow-sm border border-gray-100 text-gray-500" : "bg-emerald-600 text-white hover:bg-emerald-600/90"
                 )}
               >

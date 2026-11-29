@@ -4,27 +4,27 @@ import Link from 'next/link';
 
 const footerSections = [
   {
-    title: 'Services',
+    title: 'Platform',
     links: [
-      { label: 'Practice Mode',             href: '/practice' },
-      { label: 'Live Games',                href: '/live' },
-      { label: 'Battle Mode',               href: '/battle-mode' },
-      { label: 'AI Study Assistant',        href: '/study-assistant' },
+      { label: 'Check Result (PIN)',        href: '/check' },
+      { label: 'AI Results Console',        href: '/dashboard' },
+      { label: 'For Schools',               href: '/schools' },
+      { label: 'Pricing & Scratch Cards',   href: '/pricing' },
     ],
   },
   {
     title: 'Company',
     links: [
-      { label: 'Leaderboard',               href: '/leaderboard' },
-      { label: 'Blog',                      href: '/blog' },
-      { label: 'Refer & Earn',              href: '/referral' },
-      { label: 'Coin Shop',                 href: '/shop' },
+      { label: 'About ResultsPRO',          href: '/about' },
+      { label: 'School Onboarding',         href: '/onboard/school' },
+      { label: 'Agent Network',             href: '/onboard/agent' },
+      { label: 'Contact Sales',             href: '/contact' },
     ],
   },
   {
     title: 'Support',
     links: [
-      { label: 'Contact Support',           href: '/support' },
+      { label: 'Help Center',               href: '/support' },
       { label: 'Terms of Service',          href: '/terms' },
       { label: 'Privacy Policy',            href: '/privacy' },
     ],
@@ -46,7 +46,7 @@ export default function Footer() {
               <img src="/logo.png" alt="ResultsPRO Logo" style={{ height: '80px', width: 'auto', objectFit: 'contain' }} />
             </Link>
             <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.875rem', lineHeight: 1.6, marginBottom: '2rem' }}>
-              Nigeria's ultimate CBT practice platform. Supercharge your prep with AI tutoring, live multiplayer games, and battle modes.
+              Nigeria&apos;s AI-powered school assessment, deterministic terminal broadsheet, scratch card verification, and academic performance intelligence engine.
             </p>
 
             {/* Contact quick */}

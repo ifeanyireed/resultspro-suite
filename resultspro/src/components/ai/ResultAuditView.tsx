@@ -12,8 +12,8 @@ import {
   CalendarDaysIcon,
   CheckBadgeIcon,
 } from "@heroicons/react/24/outline";
-import { useCampusProContext } from "@/context/CampusProContext";
-import { resultsApi } from "@/lib/api";
+import { useCampusProContext } from "../../context/CampusProContext";
+import { resultsApi } from "../../lib/api";
 
 export interface AuditAnomaly {
   id: string;
@@ -200,16 +200,13 @@ export const ResultAuditView: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto py-4 space-y-6">
       {/* Header Banner */}
-      <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black uppercase tracking-wider">
-            <ShieldExclamationIcon className="w-4 h-4" /> Pre-Publication AI Result Auditor
-          </div>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-gray-900">
-            Intelligent Result Auditing &amp; Error Detection
+      <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-extrabold text-gray-900">
+            Result Audit
           </h2>
-          <p className="text-sm text-gray-600 leading-relaxed">
-            Cross-checks official examination scores in <span className="font-bold text-[#0D1060]">CampusPRO</span> against maximum score rules, daily attendance logs, duplicate identities, and historical term trajectories before results are approved for publication.
+          <p className="text-sm text-gray-500 mt-0.5">
+            Pre-publication checks for missing scores, duplicates, and anomalies.
           </p>
         </div>
 
@@ -217,9 +214,9 @@ export const ResultAuditView: React.FC = () => {
           <select
             value={selectedCampus}
             onChange={(e) => setSelectedCampus(e.target.value)}
-            className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-xs font-bold text-gray-900 outline-none"
+            className="bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-xs font-bold text-gray-900 outline-none"
           >
-            <option value="ALL">All Campuses ({schoolName})</option>
+            <option value="ALL">All Campuses</option>
             {branches.map((b) => (
               <option key={b.id} value={b.name}>
                 {b.name}
@@ -229,10 +226,10 @@ export const ResultAuditView: React.FC = () => {
 
           <button
             onClick={handleRunAudit}
-            className="px-6 py-3.5 rounded-2xl bg-[#0D1060] text-white font-black text-xs uppercase tracking-wider flex items-center gap-2 hover:opacity-95 transition-all shadow-md"
+            className="px-5 py-2.5 rounded-2xl bg-[#146ef5] text-white font-extrabold text-xs flex items-center gap-2 hover:bg-[#105bd1] transition-all shadow-sm cursor-pointer"
           >
             <ArrowPathIcon className={`w-4 h-4 ${isAuditing ? "animate-spin" : ""}`} />
-            {isAuditing ? "Running AI Audit..." : "Run AI Result Audit"}
+            {isAuditing ? "Auditing..." : "Run Audit"}
           </button>
         </div>
       </div>
@@ -328,7 +325,7 @@ export const ResultAuditView: React.FC = () => {
             >
               <div className="space-y-2 max-w-3xl">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#0D1060] text-white text-[10px] font-black uppercase tracking-wider">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#146ef5] text-white text-[10px] font-black uppercase tracking-wider">
                     {item.campus}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 text-[10px] font-bold">
@@ -356,7 +353,7 @@ export const ResultAuditView: React.FC = () => {
                 </div>
 
                 <div className="p-3 rounded-2xl bg-blue-50/60 border border-blue-100 text-xs text-gray-800">
-                  <span className="font-black text-[#0D1060]">AI Recommendation: </span>
+                  <span className="font-black text-[#146ef5]">AI Recommendation: </span>
                   {item.aiRecommendation}
                   <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1.5">
                     <CalendarDaysIcon className="w-3.5 h-3.5 text-[#146ef5]" />

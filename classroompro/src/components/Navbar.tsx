@@ -65,12 +65,12 @@ export default function Navbar() {
 
   const navItems = [
     { label: 'Features', href: '/#features', enabled: true },
-    { label: 'For Schools', href: 'https://www.resultspro.ng', enabled: true },
+    { label: 'For Schools', href: '/schools', enabled: true },
     { label: 'Pricing', href: '/pricing', enabled: true },
     { label: 'Contact', href: '/contact', enabled: true },
   ].filter(i => i.enabled);
 
-  const isActive = (href: string) => pathname.startsWith(href) && href !== '/';
+  const isActive = (href: string) => Boolean(pathname && pathname.startsWith(href) && href !== '/' && !href.startsWith('/#'));
 
   return (
     <>
@@ -107,10 +107,11 @@ export default function Navbar() {
                 <Link
                   key={l.label}
                   href={l.href}
-                  className="nav-link"
+                  aria-current={active ? 'page' : undefined}
+                  className={active ? 'nav-link active' : 'nav-link'}
                   style={{
                     fontSize: '0.875rem',
-                    fontWeight: 500,
+                    fontWeight: active ? 700 : 500,
                     color: active ? '#fff' : 'rgba(255,255,255,0.65)',
                     textDecoration: 'none',
                     transition: 'color 0.2s ease',
@@ -224,7 +225,7 @@ export default function Navbar() {
                 style={{ marginTop: '2.5rem', display: 'flex', flexDirection: 'column', gap: '2rem' }}
               >
                 {!isAuthenticated ? (
-                  <Link href="https://www.resultspro.ng" onClick={() => setMobileOpen(false)} className="btn btn-red" style={{ width: '100%', justifyContent: 'center', padding: '1rem', border: 'none', cursor: 'pointer', textDecoration: 'none', textAlign: 'center' }}>
+                  <Link href="/onboard" onClick={() => setMobileOpen(false)} className="btn btn-red" style={{ width: '100%', justifyContent: 'center', padding: '1rem', border: 'none', cursor: 'pointer', textDecoration: 'none', textAlign: 'center' }}>
                     Sign Up Free
                   </Link>
                 ) : (

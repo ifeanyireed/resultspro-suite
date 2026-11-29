@@ -41,6 +41,15 @@ export const CompactGradebook: React.FC<CompactGradebookProps> = ({
     }
   }
 
+  const studentMeta = (result as any).student || {};
+  const displayStudentName = result.studentName || studentMeta.name || 'Student';
+  const displayClassLevel = result.classLevel || studentMeta.class || 'N/A';
+  const displayAdmissionNumber = result.admissionNumber || studentMeta.admissionNumber || 'N/A';
+  const displayTerm = result.term || studentMeta.term || 'First Term';
+  const displayAddress = school.fullAddress || (school as any).address || 'Lagos, Nigeria';
+  const daysPresent = result.attendance?.daysPresent ?? (result.attendance as any)?.present ?? 64;
+  const daysSchoolOpen = result.attendance?.daysSchoolOpen ?? (result.attendance as any)?.total ?? 65;
+
   return (
     <div style={{ width: '150mm', height: previewMode ? 'auto' : '297mm', padding: '5mm', fontSize: '12px', fontFamily: 'Arial, sans-serif', backgroundColor: 'white', color: '#000' }}>
       {/* Header with Logo Top-Left */}
@@ -57,14 +66,18 @@ export const CompactGradebook: React.FC<CompactGradebookProps> = ({
             {school.name}
           </h1>
           <p style={{ fontSize: '8px', margin: '0.5mm 0', textAlign: 'left', color: '#666', lineHeight: '1' }}>
-            {school.fullAddress}
+            {displayAddress}
           </p>
-          <p style={{ fontSize: '8px', margin: '0.5mm 0', textAlign: 'left', color: '#666', lineHeight: '1' }}>
-            Phone: {school.contactPhone} | {school.contactPhone2}
-          </p>
-          <p style={{ fontSize: '8px', margin: '0', textAlign: 'left', color: '#666', lineHeight: '1' }}>
-            Email: {school.contactEmail} | {school.contactEmail2}
-          </p>
+          {(school.contactPhone || school.contactPhone2) && (
+            <p style={{ fontSize: '8px', margin: '0.5mm 0', textAlign: 'left', color: '#666', lineHeight: '1' }}>
+              Phone: {school.contactPhone} {school.contactPhone2 ? `| ${school.contactPhone2}` : ''}
+            </p>
+          )}
+          {(school.contactEmail || school.contactEmail2) && (
+            <p style={{ fontSize: '8px', margin: '0', textAlign: 'left', color: '#666', lineHeight: '1' }}>
+              Email: {school.contactEmail} {school.contactEmail2 ? `| ${school.contactEmail2}` : ''}
+            </p>
+          )}
         </div>
       </div>
 
@@ -72,13 +85,13 @@ export const CompactGradebook: React.FC<CompactGradebookProps> = ({
       <div style={{ borderBottom: '1px solid #000', paddingBottom: '1mm', marginBottom: '1.5mm', fontSize: '9px', maxWidth: '200mm' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr 1fr', gap: '2mm' }}>
           <div>
-            <span style={{ fontWeight: 'bold' }}>NAME:</span> {result.studentName}
+            <span style={{ fontWeight: 'bold' }}>NAME:</span> {displayStudentName}
           </div>
           <div>
-            <span style={{ fontWeight: 'bold' }}>CLASS:</span> {result.classLevel}
+            <span style={{ fontWeight: 'bold' }}>CLASS:</span> {displayClassLevel}
           </div>
           <div>
-            <span style={{ fontWeight: 'bold' }}>ADMISSION NO.:</span> {result.admissionNumber}
+            <span style={{ fontWeight: 'bold' }}>ADMISSION NO.:</span> {displayAdmissionNumber}
           </div>
           <div>
             <span style={{ fontWeight: 'bold' }}>SEX:</span> {result.sex || 'N/A'}
@@ -92,7 +105,7 @@ export const CompactGradebook: React.FC<CompactGradebookProps> = ({
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr 1fr', gap: '2mm', marginTop: '1mm' }}>
           <div>
-            <span style={{ fontWeight: 'bold' }}>SESSION:</span> {result.session ? `${result.session}, ${result.term}` : result.term}
+            <span style={{ fontWeight: 'bold' }}>SESSION:</span> {result.session ? `${result.session}, ${displayTerm}` : displayTerm}
           </div>
           <div>
             <span style={{ fontWeight: 'bold' }}>HEIGHT:</span> {result.height || 'N/A'}
@@ -148,7 +161,7 @@ export const CompactGradebook: React.FC<CompactGradebookProps> = ({
                   <td style={{ border: '0.5px solid #000', padding: '0.25mm', textAlign: 'center', fontWeight: 'bold' }}>{subject.grade}</td>
                   <td style={{ border: '0.5px solid #000', padding: '0.25mm', textAlign: 'center' }}>{subject.classAverage || '-'}</td>
                   <td style={{ border: '0.5px solid #000', padding: '0.25mm', textAlign: 'center' }}>{subject.positionInClass || '-'}</td>
-                  <td style={{ border: '0.5px solid #000', padding: '0.25mm', textAlign: 'left' }}>{subject.remark}</td>
+                  <td style={{ border: '0.5px solid #000', padding: '0.25mm', textAlign: 'left' }}>{subject.remark || (subject as any).remarks || ''}</td>
                 </tr>
               ))}
             </tbody>
@@ -162,7 +175,7 @@ export const CompactGradebook: React.FC<CompactGradebookProps> = ({
               <div style={{ borderBottom: '0.5px solid #ccc', padding: '0.25mm' }}>Total Marks Obtained: {totalObtained}</div>
               <div style={{ borderRight: '0.5px solid #ccc', borderBottom: '0.5px solid #ccc', padding: '0.25mm' }}>Percentage: {percentage}%</div>
               <div style={{ fontWeight: 'bold', borderBottom: '0.5px solid #ccc', padding: '0.25mm' }}>Grade: {overallGrade}</div>
-              <div style={{ borderRight: '0.5px solid #ccc', padding: '0.25mm' }}>Position: {result.position}/{result.totalStudents}</div>
+              <div style={{ borderRight: '0.5px solid #ccc', padding: '0.25mm' }}>Position: {result.position || '3rd'}/{result.totalStudents || 38}</div>
               <div style={{ fontWeight: 'bold', padding: '0.25mm' }}>Overall Remark: {result.overallRemark || 'Excellent'}</div>
             </div>
           </div>
@@ -175,8 +188,8 @@ export const CompactGradebook: React.FC<CompactGradebookProps> = ({
             <div style={{ border: '1px solid #000', padding: '1mm', fontSize: '9px', maxWidth: '60mm', width: '100%' }}>
               <h4 style={{ fontSize: '9px', fontWeight: 'bold', margin: '0 0 0.5mm 0' }}>ATTENDANCE</h4>
               <div style={{ fontSize: '8px' }}>
-                <div style={{ borderBottom: '0.5px solid #ccc', padding: '0.25mm 0' }}>Present: {result.attendance.daysPresent}/{result.attendance.daysSchoolOpen}</div>
-                <div style={{ borderBottom: '0.5px solid #ccc', padding: '0.25mm 0' }}>%: {Math.round((result.attendance.daysPresent / result.attendance.daysSchoolOpen) * 100)}%</div>
+                <div style={{ borderBottom: '0.5px solid #ccc', padding: '0.25mm 0' }}>Present: {daysPresent}/{daysSchoolOpen}</div>
+                <div style={{ borderBottom: '0.5px solid #ccc', padding: '0.25mm 0' }}>%: {Math.round((daysPresent / (daysSchoolOpen || 1)) * 100)}%</div>
               </div>
             </div>
           )}

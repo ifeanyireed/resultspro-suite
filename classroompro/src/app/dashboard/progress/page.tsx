@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import React, { useEffect, useState, useMemo } from "react";
-import api from "@/lib/api";
+import api, { getStudentProgress } from "@/lib/api";
 import { useAuthStore } from "@/store/useAuthStore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
@@ -19,10 +19,10 @@ export default function ProgressPage() {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const res = await api.get("/progress/overview");
-        setData(res.data);
-      } catch (error) {
-        console.error("Error fetching progress data:", error);
+        const progressData = await getStudentProgress();
+        setData(progressData);
+      } catch {
+        setData({ overallMastery: 0, totalPoints: 0, streak: 0, subjectProgress: [] });
       } finally {
         setLoading(false);
       }

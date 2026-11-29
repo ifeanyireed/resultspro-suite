@@ -74,7 +74,7 @@ export default function TeacherClassroomHub() {
         appTitle="ClassroomPRO — Teacher Digital Learning & Study Pack Creator Hub"
         appSubtitle="Single-codebase ClassroomPRO teacher workspace: Study Pack Creator Studio (Free & Paid), NERDC lesson authoring, AI storybooks, moderated quiz generation, and traceable score synchronization to CampusPRO."
         appBadge="ClassroomPRO"
-        accentColor="#0D1060"
+        accentColor="#146ef5"
         tabs={tabs}
         defaultTabId="dashboard"
       />
