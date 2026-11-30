@@ -155,31 +155,53 @@ export default function AboutPage() {
                 desc: "CampusPRO owns the student roster and official score ledger; ResultsPRO never duplicates or desynchronizes your school's foundational records.",
                 icon: IconTarget,
                 badge: "Zero Duplication",
+                iconBg: "bg-blue-50 text-[#146ef5] border border-blue-100/60",
+                badgeBg: "bg-blue-50 text-[#146ef5] border border-blue-100/60",
+                hoverBorder: "hover:border-[#146ef5]/40",
+                titleHover: "group-hover:text-[#146ef5]",
               },
               {
                 title: "Human-in-the-Loop AI",
                 desc: "Every AI OCR extraction, anomaly audit recommendation, and report card remark requires explicit teacher or principal approval before publication.",
                 icon: IconShieldCheck,
                 badge: "Teacher Approved",
+                iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-100/60",
+                badgeBg: "bg-emerald-50 text-emerald-700 border border-emerald-100/60",
+                hoverBorder: "hover:border-emerald-500/40",
+                titleHover: "group-hover:text-emerald-600",
               },
               {
                 title: "Actionable for Families",
                 desc: "Parents don't just see a grade—they get plain-language AI interpretation and 1-click ClassroomPRO remediation packs for the holidays.",
                 icon: IconUsers,
                 badge: "Parent Empowerment",
+                iconBg: "bg-purple-50 text-purple-600 border border-purple-100/60",
+                badgeBg: "bg-purple-50 text-purple-700 border border-purple-100/60",
+                hoverBorder: "hover:border-purple-500/40",
+                titleHover: "group-hover:text-purple-600",
               },
             ].map((card, idx) => (
-              <MotionRise key={idx} delay={idx * 0.08} className="card bg-white p-8 flex flex-col justify-between">
+              <MotionRise
+                key={idx}
+                delay={idx * 0.08}
+                className={`card bg-white p-8 flex flex-col justify-between group transition-all duration-200 ${card.hoverBorder}`}
+              >
                 <div>
                   <div className="flex items-center justify-between mb-6">
-                    <div className="w-12 h-12 rounded-xl bg-[#0D1060] text-[#FBBC04] flex items-center justify-center">
-                      <card.icon className="w-6 h-6" />
+                    <div
+                      className={`w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 shadow-xs ${card.iconBg}`}
+                    >
+                      <card.icon className="w-6 h-6" strokeWidth={1.75} />
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-widest bg-blue-50 text-[#0D1060] px-3 py-1 rounded-full">
+                    <span
+                      className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full ${card.badgeBg}`}
+                    >
                       {card.badge}
                     </span>
                   </div>
-                  <h3 className="text-xl fw-600 text-gray-900 mb-3">{card.title}</h3>
+                  <h3 className={`text-xl fw-600 text-gray-900 mb-3 transition-colors ${card.titleHover}`}>
+                    {card.title}
+                  </h3>
                   <p className="text-muted text-sm leading-relaxed">{card.desc}</p>
                 </div>
               </MotionRise>

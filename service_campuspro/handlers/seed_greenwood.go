@@ -972,6 +972,9 @@ func SeedGreenwoodHighAllModules(tenantID string) error {
 		`, tenantID, tenantID, tenantID, tenantID)
 	}
 
+	// 25. Seed official exam score ledger (CA1/CA2/EXAM) for the active term
+	seedGreenwoodOfficialScores(tenantID)
+
 	log.Printf("[CampusPRO] Greenwood High Academy (%s) seed data verified across all 20 modules.", tenantID)
 	return nil
 }
