@@ -24,8 +24,8 @@ export default function PortalHeader() {
     : 'Student Account';
 
   const displayName =
-    user && user.name && user.name !== 'Bypass User'
-      ? user.name
+    user && user.full_name && user.full_name !== 'Bypass User'
+      ? user.full_name
       : pathname?.startsWith('/admin')
       ? 'Dr. (Mrs.) Folake Adeyemi'
       : pathname?.startsWith('/teacher')

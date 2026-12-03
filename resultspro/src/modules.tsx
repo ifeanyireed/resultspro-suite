@@ -6,6 +6,8 @@ import { resultsApi, getActiveTenantId } from './lib/api';
 
 export * from './context/CampusProContext';
 export * from './components/gradebook';
+export { getTemplate, gradebookTemplates } from './lib/gradebookTemplates';
+export type { School, SchoolResult, GradebookTemplate } from './lib/schoolData';
 export * from './components/ai/MarksheetScannerView';
 export * from './components/ai/ResultAuditView';
 export * from './components/ai/TeacherCommentStudio';
