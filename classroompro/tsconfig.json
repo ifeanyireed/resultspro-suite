@@ -20,7 +20,12 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@landing/*": ["../landing_page/src/*"]
+      "@landing/*": ["../landing_page/src/*"],
+      "@tabler/icons-react": ["./node_modules/@tabler/icons-react"],
+      "framer-motion": ["./node_modules/framer-motion"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "next/*": ["./node_modules/next/*"]
     }
   },
   "include": [
