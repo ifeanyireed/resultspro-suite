@@ -25,8 +25,20 @@
       "@landing/*": [
         "../landing_page/src/*"
       ],
-      "gsap": [
-        "../scholars_ng/web_app/node_modules/gsap"
+      "@tabler/icons-react": [
+        "./node_modules/@tabler/icons-react"
+      ],
+      "framer-motion": [
+        "./node_modules/framer-motion"
+      ],
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ],
+      "next/*": [
+        "./node_modules/next/*"
       ]
     },
     "plugins": [

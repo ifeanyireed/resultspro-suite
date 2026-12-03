@@ -5,6 +5,12 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  turbopack: {
+    resolveAlias: {
+      "@tabler/icons-react": "./node_modules/@tabler/icons-react",
+      "framer-motion": "./node_modules/framer-motion",
+    },
+  },
   images: {
     unoptimized: true,
     remotePatterns: [
