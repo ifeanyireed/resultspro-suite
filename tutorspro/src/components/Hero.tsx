@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { IconCheck, IconPlayerPlay as IconPlay, IconBook, IconBrain } from '@tabler/icons-react';
+import { useRouter } from 'next/navigation';
+import { IconCheck, IconPlayerPlay as IconPlay } from '@tabler/icons-react';
 import { motion } from 'framer-motion';
 
 const staggerContainer = {
@@ -23,6 +25,18 @@ const slideInRight = {
 };
 
 const Hero = () => {
+  const router = useRouter();
+  const [subject, setSubject] = useState('Mathematics');
+  const [level, setLevel] = useState('secondary');
+
+  const handleTutorSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (subject) params.set('subject', subject);
+    if (level) params.set('level', level);
+    router.push(`/tutors?${params.toString()}`);
+  };
+
   return (
     <section
       id="hero"
@@ -34,24 +48,24 @@ const Hero = () => {
         flexDirection: 'column',
         overflow: 'hidden',
         background: 'var(--color-nets-navy-dark)',
-        marginTop: '-72px' // to offset navbar height exactly
+        marginTop: '-72px'
       }}
     >
       {/* ── Full-bleed background photo ── */}
       <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
         <img
           src="/photo09.jpeg"
-          alt="TutorsPRO 3D Campus"
+          alt="TutorsPRO Live Tutoring"
           style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }}
           loading="eager"
         />
         {/* Cinematic overlay */}
         <div style={{
           position: 'absolute', inset: 0,
-          background: 'linear-gradient(105deg, rgba(13,16,96,0.95) 0%, rgba(13,16,96,0.7) 45%, rgba(13,16,96,0) 100%)',
+          background: 'linear-gradient(105deg, rgba(13,16,96,0.95) 0%, rgba(13,16,96,0.72) 48%, rgba(13,16,96,0.15) 100%)',
         }} />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(13,16,96,0.6) 0%, transparent 40%)' }} />
-        {/* Red accent — thin left rule */}
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(13,16,96,0.65) 0%, transparent 40%)' }} />
+        {/* Gold accent — thin left rule */}
         <div aria-hidden style={{
           position: 'absolute', left: 0, top: 0, bottom: 0, width: '4px',
           background: 'var(--color-nets-red)',
@@ -84,7 +98,7 @@ const Hero = () => {
           {/* Overline */}
           <motion.div variants={staggerItem} style={{ marginBottom: '1.5rem' }}>
             <span className="overline-dark">
-              Nigeria's Elite Tutoring Network
+              Vetted 1-on-1 Private Tutoring &amp; Live Virtual Classroom
             </span>
           </motion.div>
 
@@ -92,27 +106,26 @@ const Hero = () => {
           <motion.h1 variants={staggerItem} className="fw-300" style={{ 
             color: '#fff', 
             marginBottom: '1rem', 
-            fontSize: 'clamp(2.75rem, 4vw, 3.75rem)', 
+            fontSize: 'clamp(2.5rem, 3.8vw, 3.65rem)', 
             lineHeight: '1.1',
             letterSpacing: '-0.02em',
-            whiteSpace: 'nowrap'
           }}>
-            Expert Private
+            Master Every Subject
             <br />
-            <em style={{ fontStyle: 'normal', fontWeight: 700, color: '#fff' }}>Tutoring</em>
+            <em style={{ fontStyle: 'normal', fontWeight: 700, color: '#FBBC04' }}>With Vetted 1-on-1</em>
             <br />
-            <span style={{ color: 'rgba(255,255,255,0.6)' }}>for Guaranteed Results.</span>
+            <span style={{ color: 'rgba(255,255,255,0.88)' }}>Live Tutors.</span>
           </motion.h1>
 
           {/* Body */}
           <motion.p variants={staggerItem} style={{ 
-            maxWidth: '460px', 
+            maxWidth: '560px', 
             marginBottom: '2rem', 
             fontSize: '1.125rem', 
-            color: 'rgba(255,255,255,0.7)',
-            lineHeight: '1.5'
+            color: 'rgba(255,255,255,0.8)',
+            lineHeight: '1.6'
           }}>
-            Connect with verified, top-tier tutors for personalized learning and exam prep.
+            Book verified specialists for Primary, Secondary, WAEC, JAMB, SAT, and Coding. Learn in an interactive live classroom with a shared whiteboard, session recordings, and clear progress reports for parents.
           </motion.p>
 
           {/* CTAs */}
@@ -120,29 +133,30 @@ const Hero = () => {
             <Link href="/tutors" className="btn btn-red btn-lg">
               Find a Tutor
             </Link>
-            <Link href="/about" className="btn btn-outline-white btn-lg">
-              Learn More
+            <Link href="#product-tour" className="btn btn-outline-white btn-lg">
+              <IconPlay size={16} />
+              See Product Demos
             </Link>
           </motion.div>
 
           {/* Trust badges & checkmark features */}
           <motion.div variants={staggerItem} style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8125rem', color: 'rgba(255,255,255,0.85)' }}>
-              <IconCheck size={15} strokeWidth={1.25} color="#4ade80" />
-              <span>Verified Expert Tutors</span>
+              <IconCheck size={15} strokeWidth={1.75} color="#FBBC04" />
+              <span>100% Vetted Subject Experts</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8125rem', color: 'rgba(255,255,255,0.85)' }}>
-              <IconCheck size={15} strokeWidth={1.25} color="#4ade80" />
-              <span>Secure Payments</span>
+              <IconCheck size={15} strokeWidth={1.75} color="#FBBC04" />
+              <span>Live Video &amp; Whiteboard</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8125rem', color: 'rgba(255,255,255,0.85)' }}>
-              <IconCheck size={15} strokeWidth={1.25} color="#4ade80" />
-              <span>Flexible Scheduling</span>
+              <IconCheck size={15} strokeWidth={1.75} color="#FBBC04" />
+              <span>Parent Progress Reports</span>
             </div>
           </motion.div>
         </motion.div>
 
-        {/* ── Right — Quick Practice card ── */}
+        {/* ── Right — Quick Tutor Match card ── */}
         <motion.div
           style={{ gridColumn: 'span 12', display: 'flex' }}
           className="lg:col-span-5 lg:col-start-8 lg:justify-end justify-center"
@@ -165,37 +179,48 @@ const Hero = () => {
             }}
           >
             <div style={{ marginBottom: '1.5rem', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '1.25rem' }}>
-              <div className="overline-dark" style={{ marginBottom: '0.5rem' }}>Tutor Search</div>
+              <div className="overline-dark" style={{ marginBottom: '0.5rem' }}>Instant Tutor Match</div>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 600, color: '#fff', letterSpacing: '-0.01em' }}>
-                Find your perfect match
+                Find Your Perfect Tutor
               </h2>
             </div>
 
-            <form aria-label="Find Tutor" style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+            <form onSubmit={handleTutorSearch} aria-label="Find Tutor" style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
               <div>
-                <label className="field-label-dark">Subject</label>
-                <select className="input-dark" style={{ padding: '0.625rem 1rem', width: '100%' }}>
-                  <option value="math">Mathematics</option>
-                  <option value="science">Sciences (Phy/Chem/Bio)</option>
-                  <option value="languages">Languages</option>
-                  <option value="tech">Coding & Tech</option>
+                <label className="field-label-dark">Subject or Exam</label>
+                <select
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="input-dark"
+                  style={{ padding: '0.625rem 1rem', width: '100%', backgroundColor: '#0D1060' }}
+                >
+                  <option value="Mathematics">Mathematics &amp; Further Maths</option>
+                  <option value="Sciences">Sciences (Physics, Chemistry, Biology)</option>
+                  <option value="English">English &amp; Languages</option>
+                  <option value="Exam Prep">WAEC, NECO, JAMB &amp; SAT Prep</option>
+                  <option value="Coding">Coding &amp; Digital Skills</option>
                 </select>
               </div>
 
               <div>
-                <label className="field-label-dark">Level</label>
-                <select className="input-dark" style={{ padding: '0.625rem 1rem', width: '100%' }}>
-                  <option value="primary">Primary School</option>
-                  <option value="secondary">Secondary / High School</option>
+                <label className="field-label-dark">Student Level</label>
+                <select
+                  value={level}
+                  onChange={(e) => setLevel(e.target.value)}
+                  className="input-dark"
+                  style={{ padding: '0.625rem 1rem', width: '100%', backgroundColor: '#0D1060' }}
+                >
+                  <option value="primary">Primary School (Basic 1–6)</option>
+                  <option value="secondary">Secondary School (JSS 1 – SSS 3)</option>
                   <option value="university">University / Undergraduate</option>
                   <option value="professional">Professional Certification</option>
                 </select>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.75rem', marginTop: '1rem' }}>
-                <Link href="/tutors" className="btn btn-red" style={{ width: '100%', justifyContent: 'center', border: 'none' }}>
-                  Search Tutors
-                </Link>
+                <button type="submit" className="btn btn-red" style={{ width: '100%', justifyContent: 'center', border: 'none', cursor: 'pointer' }}>
+                  Search Verified Tutors
+                </button>
               </div>
             </form>
           </div>
