@@ -1,4 +1,16 @@
-import api from './api';
+import api, { USERS_API } from './api';
+
+const getNotificationsBaseUrl = (): string | undefined => {
+  const trimmed = (USERS_API || '').trim();
+  if (!trimmed) return undefined;
+  const root = trimmed.replace(/\/+$/, '').replace(/\/api(?:\/v1)?$/, '');
+  return `${root}/api/v1`;
+};
+
+const notificationsRequestConfig = () => {
+  const baseURL = getNotificationsBaseUrl();
+  return baseURL ? { baseURL } : undefined;
+};
 
 export interface Notification {
   id: string;
@@ -42,7 +54,7 @@ export interface PopupNotification {
 
 export const getNotifications = async () => {
   try {
-    const response = await api.get<Notification[]>('notifications');
+    const response = await api.get<Notification[]>('notifications', notificationsRequestConfig());
     return response.data;
   } catch (error: any) {
     // silently fail to prevent console errors from browser extensions
@@ -52,7 +64,7 @@ export const getNotifications = async () => {
 
 export const getUnreadCount = async () => {
   try {
-    const response = await api.get<{ count: number }>('notifs/unread');
+    const response = await api.get<{ count: number }>('notifs/unread', notificationsRequestConfig());
     return response.data.count;
   } catch (error: any) {
     // silently fail to prevent console errors from browser extensions
@@ -62,7 +74,7 @@ export const getUnreadCount = async () => {
 
 export const getActivePopups = async () => {
   try {
-    const response = await api.get<PopupNotification[]>('notifs/popups');
+    const response = await api.get<PopupNotification[]>('notifs/popups', notificationsRequestConfig());
     return response.data;
   } catch (error: any) {
     // silently fail to prevent console errors from browser extensions
@@ -71,12 +83,12 @@ export const getActivePopups = async () => {
 };
 
 export const markAsRead = async (id: string) => {
-  const response = await api.patch(`notifications/${id}/read`);
+  const response = await api.patch(`notifications/${id}/read`, undefined, notificationsRequestConfig());
   return response.data;
 };
 
 export const markAllAsRead = async () => {
-  const response = await api.post('notifications/read-all');
+  const response = await api.post('notifications/read-all', undefined, notificationsRequestConfig());
   return response.data;
 };
 
@@ -94,36 +106,36 @@ export interface NotificationLog {
 }
 
 export const getNotificationLogs = async () => {
-  const response = await api.get<NotificationLog[]>('/admin/notifications/logs');
+  const response = await api.get<NotificationLog[]>('admin/notifications/logs', notificationsRequestConfig());
   return response.data;
 };
 
 export const getNotificationCampaigns = async () => {
-  const response = await api.get<NotificationCampaign[]>('/admin/notifications/campaigns');
+  const response = await api.get<NotificationCampaign[]>('admin/notifications/campaigns', notificationsRequestConfig());
   return response.data;
 };
 
 export const createCampaign = async (data: Partial<NotificationCampaign>) => {
-  const response = await api.post<NotificationCampaign>('/admin/notifications/campaigns', data);
+  const response = await api.post<NotificationCampaign>('admin/notifications/campaigns', data, notificationsRequestConfig());
   return response.data;
 };
 
 export const getPopups = async () => {
-  const response = await api.get<PopupNotification[]>('/admin/notifications/popups');
+  const response = await api.get<PopupNotification[]>('admin/notifications/popups', notificationsRequestConfig());
   return response.data;
 };
 
 export const createPopup = async (data: Partial<PopupNotification>) => {
-  const response = await api.post<PopupNotification>('/admin/notifications/popups', data);
+  const response = await api.post<PopupNotification>('admin/notifications/popups', data, notificationsRequestConfig());
   return response.data;
 };
 
 export const updatePopup = async (id: string, data: Partial<PopupNotification>) => {
-  const response = await api.put(`/admin/notifications/popups/${id}`, data);
+  const response = await api.put(`admin/notifications/popups/${id}`, data, notificationsRequestConfig());
   return response.data;
 };
 
 export const deletePopup = async (id: string) => {
-  const response = await api.delete(`/admin/notifications/popups/${id}`);
+  const response = await api.delete(`admin/notifications/popups/${id}`, notificationsRequestConfig());
   return response.data;
 };

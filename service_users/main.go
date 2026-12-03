@@ -37,6 +37,7 @@ func main() {
 			db.InitTenantIsolationSchema()
 			handlers.EnsureBlogSchema()
 			handlers.EnsureDemoSchema()
+			handlers.EnsureNotificationsSchema()
 		}()
 	}
 
@@ -698,6 +699,29 @@ func main() {
 	mux.HandleFunc("/api/campus/academic-events", middleware.RequireTenantScope(handlers.HandleCampusAcademicEvents))
 	mux.HandleFunc("/api/campus/tutors", middleware.RequireTenantScope(handlers.HandleCampusTutors))
 	mux.HandleFunc("/api/v1/parent/dashboard", middleware.RequireTenantScope(handlers.HandleParentDashboard))
+
+	// --- 10. User Notifications & Popups ---
+	mux.HandleFunc("/api/notifs/unread", middleware.RequireAuth(handlers.HandleGetUnreadNotificationsCount))
+	mux.HandleFunc("/api/v1/notifs/unread", middleware.RequireAuth(handlers.HandleGetUnreadNotificationsCount))
+	mux.HandleFunc("/api/notifs/popups", middleware.RequireAuth(handlers.HandleGetActivePopupNotifications))
+	mux.HandleFunc("/api/v1/notifs/popups", middleware.RequireAuth(handlers.HandleGetActivePopupNotifications))
+	mux.HandleFunc("/api/notifications", middleware.RequireAuth(handlers.HandleGetNotifications))
+	mux.HandleFunc("/api/v1/notifications", middleware.RequireAuth(handlers.HandleGetNotifications))
+	mux.HandleFunc("/api/notifications/read-all", middleware.RequireAuth(handlers.HandleMarkAllNotificationsRead))
+	mux.HandleFunc("/api/v1/notifications/read-all", middleware.RequireAuth(handlers.HandleMarkAllNotificationsRead))
+	mux.HandleFunc("/api/notifications/", middleware.RequireAuth(handlers.HandleNotificationSubroutes))
+	mux.HandleFunc("/api/v1/notifications/", middleware.RequireAuth(handlers.HandleNotificationSubroutes))
+
+	// Admin Notifications, Campaigns & Popups
+	adminNotifAuth := middleware.RequireRole("admin", "ADMIN")
+	mux.HandleFunc("/api/admin/notifications/logs", adminNotifAuth(handlers.HandleAdminNotificationLogs))
+	mux.HandleFunc("/api/v1/admin/notifications/logs", adminNotifAuth(handlers.HandleAdminNotificationLogs))
+	mux.HandleFunc("/api/admin/notifications/campaigns", adminNotifAuth(handlers.HandleAdminNotificationCampaigns))
+	mux.HandleFunc("/api/v1/admin/notifications/campaigns", adminNotifAuth(handlers.HandleAdminNotificationCampaigns))
+	mux.HandleFunc("/api/admin/notifications/popups", adminNotifAuth(handlers.HandleAdminNotificationPopups))
+	mux.HandleFunc("/api/v1/admin/notifications/popups", adminNotifAuth(handlers.HandleAdminNotificationPopups))
+	mux.HandleFunc("/api/admin/notifications/popups/", adminNotifAuth(handlers.HandleAdminNotificationPopupByID))
+	mux.HandleFunc("/api/v1/admin/notifications/popups/", adminNotifAuth(handlers.HandleAdminNotificationPopupByID))
 
 	// Wrap entire handler tree with CORS middleware
 	handler := middleware.EnableCORS(mux)
