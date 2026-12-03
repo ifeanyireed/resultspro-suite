@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import Cookies from 'js-cookie';
 import { useAuthStore } from '@/store/useAuthStore';
 import api from '@/lib/api';
 import { getUnreadCount } from '@/lib/notifications.api';
@@ -16,7 +17,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const isLanding = pathname === "/";
   
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, token } = useAuthStore();
   const [mounted, setMounted] = useState(false);
   const [featureFlags, setFeatureFlags] = useState<Record<string, string>>({});
   const [unreadCount, setUnreadCount] = useState(0);
@@ -28,7 +29,8 @@ export default function Navbar() {
     const handleScroll = () => setScrolled(window.scrollY > 60);
     window.addEventListener('scroll', handleScroll, { passive: true });
     
-    if (isAuthenticated) {
+    const activeToken = token || Cookies.get('token');
+    if (isAuthenticated && activeToken && !activeToken.startsWith('demo-jwt-')) {
       fetchUnreadCount();
       const interval = setInterval(fetchUnreadCount, 30000);
       return () => {
@@ -37,8 +39,9 @@ export default function Navbar() {
       };
     }
     
+    setUnreadCount(0);
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, token]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';

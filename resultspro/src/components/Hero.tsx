@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { IconCheck, IconPlayerPlay as IconPlay, IconBook, IconBrain } from '@tabler/icons-react';
+import { IconCheck, IconPlayerPlay as IconPlay } from '@tabler/icons-react';
 import { motion } from 'framer-motion';
 
 const staggerContainer = {
@@ -100,7 +100,7 @@ const Hero = () => {
           {/* Overline */}
           <motion.div variants={staggerItem} style={{ marginBottom: '1.5rem' }}>
             <span className="overline-dark">
-              AI-Powered School Assessment &amp; Performance Intelligence Engine
+              AI-Powered Result Processing &amp; Academic Intelligence for African Schools
             </span>
           </motion.div>
 
@@ -112,47 +112,48 @@ const Hero = () => {
             lineHeight: '1.1',
             letterSpacing: '-0.02em',
           }}>
-            From Manual Score Entry
+            Publish Error-Free Results
             <br />
-            <em style={{ fontStyle: 'normal', fontWeight: 700, color: '#FBBC04' }}>To Intelligent</em>
+            <em style={{ fontStyle: 'normal', fontWeight: 700, color: '#FBBC04' }}>In Hours,</em>
             <br />
-            <span style={{ color: 'rgba(255,255,255,0.85)' }}>Academic Reporting.</span>
+            <span style={{ color: 'rgba(255,255,255,0.88)' }}>Not Two Weeks.</span>
           </motion.h1>
 
           {/* Body */}
           <motion.p variants={staggerItem} style={{ 
-            maxWidth: '540px', 
+            maxWidth: '560px', 
             marginBottom: '2rem', 
             fontSize: '1.125rem', 
-            color: 'rgba(255,255,255,0.78)',
-            lineHeight: '1.55'
+            color: 'rgba(255,255,255,0.8)',
+            lineHeight: '1.6'
           }}>
-            Snap handwritten marksheets for AI OCR extraction, reconcile against CampusPRO multi-campus rosters, run pre-publication AI result audits, generate personalized report-card remarks, and close the learning loop with ClassroomPRO.
+            Turn handwritten marksheets into audited broadsheets, branded Nigerian report cards, self-funding scratch cards, and personalized AI insights for every parent—all from one school platform.
           </motion.p>
 
           {/* CTAs */}
           <motion.div variants={staggerItem} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '2rem', alignItems: 'center' }}>
-            <Link href="/dashboard" className="btn btn-red btn-lg">
-              Launch 9-Step Webinar Demo
+            <Link href="/onboard/school" className="btn btn-red btn-lg">
+              Onboard Your School
             </Link>
-            <Link href="/login" className="btn btn-outline-white btn-lg">
-              School Portal Login
+            <Link href="#product-tour" className="btn btn-outline-white btn-lg">
+              <IconPlay size={16} />
+              See Product Demos
             </Link>
           </motion.div>
 
           {/* Trust badges & checkmark features */}
           <motion.div variants={staggerItem} style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8125rem', color: 'rgba(255,255,255,0.85)' }}>
-              <IconCheck size={15} strokeWidth={1.25} color="#FBBC04" />
-              <span>Multi-Sheet Handwritten OCR</span>
+              <IconCheck size={15} strokeWidth={1.75} color="#FBBC04" />
+              <span>AI Handwritten Marksheet OCR</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8125rem', color: 'rgba(255,255,255,0.85)' }}>
-              <IconCheck size={15} strokeWidth={1.25} color="#FBBC04" />
-              <span>AI Result Auditor &amp; Officer</span>
+              <IconCheck size={15} strokeWidth={1.75} color="#FBBC04" />
+              <span>100% Error-Free Broadsheets</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8125rem', color: 'rgba(255,255,255,0.85)' }}>
-              <IconCheck size={15} strokeWidth={1.25} color="#FBBC04" />
-              <span>100% Deterministic Broadsheets</span>
+              <IconCheck size={15} strokeWidth={1.75} color="#FBBC04" />
+              <span>Self-Funding Scratch Cards</span>
             </div>
           </motion.div>
         </motion.div>

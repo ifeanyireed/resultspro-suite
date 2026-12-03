@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import Cookies from 'js-cookie';
 import { getActivePopups, PopupNotification } from '@/lib/notifications.api';
 import { useAuthStore } from '@/store/useAuthStore';
 import { IconX as X, IconBell as Bell, IconInfoCircle as Info, IconAlertTriangle as AlertTriangle, IconCircleCheck as CheckCircle2, IconTrophy as Trophy, IconSword as Sword, IconCoins as Coins } from '@tabler/icons-react';
@@ -15,19 +16,20 @@ interface PopupContextType {
 const PopupContext = createContext<PopupContextType | undefined>(undefined);
 
 export const PopupProvider = ({ children }: { children: ReactNode }) => {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, token } = useAuthStore();
   const pathname = usePathname();
   const [popups, setPopups] = useState<PopupNotification[]>([]);
   const [currentPopup, setCurrentPopup] = useState<PopupNotification | null>(null);
   const [closedIds, setClosedIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    const activeToken = token || Cookies.get('token');
+    if (isAuthenticated && activeToken && !activeToken.startsWith('demo-jwt-')) {
       fetchPopups();
     } else {
       setPopups([]);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, token]);
 
   const fetchPopups = async () => {
     try {

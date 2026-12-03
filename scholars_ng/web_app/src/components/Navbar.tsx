@@ -18,7 +18,7 @@ export default function Navbar() {
   const schoolName = tenant?.name || 'Greenwood High Academy';
   const schoolLogo = tenant?.logo_url || '/logo.png';
 
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, accessToken, isAuthenticated } = useAuthStore();
   const [mounted, setMounted] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -27,8 +27,25 @@ export default function Navbar() {
 
     const handleScroll = () => setScrolled(window.scrollY > 60);
     window.addEventListener('scroll', handleScroll, { passive: true });
-    
-    if (isAuthenticated) {
+
+    const getCookie = (name: string) => {
+      if (typeof document === 'undefined') return '';
+      const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+      return match ? decodeURIComponent(match[2]) : '';
+    };
+    const activeToken =
+      accessToken ||
+      (typeof window !== 'undefined'
+        ? localStorage.getItem('scholars_ng_token') ||
+          localStorage.getItem('token') ||
+          localStorage.getItem('accessToken') ||
+          localStorage.getItem('authToken') ||
+          getCookie('token') ||
+          getCookie('accessToken')
+        : null);
+    const hasRealSession = Boolean(isAuthenticated && activeToken && !activeToken.startsWith('demo-jwt-'));
+
+    if (hasRealSession) {
       fetchUnreadCount();
       const interval = setInterval(fetchUnreadCount, 30000);
       return () => {
@@ -38,7 +55,7 @@ export default function Navbar() {
     }
     
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, accessToken]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
