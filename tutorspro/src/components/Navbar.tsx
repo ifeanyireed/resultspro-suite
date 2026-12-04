@@ -84,15 +84,15 @@ export default function Navbar() {
 
   return (
     <>
-      <div aria-hidden style={{ height: '72px', width: '100%', flexShrink: 0, display: 'block', background: 'var(--color-nets-navy-dark)' }} />
+      <div aria-hidden style={{ height: '72px', width: '100%', flexShrink: 0, display: 'block' }} />
       <header
         role="banner"
         style={{
           position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
           height: '72px',
           display: 'flex', alignItems: 'center',
-          background: 'var(--color-nets-navy-dark)',
-          boxShadow: '0 1px 0 rgba(255,255,255,0.06)',
+          background: scrolled ? 'var(--color-nets-navy-dark)' : 'transparent',
+          boxShadow: scrolled ? '0 1px 0 rgba(255,255,255,0.06)' : 'none',
           transition: 'background 0.3s ease, box-shadow 0.3s ease',
         }}
       >
