@@ -1,10 +1,12 @@
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
+import CampusProShowcase, { DemoScreenshotFrame } from '@/components/CampusProShowcase';
 import MobileAppSection from '@/components/MobileAppSection';
 import PricingSection from '@/components/PricingSection';
 import Footer from '@/components/Footer';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 import { 
+  IconArrowRight,
   IconChartBar, 
   IconBook2, 
   IconUsers, 
@@ -100,7 +102,14 @@ export default function Home() {
         'AI Results-Processing Officer & conversational queries',
         'NERDC curriculum coverage & content moderation',
         'Bursary invoicing, HR payroll & unified messaging'
-      ]
+      ],
+      href: '/admin/campus-os',
+      demo: {
+        label: 'CampusPRO Executive & Multi-Campus Command',
+        caption: 'Drop screenshot of /admin/campus-os showing multi-campus KPIs, bursary summary, and readiness alerts.',
+        routeHint: 'portal.scholars.ng/admin/campus-os',
+        fileHint: 'public/demos/role-principal.png',
+      },
     },
     {
       role: 'Classroom Teachers',
@@ -111,7 +120,14 @@ export default function Home() {
         'Pre-submission AI Result Auditor & 4-tone AI remarks',
         'NERDC Markdown notes, AI stories & YouTube links',
         'Traceable CA score approval sync to CampusPRO'
-      ]
+      ],
+      href: '/admin/campus-os/academic',
+      demo: {
+        label: 'CampusPRO Academic & Teacher Gradebook Sync',
+        caption: 'Drop screenshot of /admin/campus-os/academic showing class rosters, attendance, and CA score sync.',
+        routeHint: 'portal.scholars.ng/admin/campus-os/academic',
+        fileHint: 'public/demos/role-teacher.png',
+      },
     },
     {
       role: 'Parents & Guardians',
@@ -122,7 +138,14 @@ export default function Home() {
         '1-click ClassroomPRO remedial revision packs',
         'Unified teacher messaging & bursary in CampusPRO',
         '1-on-1 TutorsPRO bookings & PuzzlePRO coding tracker'
-      ]
+      ],
+      href: '/admin/campus-os/parents',
+      demo: {
+        label: 'CampusPRO Parent Portal, Fees & Messaging',
+        caption: 'Drop screenshot of /admin/campus-os/parents showing fee invoices, attendance alerts, and teacher messaging.',
+        routeHint: 'portal.scholars.ng/admin/campus-os/parents',
+        fileHint: 'public/demos/role-parent.png',
+      },
     },
     {
       role: 'Learners & Students',
@@ -133,7 +156,14 @@ export default function Home() {
         'Spaced-repetition (SRS) flashcards & practice CBT',
         'Targeted remedial revision loops from ResultsPRO',
         '636 PuzzlePRO coding quests across 6 worlds'
-      ]
+      ],
+      href: '/admin/campus-os/students',
+      demo: {
+        label: 'CampusPRO Student Identity & Digital Campus Hub',
+        caption: 'Drop screenshot of /admin/campus-os/students showing unified student profile, timetable, and app launcher.',
+        routeHint: 'portal.scholars.ng/admin/campus-os/students',
+        fileHint: 'public/demos/role-student.png',
+      },
     }
   ];
 
@@ -141,6 +171,9 @@ export default function Home() {
     <main>
       <Navbar />
       <Hero />
+
+      {/* ── Interactive CampusPRO Screen Tour ── */}
+      <CampusProShowcase />
 
       {/* ── Specialist Applications (The Engine) ── */}
       <section id="apps" className="section-py bg-light">
@@ -254,29 +287,37 @@ export default function Home() {
             </p>
           </MotionRise>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {roleWorkspaces.map((rw, idx) => (
-              <MotionRise key={idx} delay={idx * 0.08} className="card p-8 flex flex-col justify-between">
+              <MotionRise key={idx} delay={idx * 0.08} className="card p-7 md:p-8 bg-white flex flex-col justify-between gap-6">
                 <div>
-                  <span style={{ 
-                    fontSize: '0.6875rem', 
-                    fontWeight: 700, 
-                    letterSpacing: '0.06em', 
-                    textTransform: 'uppercase', 
-                    padding: '0.25rem 0.6rem', 
-                    borderRadius: '2px', 
-                    background: 'rgba(26, 31, 168, 0.08)', 
-                    color: 'var(--color-nets-navy)',
-                    display: 'inline-block',
-                    marginBottom: '1rem'
-                  }}>
-                    {rw.badge}
-                  </span>
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <span style={{ 
+                      fontSize: '0.6875rem', 
+                      fontWeight: 700, 
+                      letterSpacing: '0.06em', 
+                      textTransform: 'uppercase', 
+                      padding: '0.25rem 0.6rem', 
+                      borderRadius: '2px', 
+                      background: 'rgba(26, 31, 168, 0.08)', 
+                      color: 'var(--color-nets-navy)',
+                      display: 'inline-block',
+                    }}>
+                      {rw.badge}
+                    </span>
+                    <Link
+                      href={rw.href}
+                      className="text-xs font-semibold inline-flex items-center gap-1 hover:underline shrink-0"
+                      style={{ color: 'var(--color-nets-navy)' }}
+                    >
+                      Preview <IconArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
 
                   <h3 className="text-lg fw-600 mb-2">{rw.role}</h3>
-                  <p className="text-muted text-xs mb-6 leading-relaxed">{rw.desc}</p>
+                  <p className="text-muted text-xs mb-5 leading-relaxed">{rw.desc}</p>
 
-                  <div className="space-y-2.5 pt-4 border-t border-gray-100">
+                  <div className="space-y-2 pt-4 border-t border-gray-100">
                     {rw.bullets.map((b, bIdx) => (
                       <div key={bIdx} className="flex items-start gap-2 text-xs text-muted">
                         <IconCheck className="w-3.5 h-3.5 text-green-600 shrink-0 mt-0.5" strokeWidth={2.5} />
@@ -286,11 +327,15 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="pt-6 mt-6 border-t border-gray-100">
-                  <Link href="/school/login" className="nav-link text-navy text-xs fw-600" style={{ color: 'var(--color-nets-navy)' }}>
-                    Access Workspace &rarr;
-                  </Link>
-                </div>
+                {/* Role Workspace Screen Slot */}
+                <DemoScreenshotFrame
+                  label={rw.demo.label}
+                  caption={rw.demo.caption}
+                  routeHint={rw.demo.routeHint}
+                  fileHint={rw.demo.fileHint}
+                  aspectClass="aspect-[16/9]"
+                  compact
+                />
               </MotionRise>
             ))}
           </div>
