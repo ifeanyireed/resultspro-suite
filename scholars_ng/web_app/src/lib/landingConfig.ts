@@ -262,6 +262,34 @@ function getTenantStorageKey(): string {
   return `${STORAGE_KEY_PREFIX}_${suffix}`;
 }
 
+function normalizeLandingConfig(raw: Record<string, unknown> | null | undefined): SchoolLandingConfig {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const merged = {
+    ...DEFAULT_LANDING_CONFIG,
+    ...input,
+  } as SchoolLandingConfig;
+
+  return {
+    ...merged,
+    notices: Array.isArray(merged.notices) ? merged.notices : DEFAULT_LANDING_CONFIG.notices,
+    facilities: Array.isArray(merged.facilities)
+      ? merged.facilities.map((fac) => ({
+          ...fac,
+          specs: Array.isArray(fac?.specs) ? fac.specs : [],
+        }))
+      : DEFAULT_LANDING_CONFIG.facilities,
+    newsAndEvents: Array.isArray(merged.newsAndEvents)
+      ? merged.newsAndEvents
+      : DEFAULT_LANDING_CONFIG.newsAndEvents,
+    leadershipTeam: Array.isArray(merged.leadershipTeam)
+      ? merged.leadershipTeam
+      : DEFAULT_LANDING_CONFIG.leadershipTeam,
+    admissionSteps: Array.isArray(merged.admissionSteps)
+      ? merged.admissionSteps
+      : DEFAULT_LANDING_CONFIG.admissionSteps,
+  };
+}
+
 export function useLandingConfig() {
   const [config, setConfig] = useState<SchoolLandingConfig>(DEFAULT_LANDING_CONFIG);
   const [loaded, setLoaded] = useState(false);
@@ -275,7 +303,7 @@ export function useLandingConfig() {
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        setConfig({ ...DEFAULT_LANDING_CONFIG, ...parsed });
+        setConfig(normalizeLandingConfig(parsed));
       }
     } catch {
       // ignore storage errors
@@ -288,15 +316,14 @@ export function useLandingConfig() {
         if (cancelled) return;
         const payload = res.data || {};
         const remoteConfig = payload.config && typeof payload.config === 'object' ? payload.config : {};
-        const merged: SchoolLandingConfig = {
-          ...DEFAULT_LANDING_CONFIG,
+        const merged = normalizeLandingConfig({
           ...(payload.name ? { schoolName: payload.name } : {}),
           ...(payload.contact_email ? { contactEmail: payload.contact_email } : {}),
           ...(payload.full_address ? { campusLocation: payload.full_address } : {}),
           ...(payload.custom_domain !== undefined ? { customDomain: payload.custom_domain || '' } : {}),
           ...(payload.default_subdomain ? { defaultSubdomain: payload.default_subdomain } : {}),
-          ...remoteConfig
-        };
+          ...remoteConfig,
+        });
         setConfig(merged);
         try {
           localStorage.setItem(storageKey, JSON.stringify(merged));
@@ -314,7 +341,7 @@ export function useLandingConfig() {
     const handleStorage = (e: StorageEvent) => {
       if (e.key === storageKey && e.newValue) {
         try {
-          setConfig({ ...DEFAULT_LANDING_CONFIG, ...JSON.parse(e.newValue) });
+          setConfig(normalizeLandingConfig(JSON.parse(e.newValue)));
         } catch {
           // ignore
         }

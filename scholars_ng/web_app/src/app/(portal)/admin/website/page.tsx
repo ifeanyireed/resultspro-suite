@@ -701,7 +701,7 @@ export default function AdminLandingCmsPage() {
                   </label>
                   <input
                     type="text"
-                    value={fac.specs.join(', ')}
+                    value={(fac.specs || []).join(', ')}
                     onChange={(e) =>
                       updateFacility(idx, {
                         specs: e.target.value

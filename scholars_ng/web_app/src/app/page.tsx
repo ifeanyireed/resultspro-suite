@@ -502,12 +502,12 @@ export default function Home() {
     }
   };
 
-  const notices = config.notices;
+  const notices = Array.isArray(config.notices) ? config.notices : [];
   const filteredNotices = noticeFilter === 'all' ? notices : notices.filter(n => n.category === noticeFilter);
-  const facilities = config.facilities;
-  const admissionSteps = config.admissionSteps;
-  const newsAndEvents = config.newsAndEvents;
-  const leadershipTeam = config.leadershipTeam;
+  const facilities = Array.isArray(config.facilities) ? config.facilities : [];
+  const admissionSteps = Array.isArray(config.admissionSteps) ? config.admissionSteps : [];
+  const newsAndEvents = Array.isArray(config.newsAndEvents) ? config.newsAndEvents : [];
+  const leadershipTeam = Array.isArray(config.leadershipTeam) ? config.leadershipTeam : [];
 
   const dashboardPortals = [
     {
@@ -733,7 +733,7 @@ export default function Home() {
                     <p className="text-muted text-sm mb-5 leading-relaxed">{fac.desc}</p>
 
                     <div className="space-y-2 pt-4 border-t border-gray-100">
-                      {fac.specs.map((sp, sIdx) => (
+                      {(fac.specs || []).map((sp, sIdx) => (
                         <div key={sIdx} className="flex items-center gap-2 text-xs text-muted">
                           <IconCheck className="w-4 h-4 text-green-600 shrink-0" strokeWidth={2.5} />
                           <span>{sp}</span>
