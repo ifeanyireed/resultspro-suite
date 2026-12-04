@@ -73,7 +73,7 @@ export default function Home() {
             </div>
             
             <div className="relative">
-              <img src="/images/Students2.jpeg" alt="Students learning" className="rounded-sm shadow-card-lg" />
+              <img src="/photo05.jpeg" alt="Students learning" className="rounded-sm shadow-card-lg" />
             </div>
           </div>
         </MotionRise>

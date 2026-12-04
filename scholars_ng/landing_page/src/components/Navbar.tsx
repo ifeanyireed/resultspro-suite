@@ -25,8 +25,6 @@ export default function Navbar() {
 
   const navItems = [
     { label: 'Specialist Apps', href: '/#apps' },
-    { label: 'Why ScholarsNG', href: '/#why-us' },
-    { label: 'Role Workspaces', href: '/#roles' },
     { label: 'Mobile App', href: '/#mobile-app' },
     { label: 'Smart School Webinar', href: '/smart_school' },
     { label: 'Pricing', href: '/#pricing' },
