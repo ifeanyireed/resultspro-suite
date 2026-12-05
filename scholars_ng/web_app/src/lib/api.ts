@@ -1,4 +1,9 @@
 import axios from 'axios';
+import {
+  clearClientSession,
+  getStoredAccessToken,
+  refreshFromServiceUsers,
+} from './auth/clientSession';
 
 /**
  * Helper to read a cookie on the client
@@ -89,6 +94,7 @@ export function getActiveTenantContext(): { tenantId: string; tenantSlug: string
 const defaultApiUrl = process.env.NEXT_PUBLIC_API_URL || (process.env.NEXT_PUBLIC_USERS_API ? `${process.env.NEXT_PUBLIC_USERS_API}/api` : '');
 const api = axios.create({
   baseURL: defaultApiUrl,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -98,11 +104,9 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
     // 1. Attach Central Auth JWT (supports multiple keys used across suite apps)
-    const token = 
-      localStorage.getItem('scholars_ng_token') ||
-      localStorage.getItem('token') ||
-      localStorage.getItem('accessToken') ||
-      localStorage.getItem('authToken') ||
+    const token =
+      getStoredAccessToken() ||
+      getCookieValue('rp_access_token') ||
       getCookieValue('token') ||
       getCookieValue('accessToken');
 
@@ -144,12 +148,27 @@ api.interceptors.request.use((config) => {
   return Promise.reject(error);
 });
 
-// Response interceptor for unified error handling
+// Response interceptor for unified error handling & automatic JWT refresh
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      console.warn('Session expired or unauthorized request.');
+  async (error) => {
+    const originalRequest = error.config;
+    if (
+      error.response?.status === 401 &&
+      typeof window !== 'undefined' &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !String(originalRequest.url || '').includes('/auth/refresh') &&
+      !String(originalRequest.url || '').includes('/auth/login')
+    ) {
+      originalRequest._retry = true;
+      const refreshed = await refreshFromServiceUsers();
+      if (refreshed?.access_token) {
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${refreshed.access_token}`;
+        return api(originalRequest);
+      }
+      await clearClientSession();
     }
     return Promise.reject(error);
   }

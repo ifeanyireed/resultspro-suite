@@ -1,6 +1,12 @@
 import Cookies from 'js-cookie';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
+import {
+  clearClientSession,
+  getStoredAccessToken,
+  refreshFromServiceUsers,
+} from './auth/clientSession';
+import { getUsersApiBase } from './auth/jwt';
 
 const getApiUrl = () => {
   return process.env.NEXT_PUBLIC_API_URL || '';
@@ -10,6 +16,7 @@ const API_URL = getApiUrl();
 
 const api = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -18,19 +25,21 @@ const api = axios.create({
 // Add a request interceptor to include the auth token
 api.interceptors.request.use(
   (config) => {
-    const token = typeof window !== 'undefined' ? Cookies.get('token') : null;
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (typeof window !== 'undefined') {
+      const token = Cookies.get('token') || getStoredAccessToken();
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Add a response interceptor to handle errors
+// Add a response interceptor to handle errors and refresh expired JWTs via service_users
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     // Global Safety Net for offline or blocked requests
     if (error.message === 'Network Error') {
       console.warn("Backend is unreachable! Potential connection drop, offline server, or aggressive adblocker.");
@@ -42,13 +51,28 @@ api.interceptors.response.use(
       }
     }
 
-    if (error.response?.status === 401) {
-      if (typeof window !== 'undefined') {
-        Cookies.remove('token');
-        import('@/store/useAuthStore').then((module) => {
-          module.useAuthStore.getState().clearAuth();
-        });
+    const originalRequest = error.config;
+    if (
+      error.response?.status === 401 &&
+      typeof window !== 'undefined' &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !String(originalRequest.url || '').includes('/auth/refresh') &&
+      !String(originalRequest.url || '').includes('/auth/login')
+    ) {
+      originalRequest._retry = true;
+      const refreshed = await refreshFromServiceUsers();
+      if (refreshed?.access_token) {
+        Cookies.set('token', refreshed.access_token, { expires: 7 });
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${refreshed.access_token}`;
+        return api(originalRequest);
       }
+      Cookies.remove('token');
+      await clearClientSession();
+      import('@/store/useAuthStore').then((module) => {
+        module.useAuthStore.getState().clearAuth();
+      });
     }
     return Promise.reject(error);
   }
@@ -56,4 +80,4 @@ api.interceptors.response.use(
 
 export default api;
 
-export const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
+export const USERS_API = getUsersApiBase();

@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import api from '@/lib/api';
+import {
+  clearClientSession,
+  getStoredAccessToken,
+  hydrateClientSession,
+  persistClientSession,
+} from '@/lib/auth/clientSession';
 
 interface User {
   id: string;
@@ -20,48 +25,66 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
+  setAuth: (user: User, token: string, refreshToken?: string | null) => void;
   logout: () => void;
   updateUser: (user: Partial<User>) => void;
   fetchUser: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set) => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  const token = typeof window !== 'undefined' ? getStoredAccessToken() : null;
   const storedUser = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
-  const user = storedUser ? JSON.parse(storedUser) : null;
-  
+  let user: User | null = null;
+  if (storedUser) {
+    try {
+      user = JSON.parse(storedUser);
+    } catch {
+      user = null;
+    }
+  }
+
   return {
     user,
     token,
     isAuthenticated: !!token && !!user,
-    setAuth: (user, token) => {
-      localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(user));
+    setAuth: (user, token, refreshToken) => {
+      void persistClientSession(token, refreshToken);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('user', JSON.stringify(user));
+      }
       set({ user, token, isAuthenticated: true });
     },
     logout: () => {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      void clearClientSession().finally(() => {
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login';
+        }
+      });
       set({ user: null, token: null, isAuthenticated: false });
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
     },
     updateUser: (updatedUser) =>
       set((state) => {
         const newUser = state.user ? { ...state.user, ...updatedUser } : null;
-        if (newUser) localStorage.setItem('user', JSON.stringify(newUser));
+        if (newUser && typeof window !== 'undefined') {
+          localStorage.setItem('user', JSON.stringify(newUser));
+        }
         return { user: newUser };
       }),
     fetchUser: async () => {
       try {
-        const res = await api.get('/auth/me');
-        const updatedUser = res.data;
-        localStorage.setItem('user', JSON.stringify(updatedUser));
-        set({ user: updatedUser });
+        const session = await hydrateClientSession();
+        if (session?.authenticated && session.user) {
+          const nextToken = session.access_token || getStoredAccessToken();
+          set({
+            user: session.user as unknown as User,
+            token: nextToken,
+            isAuthenticated: true,
+          });
+        } else {
+          set({ user: null, token: null, isAuthenticated: false });
+        }
       } catch (err) {
-        console.error('Failed to fetch user profile:', err);
+        console.error('Failed to hydrate user session:', err);
       }
     }
   };

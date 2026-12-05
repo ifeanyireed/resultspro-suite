@@ -1,6 +1,11 @@
 import { create } from 'zustand';
-import api from '@/lib/api';
 import Cookies from 'js-cookie';
+import {
+  clearClientSession,
+  getStoredAccessToken,
+  hydrateClientSession,
+  persistClientSession,
+} from '@/lib/auth/clientSession';
 
 interface User {
   id: string;
@@ -30,7 +35,7 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
+  setAuth: (user: User, token: string, refreshToken?: string | null) => void;
   clearAuth: () => void;
   logout: () => void;
   updateUser: (user: Partial<User>) => void;
@@ -38,25 +43,36 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set, get) => {
-  const token = typeof window !== 'undefined' ? Cookies.get('token') || null : null;
-  
+  const token =
+    typeof window !== 'undefined'
+      ? Cookies.get('token') || getStoredAccessToken() || null
+      : null;
+
   return {
-    user: null, // Always fetch from DB on reload
+    user: null,
     token,
     isAuthenticated: !!token,
-    setAuth: (user, token) => {
-      Cookies.set('token', token, { expires: 7 }); // 7 days
+    setAuth: (user, token, refreshToken) => {
+      Cookies.set('token', token, { expires: 7 });
+      void persistClientSession(token, refreshToken);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('user', JSON.stringify(user));
+      }
       set({ user, token, isAuthenticated: true });
     },
     clearAuth: () => {
       Cookies.remove('token');
+      void clearClientSession();
       set({ user: null, token: null, isAuthenticated: false });
     },
     logout: () => {
-      get().clearAuth();
-      if (typeof window !== 'undefined') {
-        window.location.href = '/login';
-      }
+      Cookies.remove('token');
+      void clearClientSession().finally(() => {
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login';
+        }
+      });
+      set({ user: null, token: null, isAuthenticated: false });
     },
     updateUser: (updatedUser) =>
       set((state) => {
@@ -65,22 +81,23 @@ export const useAuthStore = create<AuthState>((set, get) => {
       }),
     fetchUser: async () => {
       try {
-        const currentToken = get().token || (typeof window !== 'undefined' ? Cookies.get('token') : null);
-        if (!currentToken) {
-          set({ isAuthenticated: false, user: null });
-          return;
-        }
-        // Force DB sync instead of local store
-        const res = await api.get('/user/profile', {
-          headers: { Authorization: `Bearer ${currentToken}` }
-        });
-        const updatedUser = res.data;
-        set({ user: updatedUser, isAuthenticated: true });
-      } catch (err: any) {
-        if (err.response?.status === 401) {
+        const session = await hydrateClientSession();
+        if (session?.authenticated && session.user) {
+          const nextToken = session.access_token || Cookies.get('token') || getStoredAccessToken();
+          if (nextToken) {
+            Cookies.set('token', nextToken, { expires: 7 });
+          }
+          set({
+            user: session.user as unknown as User,
+            token: nextToken,
+            isAuthenticated: true,
+          });
+        } else {
           get().clearAuth();
         }
+      } catch {
+        // Keep current state on transient network error
       }
-    }
+    },
   };
 });

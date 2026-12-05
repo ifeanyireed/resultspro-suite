@@ -8,27 +8,29 @@ import { useRouter } from 'next/navigation';
 import { Mail, Lock, ArrowRight, Loader2, Sparkles, Building2, Users, ShieldCheck } from 'lucide-react';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
 import { extractTenantIdFromJwt, USERS_API_BASE } from '@/lib/api';
+import { persistClientSession } from '@/lib/auth/clientSession';
 
 export default function LoginPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setErrorMsg('');
     try {
       const USERS_API = process.env.NEXT_PUBLIC_USERS_API || USERS_API_BASE;
-      const res = await axios.post(`${USERS_API}/api/v1/auth/login`, { email, password });
+      const res = await axios.post(
+        `${USERS_API}/api/v1/auth/login`,
+        { email, password, app_id: 'resultspro' },
+        { withCredentials: true }
+      );
       const token = res.data.access_token || res.data.token;
       if (token) {
-        localStorage.setItem('token', token);
-        localStorage.setItem('accessToken', token);
-        localStorage.setItem('authToken', token);
-        if (res.data.refresh_token) {
-          localStorage.setItem('refreshToken', res.data.refresh_token);
-        }
+        await persistClientSession(token, res.data.refresh_token);
         const resolvedTenantId =
           res.data.tenant_id ||
           res.data.user?.tenant_id ||
@@ -45,11 +47,16 @@ export default function LoginPage() {
           localStorage.setItem('schoolId', resolvedTenantId);
         }
         router.push('/dashboard');
+      } else {
+        setErrorMsg('No access token returned from authentication service.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Login failed", err);
-      // Fallback for demo purposes if backend is unavailable
-      setTimeout(() => router.push('/dashboard'), 500);
+      if (process.env.NEXT_PUBLIC_ALLOW_DEMO_AUTH === 'true') {
+        setTimeout(() => router.push('/dashboard'), 500);
+        return;
+      }
+      setErrorMsg(err?.response?.data?.error || err?.response?.data?.message || 'Invalid email or password.');
     } finally {
       setIsLoading(false);
     }
@@ -141,6 +148,11 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleLogin} className="space-y-6">
+            {errorMsg && (
+              <div className="p-3 text-sm rounded-lg border border-red-200 bg-red-50 text-red-700">
+                {errorMsg}
+              </div>
+            )}
             <div className="space-y-1.5">
               <label className="block text-sm font-semibold text-slate-700">Email Address</label>
               <div className="relative">

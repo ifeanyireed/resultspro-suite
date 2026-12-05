@@ -1,5 +1,10 @@
 // API client for CampusPRO (System of Record) & ResultsPRO (EOT Gradebooks & Scratch Cards)
 import axios from 'axios';
+import {
+  clearClientSession,
+  getStoredAccessToken,
+  refreshFromServiceUsers,
+} from './auth/clientSession';
 
 export const CAMPUS_API_BASE =
   (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_CAMPUS_API) ||
@@ -78,11 +83,7 @@ export function getActiveTenantId(): string {
       }
     }
 
-    const token =
-      localStorage.getItem('authToken') ||
-      localStorage.getItem('accessToken') ||
-      localStorage.getItem('token') ||
-      sessionStorage.getItem('authToken');
+    const token = getStoredAccessToken();
     const jwtTenant = extractTenantIdFromJwt(token);
     if (jwtTenant) return jwtTenant;
 
@@ -104,11 +105,7 @@ function attachAuthAndTenant(config: any) {
   config.headers['x-tenant-id'] = tenantId;
 
   if (typeof window !== 'undefined') {
-    const token =
-      localStorage.getItem('authToken') ||
-      localStorage.getItem('accessToken') ||
-      localStorage.getItem('token') ||
-      sessionStorage.getItem('authToken');
+    const token = getStoredAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -116,27 +113,59 @@ function attachAuthAndTenant(config: any) {
   return config;
 }
 
+function attachRefreshInterceptor(client: ReturnType<typeof axios.create>) {
+  client.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const originalRequest = error.config;
+      if (
+        error.response?.status === 401 &&
+        typeof window !== 'undefined' &&
+        originalRequest &&
+        !originalRequest._retry &&
+        !String(originalRequest.url || '').includes('/auth/refresh') &&
+        !String(originalRequest.url || '').includes('/auth/login')
+      ) {
+        originalRequest._retry = true;
+        const refreshed = await refreshFromServiceUsers();
+        if (refreshed?.access_token) {
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers.Authorization = `Bearer ${refreshed.access_token}`;
+          return client(originalRequest);
+        }
+        await clearClientSession();
+      }
+      return Promise.reject(error);
+    }
+  );
+}
+
 // CampusPRO API Client — System of Record for Institution, Branches, Staff, Parents, Wards, Classes, Subjects, Attendance & Official Exam Scores
 export const campusApi = axios.create({
   baseURL: CAMPUS_API_BASE.replace(/\/+$/, ''),
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 campusApi.interceptors.request.use(attachAuthAndTenant);
+attachRefreshInterceptor(campusApi);
 
 // ResultsPRO API Client — Owns Generated EOT Gradebooks (res_instances, res_student_results) & Scratch Cards (res_scratch_cards, res_scratch_card_usages)
 export const resultsApi = axios.create({
   baseURL: RESULTS_API_BASE.replace(/\/+$/, ''),
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 resultsApi.interceptors.request.use(attachAuthAndTenant);
+attachRefreshInterceptor(resultsApi);
 
 // Default API Client with smart microservice routing
 export const api = axios.create({
   baseURL: RESULTS_API_BASE.replace(/\/+$/, ''),
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -153,5 +182,6 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+attachRefreshInterceptor(api);
 
 export default api;

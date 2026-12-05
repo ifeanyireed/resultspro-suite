@@ -1,4 +1,6 @@
 import { fetchOrganisations, fetchUsers } from './api';
+import { persistClientSession } from '@/lib/auth/clientSession';
+import { getUsersApiBase } from '@/lib/auth/jwt';
 
 export interface RBACSession {
   isAuthenticated: boolean;
@@ -10,8 +12,8 @@ export interface RBACSession {
 
 /**
  * Universal RBAC Authenticator:
- * Authenticates any user credentials (admin, school educator, family parent, or student code)
- * and returns the appropriate RBAC role and target redirect URL.
+ * Authenticates email/password against central service_users JWT auth first,
+ * while preserving 8-digit student access code logins.
  */
 export async function authenticateUser(
   identifier: string,
@@ -24,8 +26,78 @@ export async function authenticateUser(
     return { error: 'Please enter your login email or 8-digit access code.' };
   }
 
-  // 1. Check Platform Super Admin Credentials
+  // 1. Central service_users email/password authentication
+  if (cleanId.includes('@') && cleanPass) {
+    try {
+      const usersApi = getUsersApiBase();
+      const res = await fetch(`${usersApi}/api/v1/auth/login`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: cleanId,
+          password: cleanPass,
+          app_id: 'puzzlepro',
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const token = data?.access_token || data?.token;
+        if (token) {
+          await persistClientSession(token, data?.refresh_token);
+          const roles: string[] = Array.isArray(data?.roles)
+            ? data.roles
+            : Array.isArray(data?.user?.roles)
+            ? data.user.roles
+            : [data?.user?.role].filter(Boolean);
+          const lowerRoles = roles.map((r) => String(r).toLowerCase());
+          const orgId = data?.tenant_id || data?.user?.tenant_id || '';
+          if (orgId) {
+            sessionStorage.setItem('puzzlepro_active_org_id', orgId);
+            localStorage.setItem('puzzlepro_active_org_id', orgId);
+          }
+
+          if (lowerRoles.some((r) => ['platform-admin', 'superadmin', 'super-admin', 'admin'].includes(r))) {
+            localStorage.setItem('puzzlepro_admin_session', 'authenticated');
+            return { isAuthenticated: true, role: 'admin', orgId, user: data.user, redirectUrl: '/controls' };
+          }
+          if (lowerRoles.includes('parent')) {
+            localStorage.setItem('puzzlepro_family_session', 'authenticated');
+            return {
+              isAuthenticated: true,
+              role: 'family',
+              orgId,
+              user: data.user,
+              redirectUrl: orgId ? `/families?orgId=${orgId}` : '/families',
+            };
+          }
+          if (lowerRoles.includes('student')) {
+            return {
+              isAuthenticated: true,
+              role: 'student',
+              orgId,
+              user: data.user,
+              redirectUrl: orgId ? `/schools?orgId=${orgId}` : '/',
+            };
+          }
+          localStorage.setItem('puzzlepro_school_session', 'authenticated');
+          return {
+            isAuthenticated: true,
+            role: 'school',
+            orgId,
+            user: data.user,
+            redirectUrl: orgId ? `/schools?orgId=${orgId}` : '/schools',
+          };
+        }
+      }
+    } catch {
+      // Fall through to demo/legacy checks if gated
+    }
+  }
+
+  // 2. Demo Admin Fallback (gated behind NEXT_PUBLIC_ALLOW_DEMO_AUTH=true)
   if (
+    process.env.NEXT_PUBLIC_ALLOW_DEMO_AUTH === 'true' &&
     (cleanId.toLowerCase() === 'admin@puzzlepro.com' || cleanId.toLowerCase() === 'admin') &&
     (cleanPass === 'admin123' || !cleanPass)
   ) {
@@ -37,7 +109,7 @@ export async function authenticateUser(
     };
   }
 
-  // 2. Check 8-Digit Student Access Code
+  // 3. Check 8-Digit Student Access Code
   if (/^\d{8}$/.test(cleanId) || (!cleanPass && cleanId.length === 8)) {
     try {
       const allUsers = await fetchUsers();

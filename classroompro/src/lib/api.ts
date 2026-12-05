@@ -1,4 +1,9 @@
 import axios from 'axios';
+import {
+  clearClientSession,
+  getStoredAccessToken,
+  refreshFromServiceUsers,
+} from './auth/clientSession';
 
 const getApiUrl = () => {
   return process.env.NEXT_PUBLIC_API_URL || 'https://resultspro-service-classroompro.onrender.com/api';
@@ -8,6 +13,7 @@ const API_URL = getApiUrl();
 
 const api = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -106,10 +112,7 @@ export function resolveActiveTenantId(): string {
 api.interceptors.request.use(
   (config) => {
     if (typeof window !== 'undefined') {
-      const token =
-        localStorage.getItem('accessToken') ||
-        localStorage.getItem('authToken') ||
-        localStorage.getItem('token');
+      const token = getStoredAccessToken();
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -122,6 +125,31 @@ api.interceptors.request.use(
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (
+      error.response?.status === 401 &&
+      typeof window !== 'undefined' &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !String(originalRequest.url || '').includes('/auth/refresh') &&
+      !String(originalRequest.url || '').includes('/auth/login')
+    ) {
+      originalRequest._retry = true;
+      const refreshed = await refreshFromServiceUsers();
+      if (refreshed?.access_token) {
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${refreshed.access_token}`;
+        return api(originalRequest);
+      }
+      await clearClientSession();
+    }
+    return Promise.reject(error);
+  }
 );
 
 export const getStudentDashboard = async () => {

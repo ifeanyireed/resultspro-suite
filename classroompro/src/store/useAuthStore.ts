@@ -1,6 +1,13 @@
 import { create } from 'zustand';
-import api, { extractTenantIdFromJwt } from '../lib/api';
+import { extractTenantIdFromJwt } from '../lib/api';
 import { Role } from '../lib/roles';
+import {
+  clearClientSession,
+  getStoredAccessToken,
+  getStoredRefreshToken,
+  hydrateClientSession,
+  persistClientSession,
+} from '../lib/auth/clientSession';
 
 interface User {
   id: string;
@@ -27,27 +34,20 @@ interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
-  setAuth: (user: User, accessToken: string, refreshToken: string) => void;
+  setAuth: (user: User, accessToken: string, refreshToken?: string | null) => void;
   logout: () => void;
   updateUser: (user: Partial<User>) => void;
   fetchUser: () => Promise<void>;
 }
 
+const ALLOW_DEMO_AUTH = process.env.NEXT_PUBLIC_ALLOW_DEMO_AUTH === 'true';
+
 export const useAuthStore = create<AuthState>((set) => {
-  const accessToken = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
-  const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null;
+  const accessToken = typeof window !== 'undefined' ? getStoredAccessToken() : null;
+  const refreshToken = typeof window !== 'undefined' ? getStoredRefreshToken() : null;
   const storedUser = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
-  
-  let user: any = {
-    id: "mock-bypass-123",
-    email: "mock@student.com",
-    full_name: "Bypass User",
-    role: "student",
-    account_status: "active",
-    created_at: new Date().toISOString(),
-    mfa_enabled: false,
-    auth_provider: "local"
-  };
+
+  let user: User | null = null;
   if (storedUser && storedUser !== 'undefined') {
     try {
       user = JSON.parse(storedUser);
@@ -56,53 +56,84 @@ export const useAuthStore = create<AuthState>((set) => {
       if (typeof window !== 'undefined') localStorage.removeItem('user');
     }
   }
-  
+
+  if (!user && ALLOW_DEMO_AUTH) {
+    user = {
+      id: 'mock-bypass-123',
+      email: 'mock@student.com',
+      full_name: 'Demo Student',
+      role: Role.STUDENT,
+      account_status: 'active',
+      created_at: new Date().toISOString(),
+      mfa_enabled: false,
+      auth_provider: 'local',
+    };
+  }
+
   return {
     user,
     accessToken,
     refreshToken,
-    isAuthenticated: true, // BYPASS RBAC
+    isAuthenticated: Boolean((accessToken && user) || (ALLOW_DEMO_AUTH && user)),
     setAuth: (user, accessToken, refreshToken) => {
-      localStorage.setItem('accessToken', accessToken);
-      localStorage.setItem('refreshToken', refreshToken);
+      void persistClientSession(accessToken, refreshToken);
       const resolvedTenantId =
-        (user as any)?.tenant_id ||
+        user?.tenant_id ||
         user?.school_id ||
-        (user as any)?.tenant_slug ||
+        user?.tenant_slug ||
         extractTenantIdFromJwt(accessToken);
       const enrichedUser = resolvedTenantId
         ? { ...user, tenant_id: resolvedTenantId, school_id: user?.school_id || resolvedTenantId }
         : user;
-      localStorage.setItem('user', JSON.stringify(enrichedUser));
-      if (resolvedTenantId) {
-        localStorage.setItem('tenantId', resolvedTenantId);
-        localStorage.setItem('x-tenant-id', resolvedTenantId);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('user', JSON.stringify(enrichedUser));
+        if (resolvedTenantId) {
+          localStorage.setItem('tenantId', resolvedTenantId);
+          localStorage.setItem('x-tenant-id', resolvedTenantId);
+        }
       }
-      set({ user: enrichedUser, accessToken, refreshToken, isAuthenticated: true });
+      set({
+        user: enrichedUser,
+        accessToken,
+        refreshToken: refreshToken || null,
+        isAuthenticated: true,
+      });
     },
     logout: () => {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('user');
-      localStorage.removeItem('tenantId');
-      localStorage.removeItem('x-tenant-id');
+      void clearClientSession().finally(() => {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('tenantId');
+          localStorage.removeItem('x-tenant-id');
+          window.location.href = '/login';
+        }
+      });
       set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false });
     },
     updateUser: (updatedUser) =>
       set((state) => {
         const newUser = state.user ? { ...state.user, ...updatedUser } : null;
-        if (newUser) localStorage.setItem('user', JSON.stringify(newUser));
+        if (newUser && typeof window !== 'undefined') {
+          localStorage.setItem('user', JSON.stringify(newUser));
+        }
         return { user: newUser };
       }),
     fetchUser: async () => {
       try {
-        const res = await api.get('/user/profile');
-        const updatedUser = res.data;
-        localStorage.setItem('user', JSON.stringify(updatedUser));
-        set({ user: updatedUser });
+        const session = await hydrateClientSession();
+        if (session?.authenticated && session.user) {
+          const nextToken = session.access_token || getStoredAccessToken();
+          set({
+            user: session.user as unknown as User,
+            accessToken: nextToken,
+            refreshToken: getStoredRefreshToken(),
+            isAuthenticated: true,
+          });
+        } else if (!ALLOW_DEMO_AUTH) {
+          set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false });
+        }
       } catch (err) {
-        console.error('Failed to fetch user profile:', err);
+        console.error('Failed to hydrate user session:', err);
       }
-    }
+    },
   };
 });

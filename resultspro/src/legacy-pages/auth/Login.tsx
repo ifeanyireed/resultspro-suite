@@ -7,6 +7,7 @@ import { InlineLoadingSpinner } from '@/components/LoadingSpinner';
 import Navigation from '@/components/Navigation';
 import axiosInstance from '@/lib/axiosConfig';
 import { extractTenantIdFromJwt } from '@/lib/api';
+import { persistClientSession } from '@/lib/auth/clientSession';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 
 const Login: React.FC = () => {
@@ -30,10 +31,7 @@ const Login: React.FC = () => {
       school?.id ||
       extractTenantIdFromJwt(token);
 
-    localStorage.setItem('accessToken', token);
-    localStorage.setItem('authToken', token);
-    localStorage.setItem('token', token);
-    localStorage.setItem('refreshToken', refreshToken);
+    void persistClientSession(token, refreshToken);
     localStorage.setItem(
       'user',
       JSON.stringify(

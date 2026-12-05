@@ -74,7 +74,7 @@ export default function SharedLoginPage({
       try {
         const res = await api.post(`${USERS_API}/api/v1/auth/google`, { idToken: tokenResponse.access_token, app_module: 'examspro' });
         const user = res.data.user;
-        setAuth(user, res.data.token || res.data.access_token);
+        setAuth(user, res.data.token || res.data.access_token, res.data.refresh_token);
         toast.success('Logged in with Google! 🎉');
         router.push(redirectPath);
       } catch {
@@ -96,7 +96,7 @@ export default function SharedLoginPage({
       const res = await api.post(loginEndpoint, { email, password, app_id: appId });
       const token = res.data.token || res.data.access_token;
       if (token) {
-        setAuth(res.data.user, token);
+        setAuth(res.data.user, token, res.data.refresh_token);
         toast.success("Login successful!");
         router.push(redirectPath);
       }

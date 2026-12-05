@@ -63,7 +63,7 @@ export default function SharedLoginPage({
           console.error("Failed to parse token for redirect", e);
         }
         
-        setAuth(res.data.user, token);
+        setAuth(res.data.user, token, res.data.refresh_token);
         toast.success("Login successful!");
         
         router.push(targetPath);

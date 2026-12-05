@@ -14,6 +14,7 @@ import { ArrowTrendingUpIcon } from '@heroicons/react/24/solid';
 import { SpecialistAppContainer, AppSubtab } from '@/components/SpecialistAppContainer';
 import { CustomizerLeaderboard } from '@puzzlepro/modules';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
+import PuzzlePROStudentManager from './PuzzlePROStudentManager';
 
 function PuzzlePROAdminAnalytics() {
   return (
@@ -302,6 +303,12 @@ export default function AdminPuzzlePROHub() {
       label: 'Coding Cohorts & Analytics',
       icon: ChartBarIcon,
       component: PuzzlePROAdminAnalytics,
+    },
+    {
+      id: 'students',
+      label: 'Manage Students & Cohorts',
+      icon: UserGroupIcon,
+      component: PuzzlePROStudentManager,
     },
     {
       id: 'curriculum',
