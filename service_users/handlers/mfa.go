@@ -3,9 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
-	"time"
 
-	"github.com/google/uuid"
 	"github.com/pquerna/otp/totp"
 	"service_users.resultspro.ng/db"
 	"service_users.resultspro.ng/models"
@@ -168,43 +166,11 @@ func HandleMFAChallenge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Fetch user roles for RBAC
-	var roles []string
-	rows, dbErr := db.DB.Query("SELECT role FROM user_tenant_roles WHERE user_id = ? AND status = 'active'", input.UserID)
-	if dbErr == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var role string
-			if err := rows.Scan(&role); err == nil {
-				roles = append(roles, role)
-			}
-		}
-	}
-
-	accessToken, err := utils.GenerateAccessToken(input.UserID, roles, nil)
+	resp, err := issueUserSession(w, r, input.UserID, "")
 	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to generate access token")
+		utils.JSONError(w, http.StatusInternalServerError, "Failed to establish session")
 		return
 	}
 
-	refreshToken, err := utils.GenerateRefreshToken()
-	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to generate refresh token")
-		return
-	}
-
-	refreshTokenID := uuid.New().String()
-	expiresAt := time.Now().Add(time.Hour * 24 * 7)
-	deviceInfo := r.UserAgent()
-	_, err = db.DB.Exec("INSERT INTO refresh_tokens (id, user_id, token_hash, device_info, expires_at) VALUES (?, ?, ?, ?, ?)",
-		refreshTokenID, input.UserID, refreshToken, deviceInfo, expiresAt.UTC().Format("2006-01-02 15:04:05"))
-	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to save session")
-		return
-	}
-
-	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
-		"access_token":  accessToken,
-		"refresh_token": refreshToken,
-	})
+	utils.JSONResponse(w, http.StatusOK, resp)
 }

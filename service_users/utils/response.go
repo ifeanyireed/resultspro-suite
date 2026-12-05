@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
-	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -28,12 +27,11 @@ func JSONError(w http.ResponseWriter, status int, message string) {
 }
 
 func GetUserIDFromRequest(r *http.Request) (string, error) {
-	authHeader := r.Header.Get("Authorization")
-	if !strings.HasPrefix(authHeader, "Bearer ") {
+	tokenString := ExtractAccessToken(r)
+	if tokenString == "" {
 		return "", sql.ErrNoRows
 	}
 
-	tokenString := strings.TrimPrefix(authHeader, "Bearer ")
 	token, err := VerifyToken(tokenString)
 	if err != nil || !token.Valid {
 		return "", err

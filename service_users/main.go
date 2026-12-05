@@ -90,6 +90,9 @@ func main() {
 	mux.HandleFunc("/auth/introspect", handlers.HandleIntrospect)
 	mux.HandleFunc("/api/v1/auth/introspect", handlers.HandleIntrospect)
 
+	mux.HandleFunc("/auth/me", handlers.HandleMe)
+	mux.HandleFunc("/api/v1/auth/me", handlers.HandleMe)
+
 	// Account Management
 	mux.HandleFunc("/auth/test-email", handlers.HandleTestEmail)
 	mux.HandleFunc("/api/v1/auth/test-email", handlers.HandleTestEmail)

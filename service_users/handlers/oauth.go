@@ -267,52 +267,14 @@ func processOAuthUser(w http.ResponseWriter, r *http.Request, googleID, microsof
 		return
 	}
 
-	// Generate tokens
-	var roles []string
-	rows, dbErr := db.DB.Query("SELECT role FROM user_tenant_roles WHERE user_id = ? AND status = 'active'", user.ID)
-	if dbErr == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var role string
-			if err := rows.Scan(&role); err == nil {
-				roles = append(roles, role)
-			}
-		}
-	}
-
-	accessToken, err := utils.GenerateAccessToken(user.ID, roles, nil)
+	resp, err := issueUserSession(w, r, user.ID, "")
 	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to generate access token")
+		log.Printf("Failed to issue session in OAuth: %v", err)
+		utils.JSONError(w, http.StatusInternalServerError, "Failed to establish session")
 		return
 	}
 
-	refreshToken, err := utils.GenerateRefreshToken()
-	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to generate refresh token")
-		return
-	}
-
-	refreshTokenID := uuid.New().String()
-	expiresAt := time.Now().Add(time.Hour * 24 * 7)
-	deviceInfo := r.UserAgent()
-	_, err = db.DB.Exec("INSERT INTO refresh_tokens (id, user_id, token_hash, device_info, expires_at) VALUES (?, ?, ?, ?, ?)",
-		refreshTokenID, user.ID, refreshToken, deviceInfo, expiresAt.UTC().Format("2006-01-02 15:04:05"))
-	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to save session")
-		return
-	}
-
-	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
-		"access_token":  accessToken,
-		"refresh_token": refreshToken,
-		"user": map[string]interface{}{
-			"id":             user.ID,
-			"email":          user.Email,
-			"full_name":      user.FullName,
-			"avatar_url":     user.AvatarURL,
-			"account_status": user.AccountStatus,
-		},
-	})
+	utils.JSONResponse(w, http.StatusOK, resp)
 }
 
 func generateStateOauthCookie(w http.ResponseWriter) string {

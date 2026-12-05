@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -309,79 +310,18 @@ func HandleLogin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Fetch user roles for RBAC and validate tenant access if requested
-	var roles []string
-	hasTenantAccess := false
-	var adminTenants []string
-	tenantRolesMap := make(map[string]map[string]string)
-	var primaryTenantID, primaryTenantSlug, primaryRole string
-
-	query := `
-		SELECT ur.role, ur.tenant_id, t.slug, t.custom_domain 
-		FROM user_tenant_roles ur 
-		LEFT JOIN tenants t ON ur.tenant_id = t.id 
-		WHERE ur.user_id = ? AND ur.status = 'active'
-	`
-	rows, err := db.DB.Query(query, user.ID)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var role string
-			var tID sql.NullString
-			var tSlug sql.NullString
-			var tCustomDomain sql.NullString
-			if err := rows.Scan(&role, &tID, &tSlug, &tCustomDomain); err == nil {
-				roles = append(roles, role)
-				if primaryRole == "" {
-					primaryRole = role
-				}
-				if tID.Valid && primaryTenantID == "" {
-					primaryTenantID = tID.String
-					if tSlug.Valid {
-						primaryTenantSlug = tSlug.String
-					}
-				}
-				if tID.Valid && tID.String == input.TenantID {
-					hasTenantAccess = true
-					primaryTenantID = tID.String
-					if tSlug.Valid {
-						primaryTenantSlug = tSlug.String
-					}
-					primaryRole = role
-				}
-				if role == "platform-admin" || role == "superadmin" {
-					hasTenantAccess = true
-				}
-				if role == "tenant-admin" && tSlug.Valid {
-					adminTenants = append(adminTenants, tSlug.String)
-				}
-				if tSlug.Valid && tID.Valid {
-					tenantEntry := map[string]string{
-						"id":   tID.String,
-						"role": role,
-					}
-					tenantRolesMap[tSlug.String] = tenantEntry
-					if tCustomDomain.Valid && tCustomDomain.String != "" {
-						tenantRolesMap[tCustomDomain.String] = tenantEntry
-					}
-				}
-			}
+	resp, err := issueUserSession(w, r, user.ID, input.TenantID)
+	if err != nil {
+		if errors.Is(err, ErrTenantAccessDenied) {
+			utils.JSONError(w, http.StatusForbidden, "You do not have access to this academy")
+			return
 		}
-	}
-
-	if globalRole.Valid && globalRole.String != "" {
-		roles = append(roles, globalRole.String)
-		if globalRole.String == "platform-admin" || globalRole.String == "superadmin" {
-			hasTenantAccess = true
+		if errors.Is(err, ErrAccountSuspended) {
+			utils.JSONError(w, http.StatusForbidden, "Account is suspended. Please contact support.")
+			return
 		}
-	}
-	if isGlobalAdmin {
-		roles = append(roles, "platform-admin")
-		hasTenantAccess = true
-	}
-
-	if input.TenantID != "" && !hasTenantAccess {
-		utils.JSONError(w, http.StatusForbidden, "You do not have access to this academy")
+		log.Printf("Failed to issue session in login: %v", err)
+		utils.JSONError(w, http.StatusInternalServerError, "Failed to establish session")
 		return
 	}
 
@@ -399,74 +339,10 @@ func HandleLogin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if primaryRole == "" && globalRole.Valid && globalRole.String != "" {
-		primaryRole = globalRole.String
-	}
-
-	// Issue JWT tokens
-	customClaims := map[string]interface{}{
-		"has_ican":     user.HasIcan,
-		"coin_balance": user.CoinBalance,
-		"tenants":      tenantRolesMap,
-		"tenant_id":    primaryTenantID,
-		"tenant_slug":  primaryTenantSlug,
-	}
-	if user.IcanPlan != nil {
-		customClaims["ican_plan"] = *user.IcanPlan
-	}
-	if user.IcanTarget != nil {
-		customClaims["ican_target"] = *user.IcanTarget
-	}
-	if user.IcanExpiresAt != nil {
-		customClaims["ican_expires_at"] = user.IcanExpiresAt.Format("2006-01-02T15:04:05Z")
-	}
-
-	accessToken, err := utils.GenerateAccessToken(user.ID, roles, customClaims)
-	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to generate access token")
-		return
-	}
-
-	refreshToken, err := utils.GenerateRefreshToken()
-	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to generate refresh token")
-		return
-	}
-
-	refreshTokenID := uuid.New().String()
-	expiresAt := time.Now().Add(time.Hour * 24 * 7)
-	deviceInfo := r.UserAgent()
-	_, err = db.DB.Exec("INSERT INTO refresh_tokens (id, user_id, token_hash, device_info, expires_at) VALUES (?, ?, ?, ?, ?)",
-		refreshTokenID, user.ID, refreshToken, deviceInfo, expiresAt.UTC().Format("2006-01-02 15:04:05"))
-	if err != nil {
-		log.Printf("Failed to save refresh token: %v", err)
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to establish session")
-		return
-	}
-
-	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
-		"access_token":  accessToken,
-		"refresh_token": refreshToken,
-		"admin_tenants": adminTenants,
-		"tenant_id":     primaryTenantID,
-		"tenant_slug":   primaryTenantSlug,
-		"tenants":       tenantRolesMap,
-		"user": map[string]interface{}{
-			"id":             user.ID,
-			"email":          user.Email,
-			"name":           user.FullName,
-			"full_name":      user.FullName,
-			"avatar_url":     user.AvatarURL,
-			"account_status": user.AccountStatus,
-			"role":           primaryRole,
-			"tenant_id":      primaryTenantID,
-			"tenant_slug":    primaryTenantSlug,
-			"school_id":      primaryTenantID,
-		},
-	})
+	utils.JSONResponse(w, http.StatusOK, resp)
 }
 
-// HandleTokenRefresh refreshes the access token using a valid refresh token
+// HandleTokenRefresh refreshes the access token using a valid refresh token (JSON body or HttpOnly cookie) and rotates the refresh token
 func HandleTokenRefresh(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		utils.JSONError(w, http.StatusMethodNotAllowed, "Method not allowed")
@@ -475,8 +351,12 @@ func HandleTokenRefresh(w http.ResponseWriter, r *http.Request) {
 
 	var input struct {
 		RefreshToken string `json:"refresh_token"`
+		TenantID     string `json:"tenant_id,omitempty"`
+		TenantSlug   string `json:"tenant_slug,omitempty"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.RefreshToken == "" {
+	_ = json.NewDecoder(r.Body).Decode(&input)
+	refreshToken := utils.ExtractRefreshToken(r, input.RefreshToken)
+	if refreshToken == "" {
 		utils.JSONError(w, http.StatusBadRequest, "refresh_token is required")
 		return
 	}
@@ -484,87 +364,48 @@ func HandleTokenRefresh(w http.ResponseWriter, r *http.Request) {
 	var userID string
 	var expiresAt string
 	var revoked bool
-	err := db.DB.QueryRow("SELECT user_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = ?", input.RefreshToken).
+	err := db.DB.QueryRow("SELECT user_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = ?", refreshToken).
 		Scan(&userID, &expiresAt, &revoked)
 	if err != nil {
+		utils.ClearAuthCookies(w, r)
 		utils.JSONError(w, http.StatusUnauthorized, "Invalid refresh token")
 		return
 	}
 
 	expTime, _ := time.Parse("2006-01-02 15:04:05", expiresAt)
 	if revoked || (!expTime.IsZero() && time.Now().After(expTime)) {
+		utils.ClearAuthCookies(w, r)
 		utils.JSONError(w, http.StatusUnauthorized, "Token expired or revoked")
 		return
 	}
 
-	var status string
-	var isGlobalAdmin bool
-	var globalRole sql.NullString
-	err = db.DB.QueryRow("SELECT account_status, COALESCE(is_admin, false), role FROM users WHERE id = ?", userID).Scan(&status, &isGlobalAdmin, &globalRole)
-	if err != nil || status == "suspended" {
-		utils.JSONError(w, http.StatusForbidden, "Account suspended or not found")
-		return
+	requestedTenantID := strings.TrimSpace(input.TenantID)
+	if requestedTenantID == "" && strings.TrimSpace(input.TenantSlug) != "" {
+		_ = db.DB.QueryRow("SELECT id FROM tenants WHERE slug = ? OR custom_domain = ? OR default_subdomain = ?", input.TenantSlug, input.TenantSlug, input.TenantSlug).Scan(&requestedTenantID)
 	}
 
-	// Fetch user roles for RBAC
-	var roles []string
-	tenantRolesMap := make(map[string]map[string]string)
-	rows, err := db.DB.Query("SELECT ur.role, t.id, t.slug FROM user_tenant_roles ur LEFT JOIN tenants t ON ur.tenant_id = t.id WHERE ur.user_id = ? AND ur.status = 'active'", userID)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var role string
-			var tID sql.NullString
-			var tSlug sql.NullString
-			if err := rows.Scan(&role, &tID, &tSlug); err == nil {
-				roles = append(roles, role)
-				if tSlug.Valid && tID.Valid {
-					tenantRolesMap[tSlug.String] = map[string]string{
-						"id":   tID.String,
-						"role": role,
-					}
-				}
-			}
-		}
-	}
+	// Revoke old refresh token (rotation)
+	_, _ = db.DB.Exec("UPDATE refresh_tokens SET revoked = true WHERE token_hash = ?", refreshToken)
 
-	var u models.User
-	db.DB.QueryRow("SELECT coin_balance, has_ican, ican_expires_at, ican_plan, ican_target FROM users WHERE id = ?", userID).Scan(&u.CoinBalance, &u.HasIcan, &u.IcanExpiresAt, &u.IcanPlan, &u.IcanTarget)
-
-	if globalRole.Valid && globalRole.String != "" {
-		roles = append(roles, globalRole.String)
-	}
-	if isGlobalAdmin {
-		roles = append(roles, "platform-admin")
-	}
-
-	customClaims := map[string]interface{}{
-		"has_ican":     u.HasIcan,
-		"coin_balance": u.CoinBalance,
-		"tenants":      tenantRolesMap,
-	}
-	if u.IcanPlan != nil {
-		customClaims["ican_plan"] = *u.IcanPlan
-	}
-	if u.IcanTarget != nil {
-		customClaims["ican_target"] = *u.IcanTarget
-	}
-	if u.IcanExpiresAt != nil {
-		customClaims["ican_expires_at"] = u.IcanExpiresAt.Format("2006-01-02T15:04:05Z")
-	}
-
-	accessToken, err := utils.GenerateAccessToken(userID, roles, customClaims)
+	resp, err := issueUserSession(w, r, userID, requestedTenantID)
 	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to generate access token")
+		if errors.Is(err, ErrAccountSuspended) || errors.Is(err, ErrUserNotFound) {
+			utils.ClearAuthCookies(w, r)
+			utils.JSONError(w, http.StatusForbidden, "Account suspended or not found")
+			return
+		}
+		if errors.Is(err, ErrTenantAccessDenied) {
+			utils.JSONError(w, http.StatusForbidden, "You do not have access to this tenant")
+			return
+		}
+		utils.JSONError(w, http.StatusInternalServerError, "Failed to refresh session")
 		return
 	}
 
-	utils.JSONResponse(w, http.StatusOK, map[string]string{
-		"access_token": accessToken,
-	})
+	utils.JSONResponse(w, http.StatusOK, resp)
 }
 
-// HandleLogout logs out from current device by revoking the refresh token
+// HandleLogout logs out from current device by revoking the refresh token and blacklisting the access token
 func HandleLogout(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		utils.JSONError(w, http.StatusMethodNotAllowed, "Method not allowed")
@@ -574,21 +415,18 @@ func HandleLogout(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		RefreshToken string `json:"refresh_token"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
-		return
+	_ = json.NewDecoder(r.Body).Decode(&input)
+	refreshToken := utils.ExtractRefreshToken(r, input.RefreshToken)
+
+	if refreshToken != "" {
+		if _, err := db.DB.Exec("UPDATE refresh_tokens SET revoked = true WHERE token_hash = ?", refreshToken); err != nil {
+			utils.JSONError(w, http.StatusInternalServerError, "Failed to revoke token")
+			return
+		}
 	}
 
-	_, err := db.DB.Exec("UPDATE refresh_tokens SET revoked = true WHERE token_hash = ?", input.RefreshToken)
-	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to revoke token")
-		return
-	}
-
-	// Blacklist access token in Redis if provided in Authorization header
-	authHeader := r.Header.Get("Authorization")
-	if strings.HasPrefix(authHeader, "Bearer ") {
-		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+	// Blacklist access token in Redis if provided in Authorization header or cookie
+	if tokenString := utils.ExtractAccessToken(r); tokenString != "" {
 		token, _ := utils.VerifyToken(tokenString)
 		if token != nil {
 			if claims, ok := token.Claims.(jwt.MapClaims); ok {
@@ -606,6 +444,7 @@ func HandleLogout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	utils.ClearAuthCookies(w, r)
 	utils.JSONResponse(w, http.StatusOK, map[string]string{"message": "Logged out successfully"})
 }
 
@@ -628,10 +467,8 @@ func HandleLogoutAll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Blacklist current access token in Redis if provided
-	authHeader := r.Header.Get("Authorization")
-	if strings.HasPrefix(authHeader, "Bearer ") {
-		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+	// Blacklist current access token in Redis if provided in Authorization header or cookie
+	if tokenString := utils.ExtractAccessToken(r); tokenString != "" {
 		token, _ := utils.VerifyToken(tokenString)
 		if token != nil {
 			if claims, ok := token.Claims.(jwt.MapClaims); ok {
@@ -649,6 +486,7 @@ func HandleLogoutAll(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	utils.ClearAuthCookies(w, r)
 	utils.JSONResponse(w, http.StatusOK, map[string]string{"message": "Logged out from all devices"})
 }
 
@@ -675,12 +513,17 @@ func HandleIntrospect(w http.ResponseWriter, r *http.Request) {
 		Token  string `json:"token"`
 		Domain string `json:"domain"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Token == "" {
+	_ = json.NewDecoder(r.Body).Decode(&input)
+	rawToken := strings.TrimSpace(input.Token)
+	if rawToken == "" {
+		rawToken = utils.ExtractAccessToken(r)
+	}
+	if rawToken == "" {
 		utils.JSONError(w, http.StatusBadRequest, "Token is required")
 		return
 	}
 
-	token, err := utils.VerifyToken(input.Token)
+	token, err := utils.VerifyToken(rawToken)
 	if err != nil || !token.Valid {
 		reason := "token_invalid_or_expired"
 		if err == utils.ErrTokenBlacklisted {

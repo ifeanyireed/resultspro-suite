@@ -26,6 +26,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.38.0",
+    "jose": "^6.2.19",
     "js-cookie": "^3.0.8",
     "jsonwebtoken": "^9.0.3",
     "katex": "^0.16.40",

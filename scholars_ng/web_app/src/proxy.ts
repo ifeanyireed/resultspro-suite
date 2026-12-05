@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { redisGet, redisSet, buildRedisKey } from './lib/redis';
+import {
+  ACCESS_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  extractTokenFromCookieGetter,
+  verifyServiceUsersJwt,
+} from './lib/auth/jwt';
 
 type ResolvedTenantEdge = {
   id: string;
@@ -162,11 +168,30 @@ export async function proxy(req: NextRequest) {
       loginUrl.searchParams.set('reason', 'tenant_boundary');
       loginUrl.searchParams.set('redirect', req.nextUrl.pathname);
       const redirectRes = NextResponse.redirect(loginUrl);
+      redirectRes.cookies.delete(ACCESS_COOKIE_NAME);
+      redirectRes.cookies.delete(REFRESH_COOKIE_NAME);
       redirectRes.cookies.delete('token');
       redirectRes.cookies.delete('accessToken');
       redirectRes.cookies.delete('active_tenant_id');
       redirectRes.cookies.delete('active_tenant_slug');
       return redirectRes;
+    }
+  }
+
+  // 3b. Verify service_users JWT on protected portal routes
+  if (isProtectedPortalRoute) {
+    const token = extractTokenFromCookieGetter((name) => req.cookies.get(name));
+    const { valid, payload } = await verifyServiceUsersJwt(token);
+    if (valid && payload?.sub) {
+      requestHeaders.set('x-user-id', payload.sub);
+      if (Array.isArray(payload.roles)) {
+        requestHeaders.set('x-user-roles', payload.roles.join(','));
+      }
+    } else if (!req.cookies.get(REFRESH_COOKIE_NAME)?.value && process.env.NEXT_PUBLIC_ALLOW_DEMO_AUTH !== 'true') {
+      const loginUrl = req.nextUrl.clone();
+      loginUrl.pathname = '/login';
+      loginUrl.searchParams.set('redirect', req.nextUrl.pathname);
+      return NextResponse.redirect(loginUrl);
     }
   }
 
@@ -191,10 +216,12 @@ export async function proxy(req: NextRequest) {
   ];
   if (specialistApps.includes(url.pathname)) {
     const userRoleCookie = req.cookies.get('user_role')?.value || req.cookies.get('role')?.value;
-    const token = req.cookies.get('token')?.value || req.cookies.get('accessToken')?.value;
+    const token = extractTokenFromCookieGetter((name) => req.cookies.get(name));
+    const { valid, payload } = await verifyServiceUsersJwt(token);
 
-    if (token && userRoleCookie) {
-      const role = userRoleCookie.toLowerCase();
+    if (valid && payload?.sub) {
+      const jwtRole = Array.isArray(payload.roles) && payload.roles.length > 0 ? payload.roles[0] : '';
+      const role = (userRoleCookie || jwtRole || 'student').toLowerCase();
       url.pathname = `/${role}${url.pathname === '/campuspro' ? '/campus-os' : url.pathname}`;
       return NextResponse.redirect(url);
     } else {

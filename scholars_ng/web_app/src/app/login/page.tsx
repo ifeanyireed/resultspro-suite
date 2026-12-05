@@ -96,6 +96,7 @@ function LoginContent() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     const r = searchParams.get('role') as PortalRole;
@@ -106,8 +107,8 @@ function LoginContent() {
 
   const activeConfig = ROLE_CONFIG[role];
 
-  const completeSessionAndRedirect = (userObj: any, tokenStr: string) => {
-    setAuth(userObj, tokenStr, '');
+  const completeSessionAndRedirect = (userObj: any, tokenStr: string, refreshTokenStr?: string | null) => {
+    setAuth(userObj, tokenStr, refreshTokenStr || '');
     document.cookie = `user_role=${role}; path=/; max-age=86400; SameSite=Lax`;
     document.cookie = `token=${tokenStr}; path=/; max-age=86400; SameSite=Lax`;
     const redirectOverride = searchParams.get('redirect');
@@ -117,23 +118,37 @@ function LoginContent() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMsg('');
     try {
-      const res = await api.post('/auth/login', { email: identifier, password });
+      const res = await api.post('/auth/login', {
+        email: identifier,
+        password,
+        app_id: 'scholars_ng',
+        ...(tenant?.id ? { tenant_id: tenant.id } : {}),
+        ...(tenant?.slug ? { tenant_slug: tenant.slug } : {}),
+      });
       const token = res.data?.token || res.data?.access_token;
       if (token) {
-        completeSessionAndRedirect(res.data.user || { id: '1', name: activeConfig.demoName, email: identifier, role }, token);
+        completeSessionAndRedirect(
+          res.data.user || { id: '1', name: activeConfig.demoName, email: identifier, role },
+          token,
+          res.data?.refresh_token
+        );
         return;
       }
-    } catch {
-      // Fallback to instant role session for local/demo workspace testing
+      setErrorMsg('No access token returned from authentication service.');
+    } catch (err: any) {
+      if (process.env.NEXT_PUBLIC_ALLOW_DEMO_AUTH === 'true') {
+        completeSessionAndRedirect(
+          { id: `demo-${role}`, name: activeConfig.demoName, email: identifier || activeConfig.demoEmail, role },
+          `demo-jwt-${role}`
+        );
+        return;
+      }
+      setErrorMsg(err?.response?.data?.error || err?.response?.data?.message || 'Invalid credentials. Please try again.');
     } finally {
       setLoading(false);
     }
-
-    completeSessionAndRedirect(
-      { id: `demo-${role}`, name: activeConfig.demoName, email: identifier || activeConfig.demoEmail, role },
-      `demo-jwt-${role}`
-    );
   };
 
   const handleQuickDemo = (targetRole: PortalRole) => {
@@ -252,6 +267,11 @@ function LoginContent() {
           </MotionStagger>
 
           <form onSubmit={handleLogin} className="space-y-5">
+            {errorMsg && (
+              <div className="p-3 text-sm rounded border border-red-200 bg-red-50 text-red-700">
+                {errorMsg}
+              </div>
+            )}
             <div>
               <label className="field-label">{activeConfig.idLabel}</label>
               <div className="relative">
