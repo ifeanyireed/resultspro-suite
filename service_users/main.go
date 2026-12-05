@@ -13,6 +13,7 @@ import (
 	"service_users.resultspro.ng/db"
 	"service_users.resultspro.ng/handlers"
 	"service_users.resultspro.ng/middleware"
+	"service_users.resultspro.ng/models"
 	"service_users.resultspro.ng/utils"
 )
 
@@ -35,6 +36,9 @@ func main() {
 		go func() {
 			db.InitPuzzleSchema()
 			db.InitTenantIsolationSchema()
+			if db.GormDB != nil {
+				_ = db.GormDB.AutoMigrate(&models.Plan{}, &models.TenantAICredit{}, &models.SuitePackEntitlement{})
+			}
 			handlers.EnsureBlogSchema()
 			handlers.EnsureDemoSchema()
 			handlers.EnsureNotificationsSchema()
@@ -435,6 +439,10 @@ func main() {
 	mux.HandleFunc("/api/v1/subscriptions/tenant/", handlers.HandleGetTenantSubscription)
 	mux.HandleFunc("/api/v1/subscriptions/user/", handlers.HandleGetUserSubscription)
 	mux.HandleFunc("/api/v1/subscriptions/limits", handlers.HandleCheckSubscriptionLimits)
+	mux.HandleFunc("POST /api/v1/subscriptions/ai-credits/consume", middleware.RequireTenantSubscription("", handlers.HandleConsumeAICredits))
+	mux.HandleFunc("GET /api/v1/subscriptions/entitlements/check", handlers.HandleCheckPackOrWorldEntitlement)
+	mux.HandleFunc("GET /api/v1/subscriptions/entitlements", middleware.RequireAuth(handlers.HandleListUserPackEntitlements))
+	mux.HandleFunc("POST /api/v1/subscriptions/packs/checkout", middleware.RequireAuth(handlers.HandleCheckoutPackOrWorld))
 	mux.HandleFunc("GET /api/v1/billing/plans", handlers.HandleGetPlans)
 	mux.HandleFunc("POST /api/v1/billing/initialize", handlers.HandleInitializePayment)
 	mux.HandleFunc("POST /api/v1/billing/plans", handlers.HandleCreatePlan)

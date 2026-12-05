@@ -14,20 +14,24 @@ type UserSubscription struct {
 }
 
 type TenantSubscriptionInfo struct {
-	TenantID    string     `json:"tenant_id"`
-	PlanName    string     `json:"plan_name"`
-	Status      string     `json:"status"` // ACTIVE, EXPIRED, TRIAL
-	ExpiresAt   *time.Time `json:"expires_at,omitempty"`
-	MaxStudents int        `json:"max_students"`
-	MaxTeachers int        `json:"max_teachers"`
-	MaxResults  int        `json:"max_results_per_term"`
-	Features    []string   `json:"features"`
+	TenantID         string     `json:"tenant_id"`
+	PlanName         string     `json:"plan_name"`
+	Status           string     `json:"status"` // ACTIVE, EXPIRED, TRIAL
+	ExpiresAt        *time.Time `json:"expires_at,omitempty"`
+	MaxStudents      int        `json:"max_students"`
+	MaxTeachers      int        `json:"max_teachers"`
+	MaxResults       int        `json:"max_results_per_term"`
+	MaxCampuses      int        `json:"max_campuses"`
+	MonthlyAICredits int        `json:"monthly_ai_credits"`
+	Features         []string   `json:"features"`
 }
 
 type PlanLimits struct {
 	MaxStudents       int      `json:"max_students"`
 	MaxTeachers       int      `json:"max_teachers"`
 	MaxResultsPerTerm int      `json:"max_results_per_term"`
+	MaxCampuses       int      `json:"max_campuses"`
+	MonthlyAICredits  int      `json:"monthly_ai_credits"`
 	Features          []string `json:"features"`
 }
 
@@ -38,10 +42,14 @@ type ResourceUsage struct {
 }
 
 type SubscriptionUsageReport struct {
-	Plan     string        `json:"plan"`
-	Students ResourceUsage `json:"students"`
-	Teachers ResourceUsage `json:"teachers"`
-	Results  ResourceUsage `json:"results"`
+	Plan             string        `json:"plan"`
+	FreeAllowance    int           `json:"free_allowance"`
+	BillableStudents int           `json:"billable_students"`
+	Students         ResourceUsage `json:"students"`
+	Teachers         ResourceUsage `json:"teachers"`
+	Campuses         ResourceUsage `json:"campuses"`
+	Results          ResourceUsage `json:"results"`
+	AICredits        ResourceUsage `json:"ai_credits"`
 }
 
 type SubscriptionCheckResponse struct {
@@ -62,6 +70,8 @@ type Plan struct {
 	MaxStudents       int       `json:"max_students"`
 	MaxTeachers       int       `json:"max_teachers"`
 	MaxResultsPerTerm int       `json:"max_results_per_term"`
+	MaxCampuses       int       `json:"max_campuses"`
+	MonthlyAICredits  int       `json:"monthly_ai_credits"`
 	StorageGB         int       `json:"storage_gb"`
 	Features          string    `json:"features"` // JSON array of features
 	CtaText           string    `json:"ctaText"`
@@ -114,3 +124,38 @@ type DiscountLink struct {
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
 }
+
+// TenantAICredit tracks monthly AI credit allowances & top-ups per tenant for ResultsPRO AI features.
+type TenantAICredit struct {
+	TenantID         string    `json:"tenant_id" gorm:"primaryKey;size:191"`
+	MonthlyAllowance int       `json:"monthly_allowance"`
+	CreditsUsed      int       `json:"credits_used"`
+	BonusCredits     int       `json:"bonus_credits"`
+	CycleStart       time.Time `json:"cycle_start"`
+	CycleEnd         time.Time `json:"cycle_end"`
+	UpdatedAt        time.Time `json:"updated_at"`
+}
+
+func (TenantAICredit) TableName() string { return "tenant_ai_credits" }
+
+// SuitePackEntitlement unifies ClassroomPRO Study Pack and PuzzlePRO World Pack licenses
+// across single-student purchases and time-boxed school/family group purchases.
+type SuitePackEntitlement struct {
+	ID            string     `json:"id" gorm:"primaryKey;size:191"`
+	AppModule     string     `json:"app_module" gorm:"size:64;index"` // ClassroomPRO, PuzzlePRO
+	PackID        string     `json:"pack_id" gorm:"size:191;index"`   // Study Pack ID or PuzzlePRO World ID
+	Scope         string     `json:"scope" gorm:"size:32;index"`      // SINGLE, GROUP
+	StudentID     string     `json:"student_id,omitempty" gorm:"size:191;index"`
+	TenantID      string     `json:"tenant_id,omitempty" gorm:"size:191;index"`
+	FamilyID      string     `json:"family_id,omitempty" gorm:"size:191;index"`
+	BuyerUserID   string     `json:"buyer_user_id" gorm:"size:191"`
+	GrantSource   string     `json:"grant_source" gorm:"size:32"` // INDIVIDUAL_PURCHASE, PARENT_PURCHASE, SCHOOL_BULK, FAMILY_GROUP
+	Status        string     `json:"status" gorm:"size:32"`       // ACTIVE, EXPIRED, REVOKED
+	ValidFrom     time.Time  `json:"valid_from"`
+	ValidUntil    *time.Time `json:"valid_until,omitempty"` // nil = perpetual (single), set = allotted window (group)
+	PaymentRef    string     `json:"payment_ref,omitempty" gorm:"size:191"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+}
+
+func (SuitePackEntitlement) TableName() string { return "suite_pack_entitlements" }

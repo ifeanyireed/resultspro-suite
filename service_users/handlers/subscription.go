@@ -123,18 +123,36 @@ func HandleGetTenantSubscription(w http.ResponseWriter, r *http.Request) {
 		FROM user_tenant_roles r 
 		WHERE r.tenant_id = ? AND r.role = 'teacher' AND r.status = 'active'`, tenantID).Scan(&teacherCount)
 
+	// Calculate campus count (minimum 1 main campus for active tenants)
+	var campusCount int
+	db.DB.QueryRow("SELECT COUNT(*) FROM campus_branches WHERE tenant_id = ?", tenantID).Scan(&campusCount)
+	if campusCount == 0 {
+		campusCount = 1
+	}
+
+	// Ensure monthly AI credit record exists & reset if cycle elapsed
+	aiCredit := ensureTenantAICreditCycle(tenantID, limits.MonthlyAICredits)
+	aiLimit := aiCredit.MonthlyAllowance + aiCredit.BonusCredits
+
 	var expiresAt *time.Time
 	status := "ACTIVE"
 	if expires.Valid && expires.String != "" {
 		t, _ := time.Parse("2006-01-02 15:04:05", expires.String)
 		expiresAt = &t
-		if time.Now().After(t) && planName != "FREE" {
+		if time.Now().After(t) && planName != "FREE" && planName != "FREE_500" {
 			status = "EXPIRED"
 		}
 	}
 
+	billableStudents := 0
+	if studentCount > 500 {
+		billableStudents = studentCount - 500
+	}
+
 	report := models.SubscriptionUsageReport{
-		Plan: planName,
+		Plan:             planName,
+		FreeAllowance:    500,
+		BillableStudents: billableStudents,
 		Students: models.ResourceUsage{
 			Used:      studentCount,
 			Limit:     limits.MaxStudents,
@@ -145,10 +163,20 @@ func HandleGetTenantSubscription(w http.ResponseWriter, r *http.Request) {
 			Limit:     limits.MaxTeachers,
 			IsAtLimit: teacherCount >= limits.MaxTeachers,
 		},
+		Campuses: models.ResourceUsage{
+			Used:      campusCount,
+			Limit:     limits.MaxCampuses,
+			IsAtLimit: campusCount >= limits.MaxCampuses,
+		},
 		Results: models.ResourceUsage{
 			Used:      0,
 			Limit:     limits.MaxResultsPerTerm,
 			IsAtLimit: false,
+		},
+		AICredits: models.ResourceUsage{
+			Used:      aiCredit.CreditsUsed,
+			Limit:     aiLimit,
+			IsAtLimit: aiCredit.CreditsUsed >= aiLimit,
 		},
 	}
 
@@ -159,7 +187,8 @@ func HandleGetTenantSubscription(w http.ResponseWriter, r *http.Request) {
 		"expires_at":  expiresAt,
 		"limits":      limits,
 		"usage":       report,
-		"is_at_limit": report.Students.IsAtLimit || report.Teachers.IsAtLimit,
+		"ai_credits":  aiCredit,
+		"is_at_limit": report.Students.IsAtLimit || report.Teachers.IsAtLimit || report.Campuses.IsAtLimit,
 	})
 }
 
@@ -220,11 +249,17 @@ func HandleCheckSubscriptionLimits(w http.ResponseWriter, r *http.Request) {
 		var count int
 		db.DB.QueryRow("SELECT COUNT(DISTINCT user_id) FROM user_tenant_roles WHERE tenant_id = ? AND role = 'student' AND status = 'active'", tenantID).Scan(&count)
 		allowed := count < limits.MaxStudents
+		billable := 0
+		if count > 500 {
+			billable = count - 500
+		}
 		utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
-			"allowed":      allowed,
-			"current_used": count,
-			"limit":        limits.MaxStudents,
-			"plan":         planName,
+			"allowed":           allowed,
+			"current_used":      count,
+			"limit":             limits.MaxStudents,
+			"free_allowance":    500,
+			"billable_students": billable,
+			"plan":              planName,
 		})
 	case "teachers":
 		var count int
@@ -234,6 +269,34 @@ func HandleCheckSubscriptionLimits(w http.ResponseWriter, r *http.Request) {
 			"allowed":      allowed,
 			"current_used": count,
 			"limit":        limits.MaxTeachers,
+			"plan":         planName,
+		})
+	case "campuses", "branches":
+		var count int
+		db.DB.QueryRow("SELECT COUNT(*) FROM campus_branches WHERE tenant_id = ?", tenantID).Scan(&count)
+		if count == 0 {
+			count = 1
+		}
+		allowed := count < limits.MaxCampuses
+		utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
+			"allowed":      allowed,
+			"current_used": count,
+			"limit":        limits.MaxCampuses,
+			"plan":         planName,
+		})
+	case "ai_credits":
+		credit := ensureTenantAICreditCycle(tenantID, limits.MonthlyAICredits)
+		totalAvailable := credit.MonthlyAllowance + credit.BonusCredits
+		remaining := totalAvailable - credit.CreditsUsed
+		if remaining < 0 {
+			remaining = 0
+		}
+		utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
+			"allowed":      remaining > 0,
+			"current_used": credit.CreditsUsed,
+			"limit":        totalAvailable,
+			"remaining":    remaining,
+			"cycle_end":    credit.CycleEnd,
 			"plan":         planName,
 		})
 	default:

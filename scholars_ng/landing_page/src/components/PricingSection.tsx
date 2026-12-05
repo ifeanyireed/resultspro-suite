@@ -27,83 +27,63 @@ interface PricingTier {
 
 const PRICING_TIERS: PricingTier[] = [
   {
-    id: 'pilot',
-    name: 'SANDBOX PILOT',
+    id: 'free-500',
+    name: 'FREE 500',
     termPrice: 0,
     sessionTermPrice: 0,
-    periodLabel: '/ first term',
-    unitCostTerm: 'Free 1-Term Evaluation Pilot',
-    unitCostSession: 'Free 1-Term Evaluation Pilot',
-    desc: 'Run a live terminal exam pilot with encrypted scratch cards before committing your school bursary.',
-    students: 'Up to 50 active students',
+    periodLabel: '/ forever',
+    unitCostTerm: 'Free up to 500 students (1 Campus)',
+    unitCostSession: 'Free up to 500 students (1 Campus)',
+    desc: 'ResultsPRO & CampusPRO core free forever for single-campus schools up to 500 active students.',
+    students: 'Up to 500 active students (1 campus)',
     features: [
       'ResultsPRO automated CA1/CA2 & broadsheets',
-      'CampusPRO Lite (Student & class directory)',
-      '50 encrypted result scratch card PINs included',
+      'CampusPRO Core (Admissions, Attendance, Directory & CMS)',
+      '100 monthly AI credits per tenant',
       'Instant subdomain (school.scholars.ng)',
-      'PuzzlePRO coding preview (first 20 quests)'
+      'Scratch cards & Study Packs purchased separately'
     ],
-    cta: 'Start 1-Term Free Pilot',
+    cta: 'Start Free (Up to 500 Students)',
     popular: false
   },
   {
-    id: 'growth',
-    name: 'GROWTH ACADEMY',
+    id: 'scale',
+    name: 'SCALE CAMPUS',
     termPrice: 65000,
     sessionTermPrice: 52000,
     periodLabel: '/ term',
-    unitCostTerm: '~₦260 / student / term',
-    unitCostSession: '~₦208 / student / term',
-    desc: 'Built for growing nursery, primary, and junior secondary academies ready to monetize ICT & coding.',
-    students: 'Up to 250 active students',
+    unitCostTerm: '501–2,000 students (1 Campus)',
+    unitCostSession: '501–2,000 students (1 Campus)',
+    desc: 'For growing single-campus schools expanding past 500 active students with full ERP & AI capacity.',
+    students: '501–2,000 active students (1 campus)',
     features: [
-      'ResultsPRO + ClassroomPRO + PuzzlePRO Starter',
-      'CampusPRO Core (Admissions, Attendance & Website CMS)',
-      '250 encrypted scratch card PINs per term',
-      'Custom school crest, theme & principal signature',
-      'Parent SMS/WhatsApp alerts & Paystack fee collection'
-    ],
-    cta: 'Deploy Growth Academy',
-    popular: false
-  },
-  {
-    id: 'pro',
-    name: 'DIGITAL CAMPUS PRO',
-    termPrice: 135000,
-    sessionTermPrice: 108000,
-    periodLabel: '/ term',
-    unitCostTerm: '~₦180 / student / term',
-    unitCostSession: '~₦144 / student / term',
-    desc: 'The complete 5-app institutional operating system for modern secondary schools and colleges.',
-    students: 'Up to 750 active students',
-    features: [
-      'All 5 Specialist Apps Unlocked (ResultsPRO, ClassroomPRO, TutorsPRO, PuzzlePRO & CampusPRO)',
-      'Full CampusPRO ERP (Bursary, HR/Payroll, Timetable, Library, Inventory & Transport)',
+      'Everything in Free 500 + Full CampusPRO ERP',
+      'Bursary, HR/Payroll, Timetable, Library & Transport',
+      '1,000 monthly AI credits per tenant',
       'Custom institutional domain (portal.school.edu.ng)',
-      'Unlimited encrypted scratch card PIN batches',
-      'Dedicated 24/7 WhatsApp & phone priority SLA'
+      'Scratch cards & Group Packs billed separately'
     ],
-    cta: 'Deploy Pro Campus',
+    cta: 'Deploy Scale Campus',
     popular: true
   },
   {
-    id: 'enterprise',
-    name: 'INSTITUTIONAL',
-    termPrice: 350000,
-    sessionTermPrice: 280000,
+    id: 'multicampus',
+    name: 'MULTI-CAMPUS',
+    termPrice: 180000,
+    sessionTermPrice: 144000,
     periodLabel: '/ term',
-    unitCostTerm: 'Multi-Campus & Custom SLA',
-    unitCostSession: 'Multi-Campus & Custom SLA',
-    desc: 'Engineered for multi-campus school groups, diocese networks, and state education boards.',
-    students: 'Unlimited students & campuses',
+    unitCostTerm: 'Multi-Campus & Unlimited Students',
+    unitCostSession: 'Multi-Campus & Unlimited Students',
+    desc: 'Premium command suite for multi-campus school groups, diocese networks, and education boards.',
+    students: 'Unlimited students & multiple campuses',
     features: [
       'Multi-Campus CampusPRO command & cross-branch analytics',
-      'All 5 Specialist Apps with unlimited student seats',
-      'White-label iOS & Android mobile apps under school brand',
-      'Biometric attendance & SUBEB/Ministry compliance exports',
-      'White-glove historical migration & dedicated account manager'
+      'Consolidated multi-branch revenue & expense telemetry',
+      '5,000 monthly AI credits per tenant',
+      'Biometric attendance & Ministry compliance exports',
+      'Dedicated 24/7 account manager & priority SLA'
     ],
-    cta: 'Book Institutional Briefing',
+    cta: 'Book Multi-Campus Briefing',
     popular: false,
     isPrefixPrice: true
   }
@@ -120,11 +100,11 @@ export default function PricingSection() {
 
   // Determine recommended tier cost based on student count and billing cycle
   const matchedTier =
-    studentCount <= 250
+    studentCount <= 500
+      ? PRICING_TIERS[0]
+      : studentCount <= 2000
       ? PRICING_TIERS[1]
-      : studentCount <= 750
-      ? PRICING_TIERS[2]
-      : PRICING_TIERS[3];
+      : PRICING_TIERS[2];
 
   const subscriptionCostPerTerm =
     billingCycle === 'term' ? matchedTier.termPrice : matchedTier.sessionTermPrice;

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -1097,7 +1098,34 @@ func resolveCurrentStudentID(c *gin.Context) string {
 	return strings.TrimSpace(c.GetHeader("X-Student-ID"))
 }
 
+func checkCentralServiceUsersPackEntitlement(packID, studentID, tenantID string) (bool, string) {
+	baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("SERVICE_USERS_URL")), "/")
+	if baseURL == "" || packID == "" || studentID == "" {
+		return false, ""
+	}
+	u := fmt.Sprintf("%s/api/v1/subscriptions/entitlements/check?app_module=ClassroomPRO&pack_id=%s&student_id=%s&tenant_id=%s",
+		baseURL, url.QueryEscape(packID), url.QueryEscape(studentID), url.QueryEscape(tenantID))
+	client := &http.Client{Timeout: 2 * time.Second}
+	resp, err := client.Get(u)
+	if err != nil || resp == nil {
+		return false, ""
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false, ""
+	}
+	var payload struct {
+		Allowed bool   `json:"allowed"`
+		Reason  string `json:"reason"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+		return false, ""
+	}
+	return payload.Allowed, payload.Reason
+}
+
 // CanAccessPack implements the single entitlement resolution rule from classroompro_study_packs_architecture.md §7.1
+// and delegates to service_users central single/group pack entitlements when SERVICE_USERS_URL is configured.
 func CanAccessPack(studentID string, pack models.StudyPack) (bool, string, *models.PackEntitlement) {
 	packsMu.RLock()
 	defer packsMu.RUnlock()
@@ -1111,6 +1139,10 @@ func CanAccessPack(studentID string, pack models.StudyPack) (bool, string, *mode
 			if ent.Status == "ACTIVE" {
 				return true, "ENTITLED_PERPETUAL", &ent
 			}
+		}
+
+		if allowed, reason := checkCentralServiceUsersPackEntitlement(pack.PackID, studentID, pack.TenantID); allowed {
+			return true, reason, nil
 		}
 	}
 
