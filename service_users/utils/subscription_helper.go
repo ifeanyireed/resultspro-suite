@@ -73,37 +73,47 @@ func (s *SubscriptionHelper) GetPlanLimits(planName string) models.PlanLimits {
 	normalized := strings.ToLower(strings.TrimSpace(planName))
 
 	switch normalized {
-	case "enterprise", "premium":
+	case "enterprise", "premium", "institutional", "multicampus", "multi-campus", "multi_campus", "multi-campus group":
 		return models.PlanLimits{
 			MaxStudents:       999999,
 			MaxTeachers:       999999,
 			MaxResultsPerTerm: 999999,
+			MaxCampuses:       999999,
+			MonthlyAICredits:  5000,
 			Features: []string{
 				"unlimited_students", "unlimited_teachers", "unlimited_results",
-				"cbt_exams", "custom_scratch_cards", "white_label_portal",
+				"multi_campus", "cross_branch_analytics",
+				"cbt_exams", "white_label_portal",
 				"full_analytics", "bulk_sms_integration", "priority_support",
 				"data_export", "automated_backups", "custom_domain",
+				"monthly_ai_credits_5000",
 			},
 		}
-	case "pro":
+	case "pro", "scale", "growth", "growth academy", "digital campus pro", "school pro":
 		return models.PlanLimits{
 			MaxStudents:       2000,
 			MaxTeachers:       300,
 			MaxResultsPerTerm: 2000,
+			MaxCampuses:       1,
+			MonthlyAICredits:  1000,
 			Features: []string{
 				"up_to_2000_students", "up_to_300_teachers", "up_to_2000_results",
-				"cbt_exams", "custom_scratch_cards", "full_analytics",
+				"single_campus", "full_analytics",
 				"bulk_sms_integration", "standard_support", "data_export",
+				"monthly_ai_credits_1000",
 			},
 		}
-	default: // Free / Basic Tier
+	default: // Free Tier: ResultsPRO & CampusPRO free for first 500 students (1 campus), 0 free scratch cards
 		return models.PlanLimits{
-			MaxStudents:       100,
-			MaxTeachers:       15,
-			MaxResultsPerTerm: 100,
+			MaxStudents:       500,
+			MaxTeachers:       50,
+			MaxResultsPerTerm: 500,
+			MaxCampuses:       1,
+			MonthlyAICredits:  100,
 			Features: []string{
-				"up_to_100_students", "up_to_15_teachers", "up_to_100_results",
-				"basic_report_cards", "standard_analytics",
+				"up_to_500_students", "up_to_50_teachers", "up_to_500_results",
+				"single_campus", "basic_report_cards", "standard_analytics",
+				"monthly_ai_credits_100",
 			},
 		}
 	}
