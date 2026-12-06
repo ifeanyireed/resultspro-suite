@@ -712,6 +712,8 @@ export default function Home() {
                 alt={`${schoolName} Students in Classroom`} 
                 className="rounded-sm shadow-card-lg" 
                 style={{ width: '100%', height: 'auto', objectFit: 'cover' }}
+                loading="lazy"
+                decoding="async"
               />
             </MotionRise>
           </div>
@@ -743,6 +745,8 @@ export default function Home() {
                       src={fac.image}
                       alt={fac.title}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      loading="lazy"
+                      decoding="async"
                     />
                     <span
                       style={{
@@ -810,6 +814,8 @@ export default function Home() {
                       src={item.image}
                       alt={item.title}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      loading="lazy"
+                      decoding="async"
                     />
                     <span
                       style={{
@@ -875,6 +881,8 @@ export default function Home() {
                       src={member.image}
                       alt={member.name}
                       style={{ width: '64px', height: '64px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--color-nets-red)' }}
+                      loading="lazy"
+                      decoding="async"
                     />
                     <div>
                       <h3 className="text-base fw-600 leading-tight">{member.name}</h3>
