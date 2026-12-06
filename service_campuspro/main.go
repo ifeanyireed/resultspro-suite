@@ -218,8 +218,18 @@ func main() {
 		"/api/campus/exam-scores/official":    handlers.HandleCampusOfficialExamScoresList,
 	}
 
+	publicRoutes := map[string]bool{
+		"/api/public/campus/website-config":   true,
+		"/api/public/campus/webinar/register": true,
+		"/api/public/campus/admissions/apply": true,
+	}
+
 	for path, handler := range routes {
-		mux.HandleFunc(path, middleware.RequireTenantScope(handler))
+		if publicRoutes[path] {
+			mux.HandleFunc(path, middleware.RequireTenantScope(handler))
+		} else {
+			mux.HandleFunc(path, middleware.RequireTenantScope(middleware.RequireAuth(handler)))
+		}
 	}
 
 	corsHandler := middleware.EnableCORS(mux)

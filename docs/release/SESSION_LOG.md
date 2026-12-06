@@ -1,0 +1,60 @@
+# Scholars.ng / ResultsPRO Suite — QA Session Log
+
+## Session 2026-12-06 — Phase Zero (Environment Discovery)
+- **Scope:** Strict read-only discovery of repository structure, instructions, frontend apps, Go backend services, database/auth/tenant configs, deployment configs, and CLI tooling.
+- **Files Read:**
+  - `.agents/skills/qa-orchestrator/SKILL.md`
+  - `.agents/AGENT.md`
+  - `resultspro_suite_pricing.md`
+  - `package.json`, `vercel.json`
+  - `go.mod` across all 8 `service_*` directories
+  - `scholars_ng/mobile_app/pubspec.yaml`
+  - `.env.example` files (`scholars_ng/web_app`, `service_users`, `resultspro`, `puzzlepro`)
+  - `scholars_ng/web_app/next.config.ts`, `scholars_ng/web_app/src/proxy.ts`
+  - `service_users/middleware/auth.go`, `service_campuspro/middleware/cors.go`
+  - `main.go` across `service_users`, `service_campuspro`, `service_resultspro`, `service_classroompro`, `service_examspro`, `service_coursespro`, `service_tutorspro`, `service_puzzlepro`
+  - `service_puzzlepro/Dockerfile`
+- **Files Created:**
+  - `docs/release/PROJECT_INVENTORY.md`
+  - `docs/release/RELEASE_STATUS.md`
+  - `docs/release/SESSION_LOG.md`
+- **Key Risks Flagged:**
+  - CORS header omissions (`X-Tenant-ID`, `X-Tenant-Slug`, `X-Tenant-Domain`) in `service_classroompro`, `service_tutorspro`, and `service_examspro`.
+  - `service_puzzlepro/Dockerfile` Go version (`1.22`) vs `go.mod` (`1.24`).
+  - Missing `.env` / `.env.example` in `service_campuspro`.
+  - Zero frontend automated tests and no `.github/workflows` CI/CD.
+## Session 2026-12-06 (Part 2) — Scope Update, Phase One & Automated Batch 1
+- **Scope Update:** Excluded `examspro` (`service_examspro`) and `coursespro` (`service_coursespro`) from the CampusPRO integration matrix per developer directive.
+- **Phase One (`ARCHITECTURE_AUDIT.md`):**
+  - Mapped all 6 in-scope apps + `service_users` + `scholars_ng/mobile_app`.
+  - Flagged P0 missing JWT auth middleware in `service_campuspro/main.go`.
+  - Flagged cross-tenant alias `"laurel"` -> `"tenant-greenwoodhigh"` in `service_resultspro/middleware/auth.go`.
+  - Confirmed `service_classroompro` integrates with `service_campuspro` and `service_users` Study Pack entitlements; noted `service_resultspro`, `service_tutorspro`, `service_puzzlepro` are not yet wired to `service_users` AI-credit/entitlement endpoints or `service_campuspro`.
+  - Confirmed `scholars_ng/mobile_app` has no HTTP client (`http`/`dio`) in `pubspec.yaml`.
+- **Automated Batch 1 (`AUTOMATED_TEST_REPORT.md`):**
+  - Go: `service_campuspro`, `service_resultspro`, `service_classroompro`, `service_tutorspro`, `service_puzzlepro` all pass `go build ./...`, `go vet ./...`, and existing tests. `service_users` passes `go build .`, `go vet .`, and `go test ./handlers/...` (`1.268s`), but fails `./...` due to multiple `func main()` in `scripts/` and `seed/`.
+  - Frontend: All 6 core frontends pass `npx tsc --noEmit`. All 5 with `lint` scripts fail `npm run lint` (`scholars_ng/web_app`: 703 problems; `resultspro`: 1,475 problems; `tutorspro`: 386 problems; `admin`: `next lint` broken on Next 16; `classroompro`: missing ESLint 9 flat config).
+
+## Session 2026-12-06 (Part 3) — Phase 1 Defect Fixes & Regression Verification
+- **Bug Register Created:** `docs/release/BUG_REGISTER.md` (`BUG-001` through `BUG-006`).
+- **Fixes Applied & Verified:**
+  - **BUG-001 (`service_campuspro`):** Added `service_campuspro/middleware/auth.go` (`RequireAuth` verifying HS256 `service_users` JWTs via `Authorization: Bearer` or `rp_access_token` cookie + tenant membership check) and wired it into `service_campuspro/main.go` for all protected routes while keeping `/health` and `/api/public/campus/*` public. Added `service_campuspro/middleware/auth_test.go` (7/7 subtests pass).
+  - **BUG-002 (`service_resultspro`):** Removed `"laurel"`, `"laurelacademy"`, `"laurel-academy"` -> `"tenant-greenwoodhigh"` alias in `service_resultspro/middleware/auth.go`. Added `service_resultspro/middleware/auth_test.go` (PASS).
+  - **BUG-003 (`service_classroompro`, `service_tutorspro`):** Added `X-Tenant-ID`, `x-tenant-id`, `X-Tenant-Slug`, `x-tenant-slug`, `X-Tenant-Domain`, `x-tenant-domain` to CORS `AllowHeaders`.
+  - **BUG-004 (`service_puzzlepro`):** Updated `service_puzzlepro/Dockerfile` to `golang:1.24-alpine`.
+- **Verification:** `go build ./...`, `go vet ./...`, and `go test ./...` passed across `service_campuspro`, `service_resultspro`, `service_classroompro`, and `service_tutorspro`.
+
+## Session 2026-12-06 (Part 4) — Phase Two Readiness Audit & Batch 2 Production Builds
+- **Phase Two (`APPLICATION_READINESS.md`):**
+  - Audited all in-scope Next.js apps, Go services, and `scholars_ng/mobile_app`.
+  - Logged `BUG-007` (`P1`: hardcoded `'tenant-greenwoodhigh'` / `'reedbreed.resultspro.ng'` fallbacks in `web_app` & `resultspro`), `BUG-008` (`P1`: `mobile_app` `flutter analyze` failure / missing `http` dependency in `pubspec.yaml`), `BUG-009` (`P2`: edge `proxy.ts` missing role-to-portal check), and `BUG-010` (`P2`: dead `href="#"` Forgot Password / footer links & placeholder text).
+- **Batch 2 (`AUTOMATED_TEST_REPORT.md`):**
+  - All 7 Next.js production builds (`scholars_ng/web_app`, `scholars_ng/landing_page`, `admin`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`) **PASSED**.
+  - `scholars_ng/mobile_app` `flutter analyze --no-pub` **FAILED**.
+
+## Session 2026-12-06 (Part 5) — `BUG-007`, `BUG-009`, `BUG-010` Fixes & Post-Fix Build Verification
+- **Fixes Applied:**
+  - **BUG-007 (`P1`):** Removed hardcoded `'tenant-greenwoodhigh'` / `'reedbreed.resultspro.ng'` fallbacks in `scholars_ng/web_app/src/app/layout.tsx`, `scholars_ng/web_app/src/app/(portal)/student/future-skills/[cohortId]/peers/page.tsx`, `resultspro/src/context/CampusProContext.tsx`, and `resultspro/src/lib/api.ts`.
+  - **BUG-009 (`P2`):** Added edge role-to-portal authorization in `scholars_ng/web_app/src/proxy.ts` for `/admin`, `/teacher`, `/parent`, `/student`.
+  - **BUG-010 (`P2`):** Wired all 6 `href="#"` Forgot Password links in `SharedLoginPage.tsx` (`web_app`, `classroompro`, `admin`, `tutorspro`), `resultspro/src/app/login/page.tsx`, and `tutorspro/src/app/parent/login/page.tsx`.
+- **Verification:** `npx tsc --noEmit && npm run build` **PASSED** across all 5 modified frontends (`scholars_ng/web_app`, `resultspro`, `classroompro`, `admin`, `tutorspro`).

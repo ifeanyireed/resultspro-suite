@@ -95,14 +95,16 @@ export function getActiveTenantId(): string {
       }
     }
   }
-  return 'tenant-greenwoodhigh';
+  return '';
 }
 
 function attachAuthAndTenant(config: any) {
   const tenantId = getActiveTenantId();
   config.headers = config.headers || {};
-  config.headers['X-Tenant-ID'] = tenantId;
-  config.headers['x-tenant-id'] = tenantId;
+  if (tenantId) {
+    config.headers['X-Tenant-ID'] = tenantId;
+    config.headers['x-tenant-id'] = tenantId;
+  }
 
   if (typeof window !== 'undefined') {
     const token = getStoredAccessToken();

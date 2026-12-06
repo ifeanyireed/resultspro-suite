@@ -192,9 +192,9 @@ const CampusProContext = createContext<CampusProContextValue | undefined>(undefi
 
 function useCampusProState(enabled: boolean = true): CampusProContextValue {
   const [loading, setLoading] = useState(true);
-  const [tenantId, setTenantId] = useState("tenant-greenwoodhigh");
-  const [schoolName, setSchoolName] = useState("Greenwood High Academy");
-  const [schoolMotto, setSchoolMotto] = useState("Knowledge, Integrity & Excellence");
+  const [tenantId, setTenantId] = useState("");
+  const [schoolName, setSchoolName] = useState("School Portal");
+  const [schoolMotto, setSchoolMotto] = useState("");
   const [activeSession, setActiveSession] = useState("2026 / 2027 Session");
   const [activeTerm, setActiveTerm] = useState("First Term");
   const [termsList, setTermsList] = useState<string[]>([
