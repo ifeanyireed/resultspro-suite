@@ -35,7 +35,7 @@ The ecosystem consists of:
 4. **Classroom Pro** (`classroompro` / `service_classroompro`) — Learning management, learning materials, assessments and student learning activities (`https://classroom.resultspro.ng`).
 5. **Tutors Pro** (`tutorspro` / `service_tutorspro`) — Tutoring, tutor discovery and tutoring workflows (`https://tutors.resultspro.ng`).
 6. **Puzzle Pro** (`puzzlepro` / `service_puzzlepro`) — Interactive educational exercises and learning activities (`https://games.resultspro.ng`).
-*(Note: `service_users` is the central identity & billing engine and `scholars_ng/mobile_app` is the companion mobile app. **`examspro` and `coursespro` are OUT OF SCOPE of the CampusPRO integration matrix and must NOT be integrated with CampusPRO.**)*
+*(Note: `service_users` is the central identity & billing engine and `scholars_ng/mobile_app` is the companion mobile app. Production backend services run on `https://resultspro-service-{users,campuspro,resultspro,classroompro,tutorspro,puzzlepro}.vercel.app`, while `*.onrender.com` is the dev backend deployment. **`examspro` and `coursespro` are OUT OF SCOPE of the CampusPRO integration matrix and must NOT be integrated with CampusPRO.**)*
 
 Treat these as interconnected products rather than unrelated applications.
 

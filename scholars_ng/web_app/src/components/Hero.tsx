@@ -62,6 +62,8 @@ const Hero = () => {
           alt={`${schoolName} Campus`}
           style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }}
           loading="eager"
+          decoding="async"
+          fetchPriority="high"
         />
         {/* Cinematic overlay */}
         <div style={{
