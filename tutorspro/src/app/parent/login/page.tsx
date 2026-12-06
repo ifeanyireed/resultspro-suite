@@ -69,7 +69,7 @@ export default function ParentLogin() {
             <div className="space-y-2">
               <div className="flex justify-between items-center ml-1">
                 <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Password</label>
-                <Link href="#" className="text-[10px] font-bold text-blue hover:underline uppercase tracking-tighter">Forgot Password?</Link>
+                <Link href="/contact" className="text-[10px] font-bold text-blue hover:underline uppercase tracking-tighter">Forgot Password?</Link>
               </div>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />

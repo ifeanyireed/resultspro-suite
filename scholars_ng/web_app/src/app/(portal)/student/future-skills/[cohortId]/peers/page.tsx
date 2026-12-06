@@ -25,10 +25,7 @@ export default function PeersDirectory({ params }: { params: Promise<{ cohortId:
   // WebSocket for Live Presence
   useEffect(() => {
     const token = localStorage.getItem('scholars_ng_token') || '';
-    let domain = window.location.host;
-    if (domain.includes('localhost')) {
-      domain = 'reedbreed.resultspro.ng';
-    }
+    const domain = localStorage.getItem('tenant_domain') || window.location.host;
     const wsUrl = `${process.env.NEXT_PUBLIC_WS_URL || ''}?room=PeerDirectory&token=${token}&domain=${domain}`;
     
     const ws = new WebSocket(wsUrl);

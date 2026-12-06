@@ -133,10 +133,10 @@ async function getTenant(host: string, slugHeader?: string | null, tenantIdHeade
       }
     }
   } catch (err) {
-    console.error("Failed to resolve tenant from API, using slug-resolved tenant profile:", err);
+    console.error("Failed to resolve tenant from API:", err);
   }
 
-  return buildFallbackTenantFromSlug(searchDomain);
+  return null;
 }
 
 export async function generateMetadata(): Promise<Metadata> {

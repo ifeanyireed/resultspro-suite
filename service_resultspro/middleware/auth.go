@@ -38,8 +38,7 @@ func ResolveCanonicalTenantID(candidate string) string {
 
 	switch lower {
 	case "greenwoodhigh", "greenwood-high", "greenwood", "tenant-greenwoodhigh", "tenant-1",
-		"greenwoodhigh.scholars.ng", "greenwood-high.scholars.ng", "greenwood.scholars.ng",
-		"laurel", "laurelacademy", "laurel-academy":
+		"greenwoodhigh.scholars.ng", "greenwood-high.scholars.ng", "greenwood.scholars.ng":
 		return "tenant-greenwoodhigh"
 	}
 	if strings.HasSuffix(lower, ".scholars.ng") {

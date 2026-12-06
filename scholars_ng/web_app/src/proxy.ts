@@ -178,14 +178,59 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  // 3b. Verify service_users JWT on protected portal routes
+  // 3b. Verify service_users JWT & portal role authorization on protected portal routes
   if (isProtectedPortalRoute) {
     const token = extractTokenFromCookieGetter((name) => req.cookies.get(name));
     const { valid, payload } = await verifyServiceUsersJwt(token);
     if (valid && payload?.sub) {
       requestHeaders.set('x-user-id', payload.sub);
       if (Array.isArray(payload.roles)) {
-        requestHeaders.set('x-user-roles', payload.roles.join(','));
+        const normalizedRoles = payload.roles.map((r) => String(r).toLowerCase());
+        requestHeaders.set('x-user-roles', normalizedRoles.join(','));
+
+        if (normalizedRoles.length > 0) {
+          const isPlatformAdmin =
+            normalizedRoles.includes('super-admin') ||
+            normalizedRoles.includes('platform-admin');
+          if (!isPlatformAdmin) {
+            const portalAllowedRoles: Record<string, string[]> = {
+              '/admin': ['admin', 'school_admin', 'owner', 'principal', 'bursar'],
+              '/teacher': ['teacher', 'instructor', 'staff', 'admin', 'school_admin'],
+              '/parent': ['parent', 'guardian'],
+              '/student': ['student', 'pupil'],
+            };
+            const matchedPrefix = Object.keys(portalAllowedRoles).find((prefix) =>
+              url.pathname.startsWith(prefix)
+            );
+            if (matchedPrefix) {
+              const allowed = portalAllowedRoles[matchedPrefix];
+              const hasAccess = normalizedRoles.some((r) => allowed.includes(r));
+              if (!hasAccess) {
+                const primaryRole = normalizedRoles[0];
+                const roleTarget =
+                  primaryRole === 'school_admin' || primaryRole === 'owner' || primaryRole === 'principal' || primaryRole === 'bursar'
+                    ? 'admin'
+                    : primaryRole === 'guardian'
+                    ? 'parent'
+                    : primaryRole === 'pupil'
+                    ? 'student'
+                    : primaryRole === 'instructor' || primaryRole === 'staff'
+                    ? 'teacher'
+                    : ['admin', 'teacher', 'parent', 'student'].includes(primaryRole)
+                    ? primaryRole
+                    : '';
+                const redirectUrl = req.nextUrl.clone();
+                if (roleTarget) {
+                  redirectUrl.pathname = `/${roleTarget}/dashboard`;
+                } else {
+                  redirectUrl.pathname = '/login';
+                  redirectUrl.searchParams.set('reason', 'forbidden');
+                }
+                return NextResponse.redirect(redirectUrl);
+              }
+            }
+          }
+        }
       }
     } else if (!req.cookies.get(REFRESH_COOKIE_NAME)?.value && process.env.NEXT_PUBLIC_ALLOW_DEMO_AUTH !== 'true') {
       const loginUrl = req.nextUrl.clone();
