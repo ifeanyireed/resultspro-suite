@@ -1,4 +1,4 @@
-import { getUsersApiBase } from './jwt';
+import { getUsersApiBase } from './config';
 
 const TOKEN_STORAGE_KEYS = ['token', 'accessToken', 'authToken', 'scholars_ng_token'] as const;
 

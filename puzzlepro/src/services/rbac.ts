@@ -1,6 +1,6 @@
 import { fetchOrganisations, fetchUsers } from './api';
 import { persistClientSession } from '@/lib/auth/clientSession';
-import { getUsersApiBase } from '@/lib/auth/jwt';
+import { getUsersApiBase } from '@/lib/auth/config';
 
 export interface RBACSession {
   isAuthenticated: boolean;

@@ -5,7 +5,7 @@ import {
   getStoredAccessToken,
   refreshFromServiceUsers,
 } from './auth/clientSession';
-import { getUsersApiBase } from './auth/jwt';
+import { getUsersApiBase } from './auth/config';
 
 const getApiUrl = () => {
   return process.env.NEXT_PUBLIC_API_URL;
