@@ -54,6 +54,7 @@ async function resolveTenantAtEdge(identifier: string): Promise<ResolvedTenantEd
       {
         headers: { Accept: 'application/json' },
         next: { revalidate: 60 },
+        signal: AbortSignal.timeout(3500),
       }
     );
     if (!res.ok) {
@@ -71,6 +72,7 @@ async function resolveTenantAtEdge(identifier: string): Promise<ResolvedTenantEd
 
     return tenant;
   } catch {
+    tenantEdgeCache.set(key, { tenant: null, expiresAt: now + 15_000 });
     return null;
   }
 }

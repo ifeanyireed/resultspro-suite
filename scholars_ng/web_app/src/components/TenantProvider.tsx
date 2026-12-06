@@ -30,6 +30,7 @@ type TenantContextType = {
   tenant: Tenant | null;
   tenantId: string;
   tenantSlug: string;
+  isTenantSubdomain: boolean;
   hasModule: (moduleName: string) => boolean;
   refreshTenant: () => Promise<Tenant | null>;
 };
@@ -38,16 +39,21 @@ const TenantContext = createContext<TenantContextType>({
   tenant: null,
   tenantId: '',
   tenantSlug: '',
+  isTenantSubdomain: false,
   hasModule: () => false,
   refreshTenant: async () => null,
 });
 
 export const TenantProvider = ({ 
   children, 
-  tenant: initialTenant 
+  tenant: initialTenant,
+  isTenantSubdomain = false,
+  tenantSlugHint = '',
 }: { 
   children: React.ReactNode; 
-  tenant: Tenant | null; 
+  tenant: Tenant | null;
+  isTenantSubdomain?: boolean;
+  tenantSlugHint?: string;
 }) => {
   const [tenant, setTenant] = useState<Tenant | null>(initialTenant);
 
@@ -146,12 +152,13 @@ export const TenantProvider = ({
 
   const tenantSlug =
     tenant?.slug ||
+    tenantSlugHint ||
     (typeof window !== 'undefined'
       ? localStorage.getItem('active_tenant_slug') || localStorage.getItem('tenant_slug') || ''
       : '');
 
   return (
-    <TenantContext.Provider value={{ tenant, tenantId, tenantSlug, hasModule, refreshTenant }}>
+    <TenantContext.Provider value={{ tenant, tenantId, tenantSlug, isTenantSubdomain, hasModule, refreshTenant }}>
       {children}
     </TenantContext.Provider>
   );

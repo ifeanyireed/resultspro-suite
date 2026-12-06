@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { headers, cookies } from "next/headers";
 import "./globals.css";
 
 import { TenantProvider } from "../components/TenantProvider";
 import { ScrollRiseProvider } from "../components/ScrollRiseProvider";
+import { redisGet, redisSet, buildRedisKey } from "../lib/redis";
 
 const FALLBACK_TENANT_CATALOG: Record<
   string,
@@ -85,7 +87,7 @@ function buildFallbackTenantFromSlug(slugOrDomain: string) {
   };
 }
 
-async function getTenant(host: string, slugHeader?: string | null, tenantIdHeader?: string | null, isTenantHeader?: string | null) {
+const getTenant = cache(async (host: string, slugHeader?: string | null, tenantIdHeader?: string | null, isTenantHeader?: string | null) => {
   const rawHostname = host.split(':')[0].toLowerCase().trim();
   const hostname = rawHostname.startsWith('www.') ? rawHostname.slice(4) : rawHostname;
   const platformDomain = (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'scholars.ng').toLowerCase();
@@ -119,16 +121,28 @@ async function getTenant(host: string, slugHeader?: string | null, tenantIdHeade
 
   if (!searchDomain) return null;
 
+  const redisCacheKey = buildRedisKey('users', 'global', 'domain', searchDomain.toLowerCase().trim());
+  try {
+    const cachedTenant = await redisGet<any>(redisCacheKey);
+    if (cachedTenant && cachedTenant.id) {
+      return cachedTenant;
+    }
+  } catch {
+    // Fallback to backend API
+  }
+
   try {
     const usersBase = process.env.NEXT_PUBLIC_USERS_API ? `${process.env.NEXT_PUBLIC_USERS_API}/api` : '';
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || usersBase;
     if (!apiUrl) return null;
-    const res = await fetch(`${apiUrl}/public/tenant/resolve?domain=${encodeURIComponent(searchDomain)}`, { 
-      next: { revalidate: 60 }
+    const res = await fetch(`${apiUrl}/public/tenant/resolve?domain=${encodeURIComponent(searchDomain)}`, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(4000),
     });
     if (res.ok) {
       const data = await res.json();
       if (data?.tenant) {
+        redisSet(redisCacheKey, data.tenant, 86400).catch(() => {});
         return data.tenant;
       }
     }
@@ -137,7 +151,7 @@ async function getTenant(host: string, slugHeader?: string | null, tenantIdHeade
   }
 
   return null;
-}
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const headersList = await headers();
@@ -182,7 +196,7 @@ export default async function RootLayout({
         <link rel="icon" href={tenant?.logo_url || "/icon.png"} />
       </head>
       <body suppressHydrationWarning className="antialiased">
-        <TenantProvider tenant={tenant}>
+        <TenantProvider tenant={tenant} isTenantSubdomain={isTenant === 'true'} tenantSlugHint={tenantSlug || ''}>
           <ScrollRiseProvider>
             {children}
           </ScrollRiseProvider>
