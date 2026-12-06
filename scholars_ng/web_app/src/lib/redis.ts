@@ -58,6 +58,7 @@ async function executeUpstashCommand<T = any>(command: any[]): Promise<T | null>
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(command),
+      signal: AbortSignal.timeout(1500),
       // Prevent edge caching of raw Redis operations
       cache: 'no-store',
     });
