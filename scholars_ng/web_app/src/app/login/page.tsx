@@ -15,7 +15,9 @@ import {
   IconArrowRight,
   IconCheck,
   IconLock,
-  IconMail
+  IconMail,
+  IconEye,
+  IconEyeOff
 } from '@tabler/icons-react';
 
 type PortalRole = 'student' | 'parent' | 'teacher' | 'admin';
@@ -39,7 +41,7 @@ const ROLE_CONFIG: Record<
     badge: 'Learner Workspace',
     dashboardPath: '/student/dashboard',
     idLabel: 'Student Admission Number or Email',
-    idPlaceholder: 'e.g. GHA/2026/0142 or student@school.edu.ng',
+    idPlaceholder: 'e.g. GHA/2026/0142 or student@greenwood.scholars.ng',
     demoEmail: 'student@greenwood.scholars.ng',
     demoName: 'Chidinma Adeleke (SSS 2)',
     icon: IconSchool,
@@ -50,7 +52,7 @@ const ROLE_CONFIG: Record<
     badge: 'Family Portal',
     dashboardPath: '/parent/dashboard',
     idLabel: 'Registered Parent Email or Phone',
-    idPlaceholder: 'parent@example.com or +234 803 000 0000',
+    idPlaceholder: 'parent@greenwood.scholars.ng or +234 803 000 0000',
     demoEmail: 'parent@greenwood.scholars.ng',
     demoName: 'Chief & Mrs. O. Adeleke',
     icon: IconUsers,
@@ -61,7 +63,7 @@ const ROLE_CONFIG: Record<
     badge: 'Faculty Workspace',
     dashboardPath: '/teacher/dashboard',
     idLabel: 'Staff Email or Teacher ID',
-    idPlaceholder: 'teacher@school.edu.ng',
+    idPlaceholder: 'teacher@greenwood.scholars.ng',
     demoEmail: 'teacher@greenwood.scholars.ng',
     demoName: 'Mr. Tunde Ogunleye (STEM)',
     icon: IconUserCheck,
@@ -72,7 +74,7 @@ const ROLE_CONFIG: Record<
     badge: 'Institutional Command',
     dashboardPath: '/admin/pulse',
     idLabel: 'Administrator Email',
-    idPlaceholder: 'principal@school.edu.ng',
+    idPlaceholder: 'admin@greenwood.scholars.ng',
     demoEmail: 'admin@greenwood.scholars.ng',
     demoName: 'Dr. (Mrs.) Folake Adeyemi',
     icon: IconShieldLock,
@@ -95,8 +97,19 @@ function LoginContent() {
   );
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [showQuickDemo, setShowQuickDemo] = useState(false);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+      const host = window.location.hostname.toLowerCase();
+      setShowQuickDemo(
+        host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost')
+      );
+    }
+  }, []);
 
   useEffect(() => {
     const r = searchParams.get('role') as PortalRole;
@@ -120,7 +133,7 @@ function LoginContent() {
     setLoading(true);
     setErrorMsg('');
     try {
-      const res = await api.post('/auth/login', {
+      const res = await api.post('/v1/auth/login', {
         email: identifier,
         password,
         app_id: 'scholars_ng',
@@ -154,10 +167,9 @@ function LoginContent() {
   const handleQuickDemo = (targetRole: PortalRole) => {
     const cfg = ROLE_CONFIG[targetRole];
     setRole(targetRole);
-    setAuth({ id: `demo-${targetRole}`, name: cfg.demoName, email: cfg.demoEmail, role: targetRole } as any, `demo-jwt-${targetRole}`, '');
-    document.cookie = `user_role=${targetRole}; path=/; max-age=86400; SameSite=Lax`;
-    document.cookie = `token=demo-jwt-${targetRole}; path=/; max-age=86400; SameSite=Lax`;
-    router.push(cfg.dashboardPath);
+    setIdentifier(cfg.demoEmail);
+    setPassword('Password123!');
+    setErrorMsg('');
   };
 
   return (
@@ -293,14 +305,36 @@ function LoginContent() {
                   Forgot Password / PIN?
                 </Link>
               </div>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="input"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="input pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  style={{
+                    position: 'absolute',
+                    right: '0.75rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'transparent',
+                    border: 'none',
+                    padding: 0,
+                    cursor: 'pointer',
+                    color: 'var(--color-nets-text-2)',
+                    display: 'flex',
+                    alignItems: 'center'
+                  }}
+                >
+                  {showPassword ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+                </button>
+              </div>
             </div>
 
             <button
@@ -313,31 +347,33 @@ function LoginContent() {
             </button>
           </form>
 
-          {/* Instant Demo Role Switcher for Testing Dashboards */}
-          <div className="mt-8 pt-6 border-t border-gray-200">
-            <div className="text-xs fw-700 uppercase tracking-wider text-muted mb-3">
-              Quick Demo Dashboard Access (One-Click)
+          {/* Instant Demo Role Switcher for Local Dev Testing */}
+          {showQuickDemo && (
+            <div className="mt-8 pt-6 border-t border-gray-200">
+              <div className="text-xs fw-700 uppercase tracking-wider text-muted mb-3">
+                Quick Demo Dashboard Access (Dev Localhost)
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(['student', 'parent', 'teacher', 'admin'] as PortalRole[]).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => handleQuickDemo(r)}
+                    className="btn btn-sm"
+                    style={{
+                      background: 'var(--color-nets-light)',
+                      color: 'var(--color-nets-navy)',
+                      border: '1px solid var(--color-nets-border)',
+                      fontSize: '0.75rem',
+                      padding: '0.5rem'
+                    }}
+                  >
+                    {r.charAt(0).toUpperCase() + r.slice(1)} &rarr;
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {(['student', 'parent', 'teacher', 'admin'] as PortalRole[]).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => handleQuickDemo(r)}
-                  className="btn btn-sm"
-                  style={{
-                    background: 'var(--color-nets-light)',
-                    color: 'var(--color-nets-navy)',
-                    border: '1px solid var(--color-nets-border)',
-                    fontSize: '0.75rem',
-                    padding: '0.5rem'
-                  }}
-                >
-                  {r.charAt(0).toUpperCase() + r.slice(1)} &rarr;
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
           <div className="mt-8 pt-6 border-t border-gray-100 flex flex-wrap items-center justify-between gap-4 text-xs text-muted">
             <span>New parent or student?</span>

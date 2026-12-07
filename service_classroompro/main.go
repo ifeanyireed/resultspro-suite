@@ -71,9 +71,6 @@ func main() {
 			content.GET("/packs/catalog", h.GetStudyPacksCatalog)
 			content.GET("/packs/me", h.GetMyStudyPacks)
 			content.GET("/packs/:slug", h.GetStudyPackBySlugOrID)
-			content.POST("/teacher/packs", h.CreateOrUpdateStudyPack)
-			content.POST("/admin/packs/:packId/moderate", h.ModerateStudyPack)
-			content.POST("/admin/packs/entitlements/:id/revoke", h.RevokePackEntitlement)
 			content.POST("/packs/:packId/claim", h.ClaimFreeStudyPack)
 			content.POST("/packs/:packId/checkout", h.CheckoutStudyPack)
 			content.POST("/packs/:packId/download-token", h.IssuePackDownloadToken)
@@ -118,7 +115,6 @@ func main() {
 			protected.POST("/teacher/assessments/:id/approve-and-sync", h.ApproveAndSyncAssessment)
 			protected.GET("/learning-gaps/student/:studentId", h.GetStudentLearningGaps)
 		}
-		content.GET("/learning-gaps/student/:studentId", h.GetStudentLearningGaps)
 	}
 
 	port := os.Getenv("PORT")
