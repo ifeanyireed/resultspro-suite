@@ -19,12 +19,95 @@ import {
   CheckCircleIcon,
   ArrowTopRightOnSquareIcon,
   ArrowPathIcon,
+  ArrowUpTrayIcon,
   PlusIcon,
   TrashIcon
 } from '@heroicons/react/24/outline';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
+import api, { getActiveTenantContext } from '@/lib/api';
+import { getUsersApiBase } from '@/lib/auth/config';
 
 type CmsTab = 'hero' | 'notices' | 'facilities' | 'news' | 'team' | 'admissions';
+
+function CloudinaryImageInput({
+  value,
+  onChange,
+  folder = 'uploads/website',
+  compact = false,
+}: {
+  value: string;
+  onChange: (url: string) => void;
+  folder?: string;
+  compact?: boolean;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setUploadError(null);
+    try {
+      const { tenantSlug } = getActiveTenantContext();
+      const targetFolder = tenantSlug ? `${folder}/${tenantSlug}` : folder;
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', targetFolder);
+
+      const res = await api.post(`${getUsersApiBase()}/api/v1/upload`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data?.url) {
+        onChange(res.data.url);
+      } else {
+        setUploadError('Upload succeeded but no URL was returned.');
+      }
+    } catch (err: any) {
+      setUploadError(err?.response?.data?.error || 'Failed to upload image to Cloudinary.');
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="https://res.cloudinary.com/... or /photo07.jpeg"
+          className={`flex-1 rounded-xl border border-gray-200 text-gray-900 ${
+            compact ? 'px-3 py-2 text-xs' : 'px-4 py-2.5 text-sm'
+          }`}
+        />
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleFileChange}
+        />
+        <button
+          type="button"
+          disabled={uploading}
+          onClick={() => fileRef.current?.click()}
+          className={`inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 font-semibold text-gray-700 transition disabled:opacity-50 shrink-0 ${
+            compact ? 'px-3 py-2 text-xs' : 'px-3.5 py-2.5 text-xs'
+          }`}
+          title="Upload image to Cloudinary"
+        >
+          <ArrowUpTrayIcon className={`w-4 h-4 ${uploading ? 'animate-bounce' : ''}`} />
+          {uploading ? 'Uploading...' : 'Upload'}
+        </button>
+      </div>
+      {uploadError && <p className="text-[11px] text-red-600">{uploadError}</p>}
+    </div>
+  );
+}
 
 export default function AdminLandingCmsPage() {
   const { config, setConfig, saveConfig, resetConfig, saving } = useLandingConfig();
@@ -401,13 +484,12 @@ export default function AdminLandingCmsPage() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
-                Hero Background Image Path
+                Hero Background Image
               </label>
-              <input
-                type="text"
+              <CloudinaryImageInput
                 value={config.heroImage}
-                onChange={(e) => setConfig({ ...config, heroImage: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900"
+                onChange={(url) => setConfig({ ...config, heroImage: url })}
+                folder="uploads/website/hero"
               />
             </div>
           </div>
@@ -453,13 +535,12 @@ export default function AdminLandingCmsPage() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
-                Lower Feature Image Path
+                Lower Feature Image
               </label>
-              <input
-                type="text"
+              <CloudinaryImageInput
                 value={config.aboutImage}
-                onChange={(e) => setConfig({ ...config, aboutImage: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900"
+                onChange={(url) => setConfig({ ...config, aboutImage: url })}
+                folder="uploads/website/about"
               />
             </div>
 
@@ -675,12 +756,12 @@ export default function AdminLandingCmsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 uppercase mb-1">Image Path</label>
-                    <input
-                      type="text"
+                    <label className="block text-[11px] font-bold text-gray-500 uppercase mb-1">Facility Image</label>
+                    <CloudinaryImageInput
+                      compact
                       value={fac.image}
-                      onChange={(e) => updateFacility(idx, { image: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-900"
+                      onChange={(url) => updateFacility(idx, { image: url })}
+                      folder="uploads/website/facilities"
                     />
                   </div>
                 </div>
@@ -799,12 +880,12 @@ export default function AdminLandingCmsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 uppercase mb-1">Image Path</label>
-                    <input
-                      type="text"
+                    <label className="block text-[11px] font-bold text-gray-500 uppercase mb-1">Event / News Image</label>
+                    <CloudinaryImageInput
+                      compact
                       value={item.image}
-                      onChange={(e) => updateNews(idx, { image: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-900"
+                      onChange={(url) => updateNews(idx, { image: url })}
+                      folder="uploads/website/news"
                     />
                   </div>
                 </div>
@@ -881,12 +962,12 @@ export default function AdminLandingCmsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-500 uppercase mb-1">Avatar / Photo Path</label>
-                    <input
-                      type="text"
+                    <label className="block text-[11px] font-bold text-gray-500 uppercase mb-1">Avatar / Photo</label>
+                    <CloudinaryImageInput
+                      compact
                       value={member.image}
-                      onChange={(e) => updateTeam(idx, { image: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-900"
+                      onChange={(url) => updateTeam(idx, { image: url })}
+                      folder="uploads/website/team"
                     />
                   </div>
                 </div>
