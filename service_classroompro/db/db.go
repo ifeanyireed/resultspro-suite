@@ -41,32 +41,38 @@ func InitDB() {
 		sqlDB.SetConnMaxLifetime(time.Hour)
 	}
 
-	// Auto-migrate ClassroomPRO tables including NERDC curriculum, content versioning, offline sync & study packs
-	_ = DB.AutoMigrate(
-		&models.Note{},
-		&models.VideoLesson{},
-		&models.Quiz{},
-		&models.QuizAttempt{},
-		&models.Flashcard{},
-		&models.FlashcardProgress{},
-		&models.Bookmark{},
-		&models.GamificationProfile{},
-		&models.StudySession{},
-		&models.CurriculumTopic{},
-		&models.LessonVersion{},
-		&models.PackageManifest{},
-		&models.OfflineSyncOperation{},
-		&models.StudentLessonProgress{},
-		&models.StudyPack{},
-		&models.PackExam{},
-		&models.PackBadge{},
-		&models.StudentPackBadge{},
-		&models.StudyPackItem{},
-		&models.StudyPackVersion{},
-		&models.PackOrder{},
-		&models.PackEntitlement{},
-		&models.PackDownload{},
-	)
+	// Only run GORM AutoMigrate when explicitly enabled to avoid blocking serverless cold starts
+	if os.Getenv("RUN_AUTO_MIGRATE") == "true" {
+		go func(gdb *gorm.DB) {
+			if err := gdb.AutoMigrate(
+				&models.Note{},
+				&models.VideoLesson{},
+				&models.Quiz{},
+				&models.QuizAttempt{},
+				&models.Flashcard{},
+				&models.FlashcardProgress{},
+				&models.Bookmark{},
+				&models.GamificationProfile{},
+				&models.StudySession{},
+				&models.CurriculumTopic{},
+				&models.LessonVersion{},
+				&models.PackageManifest{},
+				&models.OfflineSyncOperation{},
+				&models.StudentLessonProgress{},
+				&models.StudyPack{},
+				&models.PackExam{},
+				&models.PackBadge{},
+				&models.StudentPackBadge{},
+				&models.StudyPackItem{},
+				&models.StudyPackVersion{},
+				&models.PackOrder{},
+				&models.PackEntitlement{},
+				&models.PackDownload{},
+			); err != nil {
+				log.Printf("ClassroomPRO AutoMigrate warning: %v", err)
+			}
+		}(DB)
+	}
 
 	log.Println("ClassroomPRO connected to PostgreSQL with GORM successfully")
 }
