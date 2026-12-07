@@ -47,28 +47,30 @@ export default function Home() {
   // show a clean Not Found / Unavailable state instead of the platform demo directory.
   if (isTenantSubdomain && !tenant) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-950 text-white px-6">
-        <div className="max-w-md w-full text-center space-y-5 bg-slate-900/80 border border-white/10 rounded-2xl p-8 shadow-2xl">
-          <div className="w-12 h-12 rounded-xl bg-blue-500/15 border border-blue-400/30 flex items-center justify-center mx-auto">
-            <IconSchool className="w-6 h-6 text-blue-400" />
+      <main className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-900 px-6">
+        <div className="max-w-md w-full text-center space-y-5 bg-white border border-slate-200 rounded-2xl p-8 shadow-lg">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center mx-auto">
+            <IconSchool className="w-6 h-6 text-blue-600" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">School Workspace Not Found</h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">School Workspace Not Found</h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
             We could not find an active school portal for{' '}
-            <span className="font-mono text-white">{tenantSlug || 'this address'}</span>.
-            If this school was recently provisioned or the backend is waking up, please retry in a moment.
+            <span className="font-mono font-medium text-slate-900 bg-slate-100 px-1.5 py-0.5 rounded">
+              {tenantSlug || 'this address'}
+            </span>.
+            Please check the web address or try again in a moment.
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-sm font-semibold text-white transition"
+              className="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-sm font-semibold text-white transition"
             >
-              Retry
+              Try Again
             </button>
             <a
               href="https://scholars.ng"
-              className="px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-sm font-semibold text-white transition"
+              className="px-4 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-sm font-semibold text-slate-700 transition"
             >
               Go to Scholars.ng
             </a>
