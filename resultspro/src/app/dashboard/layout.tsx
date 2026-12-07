@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, Suspense } from "react";
+import React, { useMemo, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
@@ -212,6 +212,23 @@ function ResultsProDashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   const { schoolName, branches, staff, parentProfile } = useCampusProContext();
+  const [loggedInUser, setLoggedInUser] = useState<{
+    full_name?: string;
+    name?: string;
+    email?: string;
+    role?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("user");
+      if (raw) {
+        setLoggedInUser(JSON.parse(raw));
+      }
+    } catch {
+      // Ignore malformed stored user
+    }
+  }, []);
 
   const studentItems: SidebarNavItem[] = [
     { icon: ChartBarIcon, label: "Dashboard", href: "/dashboard" },
@@ -289,43 +306,47 @@ function ResultsProDashboardShell({ children }: { children: React.ReactNode }) {
       ? `${activeWard.class_name} ${activeWard.arm_name} · ${activeWard.admission_number}`
       : "JSS 2 Gold · SCH/2026/0188";
 
-    if (pathname.startsWith("/dashboard/student")) {
+    const userDisplayName = loggedInUser?.full_name || loggedInUser?.name;
+    const userDisplayEmail = loggedInUser?.email;
+
+    if (pathname === "/dashboard" || pathname.startsWith("/dashboard/student")) {
       return {
         roleName: "Student Candidate",
-        fullName: studentName,
+        fullName: userDisplayName || studentName,
         subtitle: studentSubtitle,
-        email: "alex.adeleke@laurel.scholars.ng",
+        email: userDisplayEmail || "",
         avatar: "/photo04.jpeg",
       };
     }
     if (pathname.startsWith("/dashboard/teacher")) {
       return {
         roleName: "Subject Teacher",
-        fullName: teacherFullName,
+        fullName: userDisplayName || teacherFullName,
         subtitle: teacherSubtitle,
-        email: teacherStaff?.email || "david.adeleke@laurel.scholars.ng",
+        email: userDisplayEmail || teacherStaff?.email || "",
         avatar: "/photo02.jpeg",
       };
     }
     if (pathname.startsWith("/dashboard/parent")) {
       return {
         roleName: "Parent / Guardian",
-        fullName: parentName,
+        fullName: userDisplayName || parentName,
         subtitle: parentSubtitle,
-        email: parentProfile.email || "sarah.adeleke@gmail.com",
+        email: userDisplayEmail || parentProfile.email || "",
         avatar: "/photo03.jpeg",
       };
     }
     return {
       roleName: "Principal / Results Officer",
-      fullName: mainPrincipalName,
+      fullName: userDisplayName || mainPrincipalName,
       subtitle: `${schoolName} (${branchNames})`,
       email:
+        userDisplayEmail ||
         branches.find((b) => b.is_main)?.principal_email ||
-        "principal@laurel.scholars.ng",
+        "",
       avatar: "/photo01.jpeg",
     };
-  }, [pathname, schoolName, branches, staff, parentProfile]);
+  }, [pathname, schoolName, branches, staff, parentProfile, loggedInUser]);
 
   const menuItems = getMenuItems();
   const isActive = (path: string) =>

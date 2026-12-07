@@ -175,7 +175,7 @@ export default function SharedLoginPage({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="block w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-full text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
-                  placeholder="admin@resultspro.ng"
+                  placeholder="you@example.com"
                 />
               </div>
             </div>
