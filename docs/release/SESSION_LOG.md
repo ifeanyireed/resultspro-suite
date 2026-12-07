@@ -58,3 +58,17 @@
   - **BUG-009 (`P2`):** Added edge role-to-portal authorization in `scholars_ng/web_app/src/proxy.ts` for `/admin`, `/teacher`, `/parent`, `/student`.
   - **BUG-010 (`P2`):** Wired all 6 `href="#"` Forgot Password links in `SharedLoginPage.tsx` (`web_app`, `classroompro`, `admin`, `tutorspro`), `resultspro/src/app/login/page.tsx`, and `tutorspro/src/app/parent/login/page.tsx`.
 - **Verification:** `npx tsc --noEmit && npm run build` **PASSED** across all 5 modified frontends (`scholars_ng/web_app`, `resultspro`, `classroompro`, `admin`, `tutorspro`).
+
+## Session 2026-12-07 — Phase Four (Batch 1), Auth & ClassroomPRO Fixes
+- **Deliverables Created:** `docs/release/FRONTEND_TEST_REPORT.md` (Batch 1: `FT-001`–`FT-003`) and `docs/release/MODULE_TEST_MATRIX.md` (36 module groups across all 8 in-scope apps).
+- **Interactive Browser Results:**
+  - `FT-001` (`scholars_ng/web_app` tenant resolution & unknown-tenant 404): **PASSED**.
+  - `FT-002` (`scholars_ng/web_app` auth, `/forgot-password`, and role-to-portal guard): **PASSED**.
+  - `FT-003` (`resultspro` `https://app.resultspro.ng`): `POST /api/auth/session` returned `401 Unauthorized` due to missing/mismatched `JWT_SECRET` on Vercel; awaiting Vercel env var update + redeploy.
+- **Fixes Applied & Verified:**
+  - **BUG-011 (`scholars_ng/web_app`):** Gated Quick Demo Dashboard Access in `src/app/login/page.tsx` to `NODE_ENV === 'development'` on `localhost` / `127.0.0.1` / `*.localhost`, populated real Greenwood High credentials instead of fake `demo-jwt-*` cookies, added password visibility toggle (`IconEye`/`IconEyeOff`), and redesigned `src/app/forgot-password/page.tsx` to match `login/page.tsx` wired to `/v1/auth/forgot-password`.
+  - **BUG-012 (`scholars_ng/web_app`):** Fixed `api.post('/auth/login', ...)` (404) → `api.post('/v1/auth/login', ...)`; synced `JWT_SECRET` into `scholars_ng/web_app/.env.local`.
+  - **BUG-013 (`service_classroompro`):** Removed 4 duplicate Gin routes from `content` in `service_classroompro/main.go` causing startup panic (`handlers are already registered for path '/api/teacher/packs'`). `go build ./... && go vet ./... && go test ./...` passed (`service_classroompro/handlers` `1.209s`).
+- **Test Data & Git:**
+  - Seeded tenant-specific `tenant-greenwoodhigh` accounts (`{student,parent,teacher,admin}@greenwood.scholars.ng`) in Neon (`public.users` + `user_tenant_roles`) and verified `HTTP 200` on `service_users` `/api/v1/auth/login`; cleaned up stale credentials in root `.env`.
+  - Committed fixes to `dev` (`e59cf071`), pushed `origin/dev`, merged to `main`, and pushed `origin/main`.

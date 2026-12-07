@@ -48,6 +48,9 @@ Respect the existing architectural decisions, particularly:
 - Respect existing application boundaries and microservice responsibilities.
 - Do not introduce unnecessary shared packages, databases or architectural dependencies.
 - Do not replace working implementations with new ones simply because another approach is available.
+- **Central JWT Secret Parity (`JWT_SECRET`):** All Next.js apps (`scholars_ng/web_app`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`, `admin`) verify `service_users` HS256 JWTs in `src/proxy.ts` / `src/middleware.ts` and `/api/auth/session` using `JWT_SECRET` (or `AUTH_JWT_SECRET`). Every frontend deployment (Vercel) and local `.env.local` must set `JWT_SECRET` to match `service_users`; otherwise `POST /api/auth/session` returns `401 Unauthorized` and edge guards bounce back to `/login`.
+- **Auth Endpoint Pathing:** `service_users` exposes `/auth/login` and `/api/v1/auth/login` (not `/api/auth/login`). When a frontend `api` client's `baseURL` ends in `/api`, auth calls must target `/v1/auth/*`.
+- **Dev-Only Quick Demo Login & Tenant-Scoped Test Accounts:** Quick Demo login helpers (such as `scholars_ng/web_app/src/app/login/page.tsx`) must only render in `NODE_ENV === 'development'` on `localhost` / `127.0.0.1` / `*.localhost`, must populate real tenant-scoped form credentials (e.g., `*@greenwood.scholars.ng` backed by `public.users` + `user_tenant_roles`) rather than setting fake `demo-jwt-*` cookies, and must remain hidden in production.
 
 ## 2. OPERATING PRINCIPLES
 
@@ -154,7 +157,7 @@ Maintain a central bug register with: Unique bug ID, Application, Feature, Descr
 
 ## 10. PHASE SEVEN — SECURITY AND PRODUCTION READINESS
 
-Audit authentication/sessions, RBAC, tenant isolation, API authorization, input validation, SQLi/XSS/CSRF, file upload security, rate limiting, secret management, DB access controls, logging/error disclosure, backup/recovery, dependency vulnerabilities, payment/subscription safeguards, CORS, DNS/SSL, migrations, and rollback procedures.
+Audit authentication/sessions, RBAC, tenant isolation, `JWT_SECRET` parity across `service_users` and all Vercel/local Next.js apps, dev-only demo login gating (hidden in production), API authorization, input validation, SQLi/XSS/CSRF, file upload security, rate limiting, secret management, DB access controls, logging/error disclosure, backup/recovery, dependency vulnerabilities, payment/subscription safeguards, CORS, DNS/SSL, migrations, and rollback procedures.
 
 **Deliverable:** `docs/release/PRODUCTION_READINESS.md`
 

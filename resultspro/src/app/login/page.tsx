@@ -165,7 +165,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="block w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-full text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
-                  placeholder="admin@resultspro.ng"
+                  placeholder="you@example.com"
                 />
               </div>
             </div>
@@ -173,7 +173,7 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="block text-sm font-semibold text-slate-700">Password</label>
-                <Link href="/support" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+                <Link href="/forgot-password" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
                   Forgot password?
                 </Link>
               </div>
