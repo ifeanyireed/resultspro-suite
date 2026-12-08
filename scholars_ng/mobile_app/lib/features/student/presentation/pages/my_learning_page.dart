@@ -1,10 +1,24 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
 
-class MyLearningPage extends StatelessWidget {
+class MyLearningPage extends StatefulWidget {
   final bool isTab;
   const MyLearningPage({super.key, this.isTab = false});
+
+  @override
+  State<MyLearningPage> createState() => _MyLearningPageState();
+}
+
+class _MyLearningPageState extends State<MyLearningPage> {
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      SuiteServices.instance.classroom.getManifests().catchError((_) => <String, dynamic>{});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -14,8 +28,8 @@ class MyLearningPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        automaticallyImplyLeading: !isTab,
-        leading: isTab ? null : IconButton(
+        automaticallyImplyLeading: !widget.isTab,
+        leading: widget.isTab ? null : IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.darkBlue, size: 20),
           onPressed: () => Navigator.pop(context),
         ),

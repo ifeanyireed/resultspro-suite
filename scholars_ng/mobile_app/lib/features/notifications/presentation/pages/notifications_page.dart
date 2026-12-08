@@ -1,8 +1,25 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
-class NotificationsPage extends StatelessWidget {
+class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
+
+  @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  bool _allRead = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      SuiteServices.instance.users.getNotifications().catchError((_) => <String, dynamic>{});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +43,7 @@ class NotificationsPage extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () {},
+            onPressed: () => setState(() => _allRead = true),
             child: const Text(
               'Mark all read',
               style: TextStyle(color: AppColors.skyBlue, fontWeight: FontWeight.bold, fontSize: 13),
@@ -43,7 +60,7 @@ class NotificationsPage extends StatelessWidget {
             title: 'New Grade Posted!',
             message: 'Your biology lab report has been graded. You scored an A! Keep up the great work.',
             time: '10:30 AM',
-            isUnread: true,
+            isUnread: !_allRead,
             icon: Icons.workspace_premium_outlined,
             iconColor: Colors.orange,
             avatarAsset: 'assets/images/monster_winner.png',
@@ -53,7 +70,7 @@ class NotificationsPage extends StatelessWidget {
             title: 'Science Fair Tomorrow',
             message: 'Don\'t forget to bring your project board to the main hall by 8:00 AM.',
             time: '08:15 AM',
-            isUnread: true,
+            isUnread: !_allRead,
             icon: Icons.science_outlined,
             iconColor: Colors.purple,
             avatarAsset: 'assets/images/monster_surprised.png',

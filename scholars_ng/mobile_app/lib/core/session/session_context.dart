@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Canonical user roles supported by the Scholars.ng Connected Suite mobile app.
 enum SuiteRole {
@@ -35,6 +37,8 @@ enum SuiteRole {
 class SessionContext extends ChangeNotifier {
   SessionContext._();
   static final SessionContext instance = SessionContext._();
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  static const String _storageKey = 'scholars_ng_session_v1';
 
   String userId = '';
   String fullName = 'Scholar';
@@ -121,9 +125,56 @@ class SessionContext extends ChangeNotifier {
       refreshToken: (data['refresh_token'] ?? refreshToken).toString(),
       enabledModules: modules,
     );
+    persistToStorage();
   }
 
-  void clear() {
+  Future<void> persistToStorage() async {
+    try {
+      await _storage.write(
+        key: _storageKey,
+        value: jsonEncode({
+          'user_id': userId,
+          'full_name': fullName,
+          'role': role.label,
+          'tenant_id': tenantId,
+          'tenant_slug': tenantSlug,
+          'campus_id': campusId,
+          'access_token': accessToken,
+          'refresh_token': refreshToken,
+          'enabled_modules': enabledModules.toList(),
+        }),
+      );
+    } catch (_) {}
+  }
+
+  Future<bool> restoreFromStorage() async {
+    try {
+      final raw = await _storage.read(key: _storageKey);
+      if (raw == null || raw.isEmpty) return false;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final token = (data['access_token'] ?? '').toString();
+      if (token.isEmpty) return false;
+      final modulesRaw = data['enabled_modules'];
+      updateSession(
+        userId: (data['user_id'] ?? '').toString(),
+        fullName: (data['full_name'] ?? 'Scholar').toString(),
+        role: SuiteRole.fromString((data['role'] ?? 'Student').toString()),
+        tenantId: (data['tenant_id'] ?? '').toString(),
+        tenantSlug: (data['tenant_slug'] ?? '').toString(),
+        campusId: (data['campus_id'] ?? '').toString(),
+        accessToken: token,
+        refreshToken: (data['refresh_token'] ?? '').toString(),
+        enabledModules: modulesRaw is List
+            ? modulesRaw.map((e) => e.toString().toUpperCase()).toSet()
+            : enabledModules,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> clear() async {
     userId = '';
     fullName = 'Scholar';
     role = SuiteRole.student;
@@ -132,6 +183,9 @@ class SessionContext extends ChangeNotifier {
     campusId = '';
     accessToken = '';
     refreshToken = '';
+    try {
+      await _storage.delete(key: _storageKey);
+    } catch (_) {}
     notifyListeners();
   }
 }

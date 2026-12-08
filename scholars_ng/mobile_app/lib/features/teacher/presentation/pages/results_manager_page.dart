@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
 
-class ResultsManagerPage extends StatelessWidget {
+class ResultsManagerPage extends StatefulWidget {
   const ResultsManagerPage({super.key});
+
+  @override
+  State<ResultsManagerPage> createState() => _ResultsManagerPageState();
+}
+
+class _ResultsManagerPageState extends State<ResultsManagerPage> {
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      SuiteServices.instance.results.getStudentResults().catchError((_) => <String, dynamic>{});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
-import '../../../parent/presentation/pages/academic_progress_page.dart';
 
-class MyResultsPage extends StatelessWidget {
+class MyResultsPage extends StatefulWidget {
   const MyResultsPage({super.key});
+
+  @override
+  State<MyResultsPage> createState() => _MyResultsPageState();
+}
+
+class _MyResultsPageState extends State<MyResultsPage> {
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      SuiteServices.instance.results
+          .getStudentResults(studentId: SessionContext.instance.userId)
+          .catchError((_) => <String, dynamic>{});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

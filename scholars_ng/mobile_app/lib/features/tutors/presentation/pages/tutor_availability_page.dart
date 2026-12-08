@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 
 /// SCR-406: Tutor Availability & Calendar (`service_tutorspro`).
@@ -52,7 +53,12 @@ class _TutorAvailabilityPageState extends State<TutorAvailabilityPage> {
               ),
               subtitle: Text(entry.value ? 'Open for bookings' : 'Blocked'),
               value: entry.value,
-              onChanged: (val) => setState(() => _slots[entry.key] = val),
+              onChanged: (val) async {
+                setState(() => _slots[entry.key] = val);
+                try {
+                  await SuiteServices.instance.tutors.updateAvailability(_slots);
+                } catch (_) {}
+              },
             ),
           );
         }).toList(),

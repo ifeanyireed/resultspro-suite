@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 
@@ -546,22 +547,30 @@ class _DashboardPageState extends State<DashboardPage> {
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
                           children: [
-                            _buildQuickActionButton(context, 'Exams', Icons.quiz_outlined, Colors.deepOrange, const ExamCenterPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Results', Icons.auto_graph, Colors.green, const MyResultsPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'PIN Check', Icons.pin_outlined, Colors.teal, const ScratchCardPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Packs', Icons.download_for_offline_outlined, Colors.blue, const OfflinePacksPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Cards', Icons.style_outlined, Colors.indigo, const FlashcardsPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Quizzes', Icons.quiz_outlined, Colors.purple, const QuizzesPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Mastery', Icons.insights_outlined, Colors.orange, const TopicMasteryPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Tutors', Icons.cast_for_education_outlined, Colors.deepPurple, const TutorMarketplacePage()),
-                            const SizedBox(width: 12),
+                            if (SessionContext.instance.hasModule('EXAMSPRO')) ...[
+                              _buildQuickActionButton(context, 'Exams', Icons.quiz_outlined, Colors.deepOrange, const ExamCenterPage()),
+                              const SizedBox(width: 12),
+                            ],
+                            if (SessionContext.instance.hasModule('RESULTSPRO')) ...[
+                              _buildQuickActionButton(context, 'Results', Icons.auto_graph, Colors.green, const MyResultsPage()),
+                              const SizedBox(width: 12),
+                              _buildQuickActionButton(context, 'PIN Check', Icons.pin_outlined, Colors.teal, const ScratchCardPage()),
+                              const SizedBox(width: 12),
+                            ],
+                            if (SessionContext.instance.hasModule('CLASSROOMPRO')) ...[
+                              _buildQuickActionButton(context, 'Packs', Icons.download_for_offline_outlined, Colors.blue, const OfflinePacksPage()),
+                              const SizedBox(width: 12),
+                              _buildQuickActionButton(context, 'Cards', Icons.style_outlined, Colors.indigo, const FlashcardsPage()),
+                              const SizedBox(width: 12),
+                              _buildQuickActionButton(context, 'Quizzes', Icons.quiz_outlined, Colors.purple, const QuizzesPage()),
+                              const SizedBox(width: 12),
+                              _buildQuickActionButton(context, 'Mastery', Icons.insights_outlined, Colors.orange, const TopicMasteryPage()),
+                              const SizedBox(width: 12),
+                            ],
+                            if (SessionContext.instance.hasModule('TUTORSPRO')) ...[
+                              _buildQuickActionButton(context, 'Tutors', Icons.cast_for_education_outlined, Colors.deepPurple, const TutorMarketplacePage()),
+                              const SizedBox(width: 12),
+                            ],
                             _buildQuickActionButton(context, 'Campus', Icons.apartment_outlined, Colors.blueGrey, const CampusServicesPage()),
                           ],
                         ),

@@ -21,7 +21,7 @@ Distilled from `AGENT.md`, `.agents/AGENT.md`, `README.md`, `blueprint.md`, `cam
 | | `admin` | `:3005` / Next.js 16 | Platform super-admin, agent oversight, school verification, CMS, CampusOS ops |
 | | `resultspro`, `classroompro`, `tutorspro`, `puzzlepro` | Next.js 16 | Standalone specialist apps + exportable `@<app>/*` feature slices |
 | | `landing_page` | `:3000` / `resultspro.ng` | Commercial gateway, agent/admin portals, canonical `@landing/*` onboarding (`src/app/(marketing)/onboard/*`) |
-| **Mobile App** | `scholars_ng/mobile_app` | Flutter (`school_hub_flutter`) | 55-screen mobile app + SQLite offline store (currently not wired to backend) |
+| **Mobile App** | `scholars_ng/mobile_app` | Flutter (`school_hub_flutter`) | Standardized `MOD-00`–`MOD-06` companion (CampusPRO, ClassroomPRO offline SQLite, ResultsPRO, TutorsPRO, Student ExamsPRO) |
 
 **Scope Directive (2026-12-06):** `examspro` (`service_examspro`) and `coursespro` (`service_coursespro`) are standalone products and **excluded** from the CampusPRO integration matrix.
 

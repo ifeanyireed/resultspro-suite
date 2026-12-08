@@ -1,9 +1,26 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
 
-class SubscriptionBillingPage extends StatelessWidget {
+class SubscriptionBillingPage extends StatefulWidget {
   const SubscriptionBillingPage({super.key});
+
+  @override
+  State<SubscriptionBillingPage> createState() => _SubscriptionBillingPageState();
+}
+
+class _SubscriptionBillingPageState extends State<SubscriptionBillingPage> {
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated &&
+        SessionContext.instance.tenantId.isNotEmpty) {
+      SuiteServices.instance.users
+          .getTenantSubscription(SessionContext.instance.tenantId)
+          .catchError((_) => <String, dynamic>{});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,11 +69,11 @@ class SubscriptionBillingPage extends StatelessWidget {
             const SizedBox(height: 32),
             const Text('Modules Active', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
             const SizedBox(height: 16),
-            _buildModuleTile('CampusPRO', true),
-            _buildModuleTile('ClassroomPRO', true),
-            _buildModuleTile('ResultsPRO', true),
-            _buildModuleTile('TutorsPRO', true),
-            _buildModuleTile('ExamsPRO', true),
+            _buildModuleTile('CampusPRO', SessionContext.instance.hasModule('CAMPUSPRO')),
+            _buildModuleTile('ClassroomPRO', SessionContext.instance.hasModule('CLASSROOMPRO')),
+            _buildModuleTile('ResultsPRO', SessionContext.instance.hasModule('RESULTSPRO')),
+            _buildModuleTile('TutorsPRO', SessionContext.instance.hasModule('TUTORSPRO')),
+            _buildModuleTile('ExamsPRO', SessionContext.instance.hasModule('EXAMSPRO')),
             const SizedBox(height: 32),
             const Text('Recent Invoices', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
             const SizedBox(height: 16),
