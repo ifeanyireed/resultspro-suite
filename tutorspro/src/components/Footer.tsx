@@ -6,9 +6,9 @@ const footerSections = [
   {
     title: 'Platform',
     links: [
-      { label: 'Find a Tutor',              href: '/search' },
-      { label: 'Become a Tutor',            href: '/apply' },
-      { label: 'For Parents',               href: '/parents' },
+      { label: 'Find a Tutor',              href: '/tutors' },
+      { label: 'Become a Tutor',            href: '/onboard/teacher' },
+      { label: 'For Parents',               href: '/onboard/parent' },
       { label: 'Pricing & Plans',           href: '/pricing' },
     ],
   },
@@ -16,15 +16,16 @@ const footerSections = [
     title: 'Company',
     links: [
       { label: 'About TutorsPRO',           href: '/about' },
-      { label: 'Success Stories',           href: '/success' },
-      { label: 'Our Blog',                  href: '/blog' },
-      { label: 'Careers',                   href: '/careers' },
+      { label: 'How It Works',              href: '/how-it-works' },
+      { label: 'For Schools',               href: '/schools' },
+      { label: 'FAQ',                       href: '/faq' },
     ],
   },
   {
     title: 'Support',
     links: [
       { label: 'Help Center',               href: '/support' },
+      { label: 'Contact Us',                href: '/contact' },
       { label: 'Terms of Service',          href: '/terms' },
       { label: 'Privacy Policy',            href: '/privacy' },
     ],

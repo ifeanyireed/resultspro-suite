@@ -24,7 +24,7 @@ export default function SharedLoginPage({
   appName = "Edu Suite",
   appDescription = "The Engine Powering Modern Education.",
   brandTitle = "ResultsPRO",
-  brandSubtitle = "EDU SUITE",
+  brandSubtitle = "RESULTSPRO EDU SUITE",
   logoSrc = "/logo.png",
   redirectPath = "/dashboard",
   loginEndpoint = "/auth/login",

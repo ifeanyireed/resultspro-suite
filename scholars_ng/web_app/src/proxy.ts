@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { redisGet, redisSet, buildRedisKey } from './lib/redis';
+import { resolveTenantFromHostname } from './lib/tenantHost';
 import {
   ACCESS_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
@@ -80,10 +81,8 @@ async function resolveTenantAtEdge(identifier: string): Promise<ResolvedTenantEd
 export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
-  const rawHostname = host.split(':')[0].toLowerCase().trim();
-  const hostname = rawHostname.startsWith('www.') ? rawHostname.slice(4) : rawHostname;
-
-  const platformDomain = (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'scholars.ng').toLowerCase();
+  const { identifier: hostTenantIdentifier, isCustomDomain: hostIsCustomDomain, rawHostname } =
+    resolveTenantFromHostname(host);
   const requestHeaders = new Headers(req.headers);
 
   // 1. Extract tenant slug or custom domain for the workspace
@@ -93,30 +92,9 @@ export async function proxy(req: NextRequest) {
   const queryTenant = url.searchParams.get('tenant')?.toLowerCase().trim();
   if (queryTenant) {
     tenantIdentifier = queryTenant;
-  } else if (hostname.endsWith('.localhost')) {
-    tenantIdentifier = hostname.replace(/\.localhost$/, '');
-  } else if (hostname.endsWith('.scholars.local')) {
-    tenantIdentifier = hostname.replace(/\.scholars\.local$/, '');
-  } else if (hostname.endsWith(`.${platformDomain}`)) {
-    tenantIdentifier = hostname.replace(new RegExp(`\\.${platformDomain.replace('.', '\\.')}$`), '');
-  } else if (hostname.endsWith('.scholars.ng')) {
-    tenantIdentifier = hostname.replace(/\.scholars\.ng$/, '');
-  } else if (hostname.endsWith('.resultspro.ng')) {
-    tenantIdentifier = hostname.replace(/\.resultspro\.ng$/, '');
-  } else if (
-    hostname &&
-    hostname !== 'localhost' &&
-    hostname !== '127.0.0.1' &&
-    hostname !== 'scholars.local' &&
-    hostname !== platformDomain &&
-    hostname !== 'scholars.ng' &&
-    hostname !== 'resultspro.ng' &&
-    !hostname.endsWith('.vercel.app') &&
-    !hostname.endsWith('.onrender.com')
-  ) {
-    // Custom institutional domain (e.g. portal.greenwoodhigh.edu.ng or greenwoodhigh.edu.ng)
-    tenantIdentifier = rawHostname;
-    isCustomDomain = true;
+  } else if (hostTenantIdentifier) {
+    tenantIdentifier = hostTenantIdentifier;
+    isCustomDomain = hostIsCustomDomain;
   } else if (url.pathname !== '/') {
     // Only fallback to cookie on inner portal routes (/admin, /student, etc.) when on bare localhost
     const cookieSlug = req.cookies.get('tenant_slug')?.value;

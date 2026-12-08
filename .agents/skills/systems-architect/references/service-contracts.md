@@ -1,0 +1,104 @@
+# Backend Microservices, Schemas & API Contracts
+
+Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_classroompro_resultspro.md`, `classroompro_study_packs_architecture.md`, `trio_onboarding_architecture.md`, `resultspro_suite_pricing.md`, `scholars_ng/web_app/API.md`, `tutorspro/API.md`, `puzzlepro/BACKEND_INTEGRATION_PROGRESS.md`, `coursespro/ARCHITECTURE_MIGRATION_PLAN.md`, `examspro/commands.md`.
+
+---
+
+## 1. Authentication, JWT & Tenant Resolution Contracts
+
+- **User Auth**: HS256 JWT (`Authorization: Bearer <token>` or `rp_access_token` / `rp_refresh_token` cookies) with JTI blacklist (`IsTokenBlacklisted`), `RequireAuth`, `RequireRole`, and TOTP MFA (`mfa_required: true` -> `/auth/mfa/challenge`).
+- **Central JWT Secret Parity**: Every Next.js app (`scholars_ng/web_app`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`, `admin`) verifies `service_users` HS256 JWTs using `JWT_SECRET` (or `AUTH_JWT_SECRET`). Must match `service_users` across Vercel and `.env.local`.
+- **Service-to-Service Auth**: `X-App-ID` and `X-App-Secret` headers validated against `apps` table.
+- **Central vs. Subdomain Login Resolution**:
+  - `service_users` `HandleLogin` embeds `"tenants"` (`slug -> { id, role }`), `"tenant_id"`, `"tenant_slug"` in signed JWT claims and login response (`res.data.tenant_id`, `res.data.user.tenant_id`).
+  - `POST /auth/introspect` resolves `tenant_id` from active `user_tenant_roles` or JWT claims when called from central domains.
+  - `service_classroompro` and `service_resultspro` ignore central hostnames (`resultspro.ng`, `classroompro.resultspro.ng`, `localhost`, `*.onrender.com`) on `X-Tenant-Domain` and resolve `tenant_id` via `/auth/introspect`, `X-Tenant-ID`, or JWT claims.
+- **Tenant Branding Resolution Priority (`service_users`)**:
+  1. `tenant_id` (UUID): `SELECT name, COALESCE(logo_url, '') FROM tenants WHERE id = ?`
+  2. `tenant_slug` or domain: `SELECT name, COALESCE(logo_url, '') FROM tenants WHERE slug = ? OR custom_domain = ? OR default_subdomain = ?`
+  3. Registered role fallback: `SELECT t.name, COALESCE(t.logo_url, '') FROM user_tenant_roles utr JOIN tenants t ON utr.tenant_id = t.id WHERE utr.user_id = ? ORDER BY utr.created_at DESC LIMIT 1`
+
+---
+
+## 2. `service_users` (Go `net/http`, `:7000`)
+
+**Consolidated Role**: Merges legacy `auth_resultspro` (IdP) + `acad_resultspro` (Academic Graph) + central billing/entitlements + PuzzlePRO org/player schemas.
+
+- **Key Tables**: `tenants` (`id`, `name`, `slug`, `custom_domain`, `default_subdomain`, `logo_url`, `enabled_modules`), `users`, `user_tenant_roles` (`user_id`, `tenant_id`, `role`, `status`), `plans` (`max_students`, `max_campuses`, `max_teachers`, `monthly_ai_credits`, `app_module`), `tenant_ai_credits`, `SuitePackEntitlement` (`scope`: `SINGLE` | `GROUP`, `valid_from`, `valid_until`), `puzzle_organisations`, `puzzle_users`.
+- **Auth & MFA**: `POST /api/v1/auth/{signup,login,introspect,refresh,logout,logout-all,verify-email,forgot-password,reset-password,change-password,change-email}`, `PATCH /auth/update-profile`, `POST /auth/mfa/{setup,verify,disable,challenge}`. *(Note: Auth routes are `/auth/login` or `/api/v1/auth/login`, NOT `/api/auth/login`.)*
+- **Profiles & Family Graph**:
+  - `GET /intelligence/profile/{userId}` (identity + roles + enrollment + dependents + teaching assignments)
+  - `POST /intelligence/profiles/bulk` (batch lookup to avoid N+1)
+  - `GET /intelligence/verify-relation?parent=&child=`, `POST /api/v1/family/relationships`, `GET /api/v1/family/parents/{parentId}/children`, `GET /intelligence/class/parents?section_id=`
+- **Tenants & Branding**:
+  - `GET /api/public/tenant/resolve?domain=<hostname>`
+  - `POST /api/v1/tenants` (`/intelligence/tenant/create`), `GET /api/v1/tenants/{tenantId}`, `PATCH /api/v1/tenants/{tenantId}/verify`
+  - `GET /intelligence/tenant/{tenantId}/hierarchy`, `GET|POST /api/v1/tenants/{tenantId}/branding`, `POST /api/v1/tenants/{tenantId}/roles`
+- **Subscriptions, Entitlements & AI Credits**:
+  - `POST /api/v1/subscriptions/checkout`, `POST /api/v1/subscriptions/webhook`
+  - `GET /api/v1/subscriptions/tenant/{tenantId}`
+  - `GET /api/v1/subscriptions/limits?tenant_id={id}&resource={students|campuses|teachers|ai_credits|results}`
+  - `GET /api/v1/subscriptions/entitlements/check?user_id=...&tenant_id=...&app_module=...&pack_id=...`
+  - `POST /api/v1/subscriptions/ai-credits/consume` (`tenant_id`, `action`, `units`, `idempotency_key`)
+  - `GET /api/v1/subscriptions/plans?app_module=...`
+- **PuzzlePRO Orgs/Players & Agents**:
+  - `POST /api/v1/organisations`, `POST /api/v1/player/users`
+  - `GET /intelligence/agent/{agentId}/portfolio`, `GET /api/v1/agents/{agentId}/commissions`, `POST /api/v1/agents/{agentId}/payout`
+
+---
+
+## 3. `service_campuspro` (Go `net/http`)
+
+**Role**: Authoritative institutional & academic ERP (`WHERE tenant_id = ?`).
+
+- **Core Tables**: `campus_branches`, `campus_academic_sessions`, `campus_academic_terms`, `campus_classes`, `campus_class_arms`, `campus_subjects`, `campus_class_subjects`, `campus_subject_teachers` / `campus_subject_allocations`, `campus_staff`, `campus_tutors`, `campus_class_students`, `campus_parents`, `campus_parent_wards`, `campus_attendance_logs`, `campus_clinic_visits`, `campus_facility_bookings`, `campus_hostel_exeats`, `campus_library_loans`, `campus_transport_riders`.
+- **Official Exam Score Ledger**: `campus_official_exam_scores` (`school_id`, `campus_id`, `session_id`, `term_id`, `class_id`, `arm_id`, `subject_id`, `student_id`, `component_code` [`CA1`|`CA2`|`PROJECT`|`EXAM`], `score`, `max_obtainable`, `source_system` [`CLASSROOMPRO_CBT`|`RESULTSPRO_OCR_MARKSHEET`|`CAMPUSPRO_MANUAL`], `source_reference_id`, `approved_by_user_id`, `sync_version`, `sync_status` [`SYNCED`|`SUPERSEDED`|`LOCKED`]; unique on `(school_id, campus_id, session_id, term_id, subject_id, student_id, component_code)`).
+- **Key APIs**:
+  - `GET /api/public/campus/website-config`
+  - `POST /api/v1/campus/{academic-sessions,classes,classes/arms,subjects,subjects/allocations,staff,tutors,parents}`
+  - `GET /api/v1/campus/staff`, `GET|POST /api/v1/campus/classes/arms/students?search=...`
+  - `POST /api/v1/campus/exam-scores/sync`
+  - `/v1/campus/attendance/{clock,rollcall}`, `/v1/campus/homework`
+  - `POST /api/v1/campus/student/{exeat,facility-report,clinic-appointment,library-reserve}`
+
+---
+
+## 4. `service_classroompro` (Go Gin, `:8080`)
+
+**Role**: LMS, NERDC curriculum, quizzes, SuperMemo-2 flashcards, Study Packs, offline sync. Proxies roster/subjects/parents to `service_campuspro` and syncs approved CBT scores back.
+
+- **Key Tables**: `cls_curriculum_topics`, `cls_notes`, `cls_lesson_versions`, `cls_flashcards`, `cls_flashcard_progress`, `cls_video_lessons`, `cls_quizzes`, `cls_quiz_attempts`, `cls_package_manifests`, `cls_gamification_profiles`, `clp_student_topic_mastery`, plus Study Pack tables `cls_study_packs`, `cls_pack_exams`, `cls_pack_badges`, `cls_student_pack_badges`, `cls_study_pack_items`, `cls_study_pack_versions`, `cls_pack_orders`, `cls_pack_entitlements`, `cls_pack_downloads`.
+- **Key APIs**:
+  - `POST /api/packs/:packId/{claim,checkout}`, `POST /api/webhooks/paystack` *(new billing webhooks should consolidate into `service_users`)*
+  - `POST /api/sync/push` (offline quiz/exam attempts, progress, `BADGE_EARNED`)
+  - `GET /api/sync/status` (returns `revoked_pack_ids` and manifest updates)
+
+---
+
+## 5. `service_resultspro` (Go Gin, `:5000`)
+
+**Role**: Assessment consolidation, broadsheets, PDF report cards, SHA-256 scratch cards, AI marksheet OCR / audit / remarks.
+
+- **Key Tables**: `res_instances`, `res_student_results`, `res_scratch_card_batches`, `res_scratch_cards`.
+- *(See `release-and-audit-state.md` for current decoupling gaps with `service_campuspro` and `service_users` AI credits.)*
+
+---
+
+## 6. `service_tutorspro` (Go Gin, `:8080`)
+
+**Role**: Tutor marketplace, calendar slots, bookings, reviews, payouts.
+- **Key Endpoints**: `POST /api/v1/tutor/onboarding`, plus `/api/public/*`, `/api/auth/me`, `/api/tutor/*`, `/api/student/*`, `/api/parent/*`, `/api/school/*`, `/api/platform-admin/*`, `/api/super-admin/*`.
+
+---
+
+## 7. `service_puzzlepro` (Go `net/http`, `:8082`)
+
+**Role**: Game worlds, 636 adventures, levels, waypoints, execution telemetry, XP leaderboards.
+- Paired with `service_users` for `organisations`, `groups`, `users` (`assigned_world_id`), and `subscriptions`.
+
+---
+
+## 8. Standalone Services (Excluded from CampusPRO Integration)
+
+- **`service_coursespro` (Go Gin + Gorilla WS, `:8080`)**: BuilderOS (`crs_*` tables, `db.WithTenant(c)` via `X-Tenant-Domain`). Planned 4-phase migration (`coursespro/ARCHITECTURE_MIGRATION_PLAN.md`): edge `x-tenant-slug` injection, React Query, stateless JWT `tenants` claims (eliminating per-request `/auth/introspect`), and Neon Postgres RLS (`SET LOCAL app.current_tenant = $1`).
+- **`service_examspro` (Go Gin + Melody WS, `:8080`)**: CBT engine, question banks, `gemini-1.5-flash` AI study assistant, coin economy (`-5` topic, `-2` chat/ask, `-3` hint, `+1/+3/+15` quiz/streak, `+25` referral), live battle rooms.

@@ -94,11 +94,24 @@ interface ModernDashboardLayoutProps {
 export function ModernDashboardLayout({ sidebarContent, headerContent, children }: ModernDashboardLayoutProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [isLocalDev, setIsLocalDev] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const setAuth = useAuthStore((state) => state.setAuth);
 
   useEffect(() => {
+    if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+      const host = window.location.hostname.toLowerCase();
+      setIsLocalDev(
+        host === 'localhost' ||
+          host === '127.0.0.1' ||
+          host.endsWith('.localhost') ||
+          host.endsWith('.local') ||
+          host.endsWith('.nip.io') ||
+          host.endsWith('.sslip.io') ||
+          /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)
+      );
+    }
     try {
       const saved = localStorage.getItem('scholars_sidebar_collapsed');
       if (saved === 'true') setIsCollapsed(true);
@@ -207,8 +220,9 @@ export function ModernDashboardLayout({ sidebarContent, headerContent, children 
           </motion.div>
         </main>
 
-        {/* ── Floating "SWITCH ROLES" Profile Switcher ── */}
-        <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+        {/* ── Floating "SWITCH ROLES" Profile Switcher (Local Dev Only) ── */}
+        {isLocalDev && (
+          <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
           {/* Expanded Profile List Popover */}
           {switcherOpen && (
             <div className="mb-3 w-[340px] bg-white rounded-3xl shadow-2xl border border-gray-200/90 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200">
@@ -307,6 +321,7 @@ export function ModernDashboardLayout({ sidebarContent, headerContent, children 
             </div>
           </button>
         </div>
+        )}
       </div>
     </SidebarContext.Provider>
   );

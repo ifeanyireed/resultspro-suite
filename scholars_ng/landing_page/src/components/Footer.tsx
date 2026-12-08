@@ -1,36 +1,37 @@
 "use client";
 
 import Link from 'next/link';
+import { IconBrandFacebook, IconBrandInstagram, IconBrandLinkedin, IconBrandX } from '@tabler/icons-react';
 import { MotionRise } from './ScrollRiseProvider';
 
 const footerSections = [
   {
     title: 'Specialist Apps',
     links: [
-      { label: 'ResultsPRO Examination Portal', href: 'https://resultspro.ng' },
-      { label: 'ClassroomPRO Curriculum LMS',   href: 'https://classroompro.ng' },
-      { label: 'TutorsPRO 1-on-1 Mentorship',  href: 'https://tutorspro.ng' },
-      { label: 'PuzzlePRO Coding Adventures',   href: 'https://puzzlepro.ng' },
-      { label: 'CampusPRO Institutional ERP',   href: '/admin/campus-os' },
+      { label: 'ResultsPRO Examination Portal', href: 'https://app.resultspro.ng', external: true },
+      { label: 'ClassroomPRO Curriculum LMS',   href: 'https://classroom.resultspro.ng', external: true },
+      { label: 'TutorsPRO 1-on-1 Mentorship',  href: 'https://tutors.resultspro.ng', external: true },
+      { label: 'PuzzlePRO Coding Adventures',   href: 'https://games.resultspro.ng', external: true },
+      { label: 'CampusPRO Institutional ERP',   href: '/#campuspro-tour', external: false },
     ],
   },
   {
     title: 'Platform',
     links: [
-      { label: 'The Engine (#apps)',           href: '/#apps' },
-      { label: 'Smart School Webinar Series',  href: '/smart_school' },
-      { label: 'Institutional Power (#why-us)',href: '/#why-us' },
-      { label: 'Role Workspaces (#roles)',     href: '/#roles' },
-      { label: 'Campus Mobile App (#mobile-app)', href: '/#mobile-app' },
-      { label: 'Subscription Plans (#pricing)',href: '/#pricing' },
+      { label: 'The Engine',                   href: '/#apps', external: false },
+      { label: 'Smart School Webinar Series',  href: '/smart_school', external: false },
+      { label: 'Institutional Power',          href: '/#why-us', external: false },
+      { label: 'Role Workspaces',              href: '/#roles', external: false },
+      { label: 'Campus Mobile App',            href: '/#mobile-app', external: false },
+      { label: 'Subscription Plans',           href: '/#pricing', external: false },
     ],
   },
   {
     title: 'Support',
     links: [
-      { label: 'Contact Support',              href: '/support' },
-      { label: 'Terms of Service',             href: '/terms' },
-      { label: 'Privacy Policy',               href: '/privacy' },
+      { label: 'Contact Support',              href: '/support', external: false },
+      { label: 'Terms of Service',             href: '/terms', external: false },
+      { label: 'Privacy Policy',               href: '/privacy', external: false },
     ],
   },
 ];
@@ -55,7 +56,7 @@ export default function Footer() {
 
             {/* Contact quick */}
             {[
-              { label: 'Email',    value: 'hello@resultspro.ng' },
+              { label: 'Email',    value: 'hello@resultspro.ng', href: 'mailto:hello@resultspro.ng' },
               { label: 'Location', value: 'Lagos, Nigeria' },
             ].map(c => (
               <div key={c.label} style={{ display: 'flex', gap: '1rem', marginBottom: '0.625rem', alignItems: 'flex-start' }}>
@@ -64,9 +65,62 @@ export default function Footer() {
                   color: 'var(--color-nets-red)', textTransform: 'uppercase',
                   width: '52px', flexShrink: 0, paddingTop: '1px',
                 }}>{c.label}</span>
-                <span style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.6)' }}>{c.value}</span>
+                {c.href ? (
+                  <a href={c.href} style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.6)', textDecoration: 'none' }}>
+                    {c.value}
+                  </a>
+                ) : (
+                  <span style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.6)' }}>{c.value}</span>
+                )}
               </div>
             ))}
+
+            {/* Social Links (matching landing_page) */}
+            <div className="flex items-center gap-3 mt-5 mb-2">
+              <a
+                href="https://facebook.com/resultsprong"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 hover:text-white transition-all text-white/80"
+                aria-label="ResultsPRO on Facebook (@resultsprong)"
+                title="Facebook: @resultsprong"
+              >
+                <IconBrandFacebook size={18} stroke={1.5} />
+              </a>
+              <a
+                href="https://instagram.com/resultsprong"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 hover:text-white transition-all text-white/80"
+                aria-label="ResultsPRO on Instagram (@resultsprong)"
+                title="Instagram: @resultsprong"
+              >
+                <IconBrandInstagram size={18} stroke={1.5} />
+              </a>
+              <a
+                href="https://linkedin.com/company/resultsprong"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 hover:text-white transition-all text-white/80"
+                aria-label="ResultsPRO on LinkedIn (/company/resultsprong)"
+                title="LinkedIn: /company/resultsprong"
+              >
+                <IconBrandLinkedin size={18} stroke={1.5} />
+              </a>
+              <a
+                href="https://x.com/resultsprong"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 hover:text-white transition-all text-white/80"
+                aria-label="ResultsPRO on X (@resultsprong)"
+                title="X.com: @resultsprong"
+              >
+                <IconBrandX size={18} stroke={1.5} />
+              </a>
+            </div>
+            <p className="text-xs text-white/50 tracking-wide">
+              Follow us <span className="text-white/70 font-semibold">@resultsprong</span>
+            </p>
           </MotionRise>
 
           {/* Nav columns */}
@@ -91,9 +145,15 @@ export default function Footer() {
                     
                     return (
                       <li key={lk.label}>
-                        <Link href={lk.href} style={style} onMouseEnter={onEnter} onMouseLeave={onLeave}>
-                          {lk.label}
-                        </Link>
+                        {lk.external ? (
+                          <a href={lk.href} target="_blank" rel="noopener noreferrer" style={style} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+                            {lk.label}
+                          </a>
+                        ) : (
+                          <Link href={lk.href} style={style} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+                            {lk.label}
+                          </Link>
+                        )}
                       </li>
                     )
                   })}
@@ -130,11 +190,11 @@ export default function Footer() {
             ))}
           </div>
           <div style={{ display: 'flex', gap: '1.5rem' }}>
-            <a href="#" target="_blank" rel="noopener noreferrer" aria-label="ResultsPRO on Twitter"
+            <a href="https://x.com/resultsprong" target="_blank" rel="noopener noreferrer" aria-label="ResultsPRO on X (@resultsprong)"
               style={{ fontSize: '0.8125rem', color: 'rgba(255,255,255,0.3)', transition: 'color 0.15s', textDecoration: 'none' }}
               onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.7)')}
               onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.3)')}>
-              Twitter
+              X (@resultsprong)
             </a>
           </div>
         </div>
