@@ -1,0 +1,110 @@
+# Platform Overview, Invariants & Infrastructure
+
+Distilled from `AGENT.md`, `.agents/AGENT.md`, `README.md`, `blueprint.md`, `campuspro_classroompro_resultspro.md`, `resultspro_redis_infrastructure.md`, `resultspro_suite_pricing.md`, `trio_onboarding_architecture.md`, `classroompro_architecture.md`, `classroompro_study_packs_architecture.md`.
+
+---
+
+## 1. Ecosystem Topology & Scope
+
+| Layer | Component | Port / Domain | Role |
+| :--- | :--- | :--- | :--- |
+| **Core Identity & Billing** | `service_users` | `:7000` / `users.resultspro.ng` | Central IdP, HS256 JWT, RBAC/tenant roles, tenant resolution, Paystack, plans, AI credits, entitlements, Brevo SMTP |
+| **Academic System of Record** | `service_campuspro` | Go `net/http` | Authoritative school/campus ERP: sessions, terms, classes/arms, subjects, staff, students, parents, attendance, bursary, timetable, hostel, library, transport, official exam score ledger |
+| **Specialist Backends** | `service_resultspro` | `:5000` / Go Gin | Marksheet OCR, pre-pub AI audit, deterministic grading/broadsheets/PDF report cards, SHA-256 scratch cards |
+| | `service_classroompro` | `:8080` / Go Gin | NERDC curriculum, Markdown notes, AI storybooks, YouTube video links, SuperMemo-2 flashcards, quizzes, Study Packs, offline sync |
+| | `service_tutorspro` | `:8080` / Go Gin | 1-on-1 tutor marketplace, calendar slots, bookings, reviews, payouts |
+| | `service_puzzlepro` | `:8082` / Go `net/http` | 636 coding adventures (Worlds 1–6), execution telemetry, school/class STEM XP leaderboards |
+| **Standalone (Out of CampusPRO Scope)** | `service_coursespro` | `:8080` / Go Gin + WS | BuilderOS cohort LMS (`crs_*`, `X-Tenant-Domain`) |
+| | `service_examspro` | `:8080` / Go Gin + Melody WS | CBT engine, WAEC/JAMB/NECO/ICAN prep, coin economy, live battles |
+| **In-Scope Frontends** | `scholars_ng/web_app` | `:3004` / `*.scholars.ng` | White-label multi-tenant shell + product landing + embedded specialist slices + CampusPRO UI |
+| | `scholars_ng/landing_page` | Next.js 16 | Scholars.ng apex marketing, `/smart-school`, `/api/webinar-register` |
+| | `admin` | `:3005` / Next.js 16 | Platform super-admin, agent oversight, school verification, CMS, CampusOS ops |
+| | `resultspro`, `classroompro`, `tutorspro`, `puzzlepro` | Next.js 16 | Standalone specialist apps + exportable `@<app>/*` feature slices |
+| | `landing_page` | `:3000` / `resultspro.ng` | Commercial gateway, agent/admin portals, canonical `@landing/*` onboarding (`src/app/(marketing)/onboard/*`) |
+| **Mobile App** | `scholars_ng/mobile_app` | Flutter (`school_hub_flutter`) | 55-screen mobile app + SQLite offline store (currently not wired to backend) |
+
+**Scope Directive (2026-12-06):** `examspro` (`service_examspro`) and `coursespro` (`service_coursespro`) are standalone products and **excluded** from the CampusPRO integration matrix.
+
+---
+
+## 2. Three Architectural Laws (Connected Trio)
+
+1. **System-of-Record Boundaries**:
+   - **CampusPRO (`service_campuspro`)** owns: Student identity & enrolment, multi-campus branches (`school_id` + `campus_id`), classes/arms, subjects, teacher allocations, sessions/terms, attendance, exam configs (`CA1: 20`, `CA2: 20`, `Exam: 60`, grading boundaries), **approved official exam score records**, bursary/fees, timetable, hostel, library, transport, and **all messaging/circulars**.
+   - **ClassroomPRO (`service_classroompro`)** owns: NERDC notes, AI storybooks, YouTube video lessons, SRS flashcards, formative quizzes/CBT attempts, **multi-year attempt history & question-level telemetry**, and **topic-level learning-gap analytics** (`clp_student_topic_mastery`). Pushes *only* teacher-approved scores to CampusPRO.
+   - **ResultsPRO (`service_resultspro`)** owns: AI marksheet OCR & roster reconciliation (syncs approved scores to CampusPRO), pre-pub AI result auditing, deterministic score consolidation/grading/ranking/broadsheets/PDF report cards, scratch cards, AI remarks/copilot.
+2. **Foundational Multi-Campus Isolation**: Every record across the Trio carries both `school_id` and `campus_id`. Teachers see only assigned `campus_subject_allocations`; Campus Principals see their campus; Group Admins get per-campus + consolidated views.
+3. **AI for Perception & Synthesis, Deterministic Software for Arithmetic**: AI never silently resolves uncertain roster matches or mutates scores without explicit human approval; all totals, scaling, grades, ranks, and promotions are deterministic code.
+
+---
+
+## 3. Tenancy, Zero-PII & Database Topology
+
+- **Database Engine**: Shared **Neon Serverless PostgreSQL** (`odd-brook-45979703`, PG 18, `aws-us-east-2`) using `DATABASE_URL` pooled endpoints across microservices. Never spin up separate per-tenant or per-service Postgres databases. *(Legacy `README.md` / `service_users/DOCUMENTATION.md` references to MySQL 8.0 or SQLite `dev.db` are superseded in production by Neon Postgres.)*
+- **Zero-PII Standard for Sub-Apps**: `service_users` is the sole IdP for human PII (`email`, `full_name`, `avatar_url`, `phone`, `sex`, `date_of_birth`, `address`, `mfa_enabled`). Sub-apps store only immutable `user_id` UUIDs + local `role` / `tenant_id` / `class_id`. Profile updates (`PATCH /user/profile`) proxy to `service_users` first.
+- **Snake Case Mandate**: All JSON payloads and central-mirrored identity fields use `snake_case`.
+- **Tenancy Models**:
+  - **School/Family Tenant-Aware**: `TutorsPro`, `ResultsPro`, `ClassroomPro`, `PuzzlePro`, `CampusPro` (via `ScholarsNG`).
+  - **Standalone**: `CoursesPro` (Educator -> Courses -> Students -> Enrolments -> Payments), `ExamsPro` (User -> Exam Prep -> Coin Balance -> Purchases).
+
+---
+
+## 4. Centralized Billing, Pricing Tiers & Entitlements (`service_users`)
+
+All subscription handlers, Paystack webhooks, pack/world entitlement minting, AI credit accounting, and quota enforcement live exclusively in `service_users` (`models/subscription.go`, `utils/subscription_helper.go`, `handlers/subscription.go`, `seed/seed_plans.go`). Middleware (`RequireTenantSubscription` / `RequirePackOrWorldAccess`) fails closed (`403 Forbidden` or `402 Payment Required`).
+
+- **ResultsPRO & CampusPRO (Shared School Core)**:
+  - `FREE_500`: ₦0/forever, 1 campus, ≤500 active students, ≤50 teachers, 100 monthly AI credits, **0 free scratch card PINs**.
+  - `SCALE` / `GROWTH`: Single campus, >500 students (student-bracket or per-additional-student pricing), expanded AI credits.
+  - `MULTI_CAMPUS` / `INSTITUTIONAL`: `campus_branches > 1` (`max_campuses = 999999`), cross-branch analytics, consolidated bursary/payroll.
+  - *(Earlier landing tiers in `AGENT.md`/`blueprint.md`: `FREE` ₦0, `STARTER` ₦15k/mo, `PRO` ₦35k/mo, `ENTERPRISE` ₦80k/mo.)*
+- **AI Credits (`tenant_ai_credits`)**: `monthly_allowance`, `credits_used`, `bonus_credits` (top-ups roll over; base allowance resets monthly). Suggested costs: `1` (single remark/Parent Interpreter), `5` (OCR page/voice batch), `10` (full-class AI Result Audit).
+- **ClassroomPRO Study Packs & PuzzlePRO World Packs**: `FREE` preview only; paid packs support `SINGLE` (1 student) and `GROUP` (School Tenant `SCHOOL_BULK` or Family `FAMILY_GROUP`, time-boxed `valid_from`..`valid_until`), with `PERPETUAL` student entitlements and revocation/refund purge.
+- **TutorsPRO**: Pay-per-session or prepaid blocks (1, 5-hr, 20-hr, 100-hr).
+- **CoursesPRO**: Paid only (Starter ≤100 students/5 courses, Pro ≤1,000 students/25 courses, Enterprise unlimited).
+- **ExamsPRO**: Coin economy (`coin_balance`) + Exam Packs + Battle stakes.
+- **ScholarsNG Mobile App**: 100% free; surfaces underlying `service_users` entitlements.
+
+---
+
+## 5. Redis, Caching & Concurrency (`resultspro_redis_infrastructure.md`)
+
+- **Topology**: One shared **Upstash Redis** instance (`rediss://` TLS).
+  - Go services: `github.com/redis/go-redis/v9` (`REDIS_URL`, `REDIS_MAX_RETRIES=3`, `REDIS_DIAL_TIMEOUT=3s`, `REDIS_READ_TIMEOUT=2s`, `REDIS_WRITE_TIMEOUT=2s`) via `pkg/redis` / `internal/cache`.
+  - Next.js Edge: `@upstash/redis` via HTTPS REST (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`; never `NEXT_PUBLIC_`).
+- **Key Namespace**: `resultspro:{env}:{service}:{tenant_scope}:{resource}:{identifier}`
+  - `{service}`: `users` | `results` | `classroom` | `courses` | `exams` | `tutors` | `puzzle`
+  - `{tenant_scope}`: `global` | `school_{tenant_id}` | `tenant_{tenant_id}`
+- **TTLs & Use Cases**:
+  - `users`: tenant domain (`24h`), role membership (`30m`), subscription limits (`2h`), `token_blacklist:{jti}` (remaining token TTL), login brute-force (`5` fails / `5m`), OTP (`10m`).
+  - `results`: broadsheets (`1h`), report summaries (`2h`), scratch card PIN brute-force (`5` fails / `15m`), `queue:pdf_generation`.
+  - `classroom`: NERDC topics (`7d`), published notes (`12h`).
+  - `tutors`: verified profiles (`4h`), booking slot mutex (`SET NX EX 600` = `10m`).
+  - `exams`: CBT pools (`24h`), server-authoritative timers, live battle state (`1h`), answer throttle (`2/sec`).
+  - `puzzle`: school/class XP Sorted Sets (`ZADD`/`ZINCRBY`/`ZREVRANGE`).
+- **Consistency & Fail Policy**: Explicit TTL on every key; write-through / after-commit eviction only; TTL jitter (`±10%`).
+  - **Fail-Open** (fallback to Neon): API read caches, Auth/RBAC, CBT live timer (reverts to Neon start + duration), XP leaderboards.
+  - **Fail-Closed**: Scratch card PIN verification (require CAPTCHA / reject rapid attempts), Tutor slot booking lock (require Neon `SELECT FOR UPDATE`).
+
+---
+
+## 6. Content, Media Storage & Offline-First Sync
+
+- **Markdown Curriculum**: `classroom-content/curriculum/nerdc/{primary,junior-secondary,senior-secondary}/<class>/<subject>/<term>/week-XX.md`; Postgres stores searchable metadata & versions.
+- **YouTube Video Lessons**: Curated YouTube URLs/IDs + duration + offline summary/transcript only (**zero raw video uploads**).
+- **Cloudinary & Neon Object Storage**:
+  - Website CMS & tenant logos upload to Cloudinary via `service_users` (`POST /api/v1/upload`, `uploads/website/<section>/<tenantSlug>`).
+  - Published Study Packs compile into immutable JSON bundles in Neon Object Storage (`packs/{tenant_or_global}/{pack_id}/v{version}/bundle.json` with `checksum_sha256`), delivered via presigned URLs.
+- **Offline Stores**:
+  - Web (`classroompro`): PWA Service Worker + IndexedDB (`offlineDb.ts`, `DB_VERSION = 2`: `packages`, `lessons`, `assets`, `quizzes`, `flashcards`, `progress`, `bookmarks`, `sync_queue`, `videos`, `exams`, `badges`).
+  - Mobile (`scholars_ng/mobile_app`): SQLite for structured content/attempts/sync queue; local file storage for binary images.
+- **Sync & Revocation**: Idempotent operation IDs (`POST /api/sync/push`); `GET /api/sync/status` returns `revoked_pack_ids` -> client purges local package (`offlineDb.deletePackage`).
+
+---
+
+## 7. Operational, Email & Asset Invariants
+
+- **SMTP (`service_users/utils/email.go`)**: Default **Port `465` (Direct SSL/TLS)** for Brevo (`smtp-relay.brevo.com`) because Port `587` times out on Render; failover `465 -> 2525 -> 587`. `SMTP_FROM` defaults to `hello@resultspro.ng` with `<Tenant Name> <hello@resultspro.ng>`.
+- **Email Client Logo Compatibility**: Email clients (Gmail, Apple Mail, Outlook) reject `.avif` and `.webp`. Store permanent **`.png`** (or `.jpg`) Cloudinary URLs directly in `tenants.logo_url`.
+- **Static Fallback Assets (`scholars_ng/web_app/public/`)**: Resize/compress JPEGs (`max 1600px`, ~78% quality, `<550 KB`); hero uses `loading="eager" fetchPriority="high"`; below-the-fold uses `loading="lazy"`.
+- **Logging Security**: Never log raw scratch card PINs, passwords, JWTs, Redis credentials, or unencrypted PII.
