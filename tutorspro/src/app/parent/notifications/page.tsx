@@ -1,150 +1,136 @@
 "use client";
 
-import api from '@/lib/api';
-import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
-import { IconBell as Bell, IconCalendar as Calendar, IconCreditCard as CreditCard, IconMessage as MessageSquare, IconTrophy as Trophy, IconSettings as Settings, IconChevronRight as ChevronRight, IconDotsVertical as MoreVertical, IconCheck as Check, IconLoader2 as Loader2, IconAlertCircle as AlertCircle } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
-import { toast } from 'react-hot-toast';
+import React, { useEffect, useState } from "react";
+import api from "@/lib/api";
+import { getStoredAccessToken } from "@/lib/auth/clientSession";
+import { MotionRise } from "@/components/ScrollRiseProvider";
+import { BellIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 
-const ICON_MAP: Record<string, any> = {
-  class: { icon: Calendar, color: 'text-blue', bg: 'bg-blue/10' },
-  billing: { icon: CreditCard, color: 'text-navy', bg: 'bg-green/20' },
-  milestone: { icon: Trophy, color: 'text-blue', bg: 'bg-blue/10' },
-  message: { icon: MessageSquare, color: 'text-purple-600', bg: 'bg-purple-50' },
-  default: { icon: Bell, color: 'text-gray-500', bg: 'bg-gray-100' }
-};
+interface AlertItem {
+  id: string;
+  title: string;
+  message: string;
+  type: "assessment" | "booking";
+  date: string;
+}
 
 export default function ParentNotifications() {
-  const [mounted, setMounted] = useState(false);
-  const [filter, setFilter] = useState('all');
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [filter, setFilter] = useState<"all" | "assessment" | "booking">("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setMounted(true);
-    fetchNotifications();
+    const fetchAlerts = async () => {
+      if (!getStoredAccessToken()) {
+        setLoading(false);
+        return;
+      }
+      try {
+        const [aRes, bRes] = await Promise.allSettled([
+          api.get("/lessons/assessments"),
+          api.get("/bookings"),
+        ]);
+        const built: AlertItem[] = [];
+        if (aRes.status === "fulfilled" && Array.isArray(aRes.value.data?.assessments)) {
+          for (const a of aRes.value.data.assessments.slice(0, 5)) {
+            built.push({
+              id: `a-${a.id}`,
+              title: `${a.subject} Lesson Report Published`,
+              message: `${a.learning_objective} (${a.weighted_score}% · ${a.performance_level})`,
+              type: "assessment",
+              date: a.created_at ? new Date(a.created_at).toLocaleDateString() : "Recent",
+            });
+          }
+        }
+        if (bRes.status === "fulfilled" && Array.isArray(bRes.value.data?.bookings)) {
+          for (const b of bRes.value.data.bookings.slice(0, 5)) {
+            built.push({
+              id: `b-${b.id}`,
+              title: `${b.subject} Session ${b.status}`,
+              message: `Scheduled for ${b.scheduled_date ? new Date(b.scheduled_date).toLocaleDateString() : "TBD"} at ${b.start_time}`,
+              type: "booking",
+              date: b.scheduled_date ? new Date(b.scheduled_date).toLocaleDateString() : "Upcoming",
+            });
+          }
+        }
+        setAlerts(built);
+      } catch {
+        console.warn("Unable to load session alerts");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAlerts();
   }, []);
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await api.get('/parent/notifications');
-      setNotifications(res.data);
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to load notifications');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleMarkAllRead = async () => {
-    try {
-      await api.post('/parent/notifications/read');
-      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-      toast.success('All marked as read');
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  if (!mounted) return null;
-
-  const filteredNotifications = notifications.filter(n => filter === 'all' || n.type === filter);
+  const visible = filter === "all" ? alerts : alerts.filter((a) => a.type === filter);
 
   return (
-    <main className="min-h-screen bg-gray-50 pb-24">
-            
-      <div className="max-w-4xl mx-auto px-4 md:px-8 pt-12">
-        <MotionRise className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
-          <div>
-            <h1 className="text-3xl md:text-5xl font-display font-black text-gray-900 mb-2">
-              Alert <span className="text-blue">Inbox</span>
-            </h1>
-            <p className="text-gray-600">Stay updated on your children&apos;s progress and platform events.</p>
-          </div>
-          <button 
-            onClick={handleMarkAllRead}
-            className="text-sm text-gray-500 font-bold hover:text-gray-900 transition-colors"
-          >
-            Mark all as read
-          </button>
-        </MotionRise>
-
-        {/* Filter Tabs */}
-        <MotionRise delay={0.05} className="flex gap-2 mb-8 overflow-x-auto pb-2 no-scrollbar">
-           {['all', 'class', 'billing', 'milestone', 'message'].map(t => (
-              <button 
-                key={t}
-                onClick={() => setFilter(t)}
-                className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${
-                   filter === t ? 'bg-navy text-white shadow-sm' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                 {t}
-              </button>
-           ))}
-        </MotionRise>
-
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-24 opacity-50">
-            <Loader2 className="w-12 h-12 text-blue animate-spin mb-4" />
-            <p className="text-gray-900 font-bold">Checking alerts...</p>
-          </div>
-        ) : (
-          <MotionStagger className="space-y-4">
-             {filteredNotifications.map((n) => {
-                const config = ICON_MAP[n.type] || ICON_MAP.default;
-                const Icon = config.icon;
-                return (
-                  <div 
-                    key={n.id}
-                    className={`p-6 rounded-[32px] border transition-all flex gap-6 items-start group relative ${
-                       n.read ? 'bg-white/70 border-gray-100 opacity-75' : 'bg-white border-gray-200 shadow-sm'
-                    }`}
-                  >
-                     {!n.read && (
-                       <div className="absolute top-8 left-2 w-1.5 h-1.5 rounded-full bg-blue" />
-                     )}
-                     <div className={`w-14 h-14 rounded-2xl ${config.bg} ${config.color} flex items-center justify-center shrink-0`}>
-                        <Icon className="w-6 h-6" />
-                     </div>
-                     <div className="flex-1 min-w-0">
-                        <div className="flex justify-between items-start mb-1">
-                           <h3 className={`font-bold transition-colors ${n.read ? 'text-gray-500' : 'text-gray-900'}`}>{n.title}</h3>
-                           <span className="text-[10px] font-black text-gray-400 uppercase tracking-tighter shrink-0 ml-4">
-                              {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                           </span>
-                        </div>
-                        <p className="text-sm text-gray-600 leading-relaxed mb-4">{n.desc}</p>
-                        <div className="flex items-center justify-between">
-                           <button className="text-[10px] font-black text-blue uppercase tracking-widest flex items-center gap-1 hover:underline">
-                              View Details <ChevronRight className="w-3 h-3" />
-                           </button>
-                           <button className="p-2 rounded-lg bg-gray-50 text-gray-500 hover:text-gray-900 transition-colors opacity-0 group-hover:opacity-100">
-                              <MoreVertical className="w-4 h-4" />
-                           </button>
-                        </div>
-                     </div>
-                  </div>
-                );
-             })}
-             {filteredNotifications.length === 0 && (
-                <div className="py-20 text-center rounded-[40px] bg-white border-2 border-dashed border-gray-200">
-                   <Bell className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                   <p className="text-gray-500 font-bold">Your inbox is empty.</p>
-                </div>
-             )}
-          </MotionStagger>
-        )}
-
-        {/* Support Section */}
-        <MotionRise className="mt-16 p-8 rounded-[40px] bg-white border border-gray-100 shadow-sm text-center">
-           <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-6">Need to change your alert preferences?</p>
-           <button className="px-8 py-3 rounded-2xl bg-gray-100 border border-gray-200 text-gray-900 font-bold text-sm hover:bg-gray-200 transition-all flex items-center gap-2 mx-auto">
-              <Settings className="w-4 h-4" /> NOTIFICATION SETTINGS
-           </button>
-        </MotionRise>
+    <MotionRise>
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 mt-2 gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Session Alerts</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Post-lesson report notifications and booking schedule updates.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {(["all", "assessment", "booking"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setFilter(tab)}
+              className={`px-4 py-2 rounded-full text-xs font-semibold capitalize border cursor-pointer ${
+                filter === tab
+                  ? "bg-blue-600 text-white border-blue-600"
+                  : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
       </div>
-    </main>
+
+      <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+        <div className="lg:col-span-4 space-y-3">
+          {loading ? (
+            <div className="bg-white rounded-[1.5rem] p-12 border border-gray-100 shadow-sm flex justify-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            </div>
+          ) : visible.length === 0 ? (
+            <div className="p-12 rounded-[1.5rem] bg-white border border-dashed border-gray-200 text-center space-y-2">
+              <BellIcon className="w-8 h-8 text-gray-300 mx-auto" />
+              <p className="text-gray-900 font-bold">No notifications</p>
+              <p className="text-sm text-gray-500">You&apos;re all caught up on lesson alerts.</p>
+            </div>
+          ) : (
+            visible.map((alert) => (
+              <div key={alert.id} className="p-5 rounded-[1.5rem] bg-white border border-gray-100 shadow-sm flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                  <CheckCircleIcon className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-gray-900">{alert.title}</h3>
+                    <span className="text-[11px] text-gray-400">{alert.date}</span>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-1">{alert.message}</p>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="lg:col-span-3">
+          <div className="p-6 md:p-8 rounded-[1.5rem] bg-[#0B1021] text-white shadow-sm space-y-3">
+            <h3 className="text-lg font-bold">Automated Digests</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Every completed lesson triggers a summary notification, plus a consolidated weekly learning report.
+            </p>
+          </div>
+        </div>
+      </div>
+    </MotionRise>
   );
 }

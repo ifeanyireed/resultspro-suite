@@ -1,138 +1,165 @@
 "use client";
 
-import { IconFileText as FileText, IconClock as Clock, IconCircleCheck as CheckCircle2, IconAlertCircle as AlertCircle, IconChevronRight as ChevronRight, IconUpload as Upload, IconLoader2 as Loader2 } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
-import api from '@/lib/api';
-import { RoleGate } from '@/components/RoleGate';
-import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import api from "@/lib/api";
+import { getStoredAccessToken } from "@/lib/auth/clientSession";
+import { RoleGate } from "@/components/RoleGate";
+import { MotionRise } from "@/components/ScrollRiseProvider";
+import {
+  DocumentTextIcon,
+  ClockIcon,
+  CheckCircleIcon,
+  AcademicCapIcon,
+} from "@heroicons/react/24/outline";
 
-export default function Assignments() {
-  const [assignments, setAssignments] = useState<any[]>([]);
+interface AssessmentTask {
+  id: string;
+  subject: string;
+  learning_objective: string;
+  homework_assigned?: string;
+  tutor_observation?: string;
+  weighted_score?: number;
+  performance_level?: string;
+  created_at?: string;
+}
+
+export default function AssignmentsPage() {
+  const [tasks, setTasks] = useState<AssessmentTask[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchAssignments = async () => {
+    const fetchTasks = async () => {
+      if (!getStoredAccessToken()) {
+        setLoading(false);
+        return;
+      }
       try {
-        const res = await api.get('/student/assignments');
-        setAssignments(res.data || []);
-      } catch (err) {
-        console.error("Failed to fetch assignments");
+        const res = await api.get("/lessons/assessments");
+        const raw = res.data?.assessments;
+        const list = Array.isArray(raw) ? raw : [];
+        setTasks(list.filter((a: AssessmentTask) => Boolean(a.homework_assigned?.trim())));
+      } catch {
+        console.warn("Unable to load session tasks");
+        setTasks([]);
       } finally {
         setLoading(false);
       }
     };
-    fetchAssignments();
+    fetchTasks();
   }, []);
 
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-gray-50 flex items-center justify-center">
-         <Loader2 className="w-12 h-12 text-blue animate-spin" />
-      </main>
-    );
-  }
-
-  const completedCount = assignments.filter(a => a.status === 'Submitted').length;
-
   return (
-    <RoleGate allowedRoles={['STUDENT', 'PARENT', 'SUPERADMIN']}>
-      <main className="min-h-screen bg-gray-50 pb-24">
-                
-        <div className="max-w-7xl mx-auto px-4 md:px-8 pt-12">
-          <MotionRise className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
-             <div>
-                <h1 className="text-3xl md:text-5xl font-display font-black text-gray-900 mb-2">
-                   My <span className="text-blue">Assignments</span>
-                </h1>
-                <p className="text-gray-600">Track and submit your tutor-assigned homework.</p>
-             </div>
-             <div className="px-6 py-3 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-blue" />
-                <div className="text-sm font-bold text-gray-900">{completedCount} Completed</div>
-             </div>
-          </MotionRise>
-
-          <MotionStagger className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-             <MotionRise className="lg:col-span-2 space-y-4">
-                {assignments.length > 0 ? assignments.map(item => (
-                  <div key={item.id} className="p-8 rounded-[32px] bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all group">
-                     <div className="flex flex-col md:flex-row justify-between gap-8">
-                        <div className="flex gap-6">
-                           <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 ${
-                             item.status === 'Submitted' ? 'bg-green/20 text-navy' : 'bg-blue/10 text-blue'
-                           }`}>
-                              <FileText className="w-8 h-8" />
-                           </div>
-                           <div>
-                              <div className="flex items-center gap-3 mb-1">
-                                 <h3 className="text-xl font-bold text-gray-900">{item.title}</h3>
-                                 {item.priority === 'High' && (
-                                   <span className="px-2 py-0.5 rounded-md bg-red-500/10 text-red-600 text-[8px] font-bold uppercase tracking-widest">Urgent</span>
-                                 )}
-                              </div>
-                              <div className="text-sm text-gray-500 mb-4">Assigned by {item.tutor}</div>
-                              <div className="flex items-center gap-4 text-xs">
-                                 <div className="flex items-center gap-2 text-gray-600">
-                                    <Clock className="w-3.5 h-3.5 text-blue" />
-                                    Deadline: {item.deadline}
-                                 </div>
-                                 <div className={`flex items-center gap-2 font-bold ${
-                                   item.status === 'Submitted' ? 'text-navy' : 'text-blue'
-                                 }`}>
-                                    <div className={`w-1.5 h-1.5 rounded-full ${item.status === 'Submitted' ? 'bg-green' : 'bg-blue'}`} />
-                                    {item.status}
-                                 </div>
-                              </div>
-                           </div>
-                        </div>
-                        <div className="flex items-center">
-                           {item.status === 'Submitted' ? (
-                             <button className="px-6 py-3 rounded-xl bg-gray-100 border border-gray-200 text-gray-700 text-xs font-bold hover:bg-gray-200 transition-all">
-                                View Submission
-                             </button>
-                           ) : (
-                             <button className="px-6 py-3 rounded-xl bg-green text-navy font-bold text-xs flex items-center gap-2 hover:opacity-95 transition-all">
-                                <Upload className="w-4 h-4" /> Submit Now
-                             </button>
-                           )}
-                        </div>
-                     </div>
-                  </div>
-                )) : (
-                  <div className="p-16 rounded-[40px] bg-white border border-dashed border-gray-200 text-center">
-                     <p className="text-gray-500 font-bold uppercase tracking-widest text-sm">No assignments found</p>
-                  </div>
-                )}
-             </MotionRise>
-
-             <MotionRise delay={0.1} className="space-y-6">
-                <section className="p-8 rounded-[40px] bg-white border border-gray-100 shadow-sm">
-                   <h3 className="text-xl font-display font-bold text-gray-900 mb-4">Submission Guide</h3>
-                   <p className="text-sm text-gray-600 leading-relaxed mb-6">
-                      Ensure your files are in PDF or JPEG format. Max size 20MB per file. 
-                      Tutors will review within 48 hours.
-                   </p>
-                   <ul className="space-y-3">
-                      {['Read brief carefully', 'Attach all resources', 'Add comments for tutor'].map(t => (
-                        <li key={t} className="text-xs text-gray-600 flex items-center gap-2">
-                           <CheckCircle2 className="w-3.5 h-3.5 text-blue" /> {t}
-                        </li>
-                      ))}
-                   </ul>
-                </section>
-
-                <section className="p-8 rounded-[40px] bg-white border border-gray-100 shadow-sm">
-                   <h3 className="text-xl font-display font-bold text-gray-900 mb-4">Recent Feedback</h3>
-                   <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100">
-                      <div className="text-xs font-bold text-gray-900 mb-1">Algebra Quiz Re-run</div>
-                      <p className="text-[10px] text-gray-600 line-clamp-2 italic">&quot;Great improvement on quadratic equations. Watch your signs in step 3...&quot;</p>
-                      <div className="mt-3 text-[8px] font-bold text-blue uppercase tracking-widest">Score: 92%</div>
-                   </div>
-                </section>
-             </MotionRise>
-          </MotionStagger>
+    <RoleGate allowedRoles={["STUDENT", "PARENT", "SUPERADMIN"]}>
+      <MotionRise>
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 mt-2 gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Session Tasks &amp; Homework</h1>
+            <p className="text-sm text-gray-500 mt-1">
+              Review tutor-assigned homework, next-lesson preparation, and post-lesson feedback.
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/student/progress"
+              className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors"
+            >
+              View Progress Reports
+            </Link>
+            <div className="px-5 py-2.5 rounded-full bg-blue-50 text-blue-600 text-sm font-semibold flex items-center gap-2">
+              <CheckCircleIcon className="w-4 h-4" />
+              {tasks.length} {tasks.length === 1 ? "Task" : "Tasks"}
+            </div>
+          </div>
         </div>
-      </main>
+
+        {/* 7-column coursespro layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+          <div className="lg:col-span-4 space-y-4">
+            {loading ? (
+              <div className="bg-white rounded-[1.5rem] p-12 border border-gray-100 shadow-sm flex items-center justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+              </div>
+            ) : tasks.length > 0 ? (
+              tasks.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-6 rounded-[1.5rem] bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all"
+                >
+                  <div className="flex items-start justify-between gap-4 mb-3">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-11 h-11 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <DocumentTextIcon className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-bold text-gray-900">{item.subject}</h3>
+                        <p className="text-xs text-gray-500">{item.learning_objective}</p>
+                      </div>
+                    </div>
+                    {typeof item.weighted_score === "number" && (
+                      <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold shrink-0">
+                        {item.weighted_score}% · {item.performance_level}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 text-sm text-gray-700 mb-3">
+                    <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block mb-1">
+                      Assigned Homework
+                    </span>
+                    {item.homework_assigned}
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-gray-500">
+                    <span className="flex items-center gap-1.5">
+                      <ClockIcon className="w-4 h-4 text-gray-400" />
+                      {item.created_at ? new Date(item.created_at).toLocaleDateString() : "Recent lesson"}
+                    </span>
+                    <Link href="/student/classroom" className="font-semibold text-blue-600 hover:underline">
+                      Review in Classroom
+                    </Link>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="p-12 rounded-[1.5rem] bg-white border border-dashed border-gray-200 text-center space-y-2">
+                <p className="text-gray-900 font-bold">No homework tasks yet</p>
+                <p className="text-sm text-gray-500">
+                  Tasks assigned by your tutor after completed lessons will appear here.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-3 space-y-6">
+            <section className="p-6 md:p-8 rounded-[1.5rem] bg-[#0B1021] text-white shadow-sm relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full filter blur-[2rem]" />
+              <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white mb-5 relative z-10">
+                <AcademicCapIcon className="w-5 h-5" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-1 relative z-10">Practice Guide</h3>
+              <p className="text-xs text-slate-400 mb-4 relative z-10">
+                Complete follow-up exercises before your next session so your tutor can confirm skill mastery.
+              </p>
+              <ul className="space-y-2 text-xs text-slate-300 relative z-10">
+                <li className="flex items-center gap-2">
+                  <CheckCircleIcon className="w-4 h-4 text-blue-400 shrink-0" />
+                  Review shared lesson notes first
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircleIcon className="w-4 h-4 text-blue-400 shrink-0" />
+                  Attempt problems independently before checking hints
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircleIcon className="w-4 h-4 text-blue-400 shrink-0" />
+                  Flag tricky questions for your next 5-min diagnostic check
+                </li>
+              </ul>
+            </section>
+          </div>
+        </div>
+      </MotionRise>
     </RoleGate>
   );
 }
