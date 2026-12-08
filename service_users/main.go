@@ -646,6 +646,8 @@ func main() {
 	// Enterprise Demo Bookings & Pipeline
 	mux.HandleFunc("/api/v1/public/demo-booking", handlers.HandlePublicDemoBooking)
 	mux.HandleFunc("/api/v1/demo/booking", handlers.HandlePublicDemoBooking)
+	mux.HandleFunc("/api/v1/public/contact", handlers.HandlePublicContact)
+	mux.HandleFunc("/api/public/contact", handlers.HandlePublicContact)
 	mux.HandleFunc("/api/v1/admin/demo-bookings", middleware.RequireAuth(handlers.HandleAdminDemoBookings))
 	mux.HandleFunc("/api/v1/admin/demo-bookings/", middleware.RequireAuth(handlers.HandleAdminDemoBookingSubroutes))
 

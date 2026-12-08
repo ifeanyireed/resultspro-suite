@@ -17,16 +17,55 @@ import { useState } from 'react';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 
 export default function ContactPage() {
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('ScholarsNG Deployment');
+  const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    // Simulate form submission
-    setTimeout(() => {
+    setSubmitStatus(null);
+    try {
+      const apiBase = (
+        process.env.NEXT_PUBLIC_USERS_API ||
+        'https://resultspro-service-users.onrender.com'
+      ).replace(/\/+$/, '');
+      const res = await fetch(`${apiBase}/api/v1/public/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          first_name: firstName,
+          last_name: lastName,
+          email,
+          subject,
+          message,
+          source: 'landing_page',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || 'Failed to send message. Please try again.');
+      }
+      setSubmitStatus({
+        type: 'success',
+        text: data?.message || 'Thank you for reaching out! A member of our team will get back to you shortly.',
+      });
+      setFirstName('');
+      setLastName('');
+      setEmail('');
+      setMessage('');
+    } catch (err: any) {
+      setSubmitStatus({
+        type: 'error',
+        text: err?.message || 'Unable to send message right now. Please try again.',
+      });
+    } finally {
       setIsSubmitting(false);
-      alert('Thank you for reaching out! A member of our team will get back to you shortly.');
-    }, 1500);
+    }
   };
 
   return (
@@ -74,7 +113,7 @@ export default function ContactPage() {
                 </div>
                 <h3 className="text-xl fw-600 text-navy mb-2">Call Us</h3>
                 <p className="text-muted text-sm mb-4">Mon-Fri from 8am to 5pm.</p>
-                <a href="tel:+2348000000000" className="block text-navy fw-500 hover:text-emerald-600 transition-colors">+234 (0) 800 000 0000</a>
+                <a href="tel:+2348035428870" className="block text-navy fw-500 hover:text-emerald-600 transition-colors">+234 (0) 803 542 8870</a>
               </div>
 
               <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-200">
@@ -148,12 +187,25 @@ export default function ContactPage() {
               <p className="text-muted mb-8">Fill out the form below and we'll get back to you within 24 hours.</p>
               
               <form onSubmit={handleSubmit} className="space-y-6">
+                {submitStatus && (
+                  <div
+                    className={`rounded-xl px-4 py-3 text-sm font-medium border ${
+                      submitStatus.type === 'success'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-red-50 border-red-200 text-red-800'
+                    }`}
+                  >
+                    {submitStatus.text}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <label className="text-sm fw-500 text-navy">First Name</label>
                     <input 
                       type="text" 
                       required
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
                       placeholder="Jane"
                       className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                     />
@@ -163,6 +215,8 @@ export default function ContactPage() {
                     <input 
                       type="text" 
                       required
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
                       placeholder="Doe"
                       className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                     />
@@ -174,6 +228,8 @@ export default function ContactPage() {
                   <input 
                     type="email" 
                     required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="jane@school.edu.ng"
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                   />
@@ -182,6 +238,8 @@ export default function ContactPage() {
                 <div className="space-y-2">
                   <label className="text-sm fw-500 text-navy">Subject / Area of Interest</label>
                   <select 
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                   >
                     <option>ScholarsNG Deployment</option>
@@ -196,6 +254,8 @@ export default function ContactPage() {
                   <textarea 
                     required
                     rows={5}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tell us how we can help..."
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none"
                   ></textarea>

@@ -388,7 +388,7 @@ export default function DemoBookingFlow() {
       `Preferred Slot: ${confirmationData.logistics.preferredDate} at ${confirmationData.logistics.preferredTime}.\n` +
       `Name: ${confirmationData.contact.fullName} (${confirmationData.contact.role}).`
     );
-    return `https://wa.me/2348000000000?text=${text}`;
+    return `https://wa.me/2348035428870?text=${text}`;
   }, [confirmationData]);
 
   return (
