@@ -1,239 +1,181 @@
 "use client";
 
-import api from '@/lib/api';
-import { IconCamera as Camera, IconUser as User, IconBook as BookOpen, IconBolt as Zap, IconGlobe as Globe, IconCurrencyDollar as DollarSign, IconShieldCheck as ShieldCheck, IconChevronRight as ChevronRight, IconPlus as Plus, IconTrash as Trash2, IconDeviceFloppy as Save, IconCheck as Check, IconLoader2 as Loader2 } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
-import { useAuthStore } from '@/store/useAuthStore';
-import { toast } from 'react-hot-toast';
-import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
+import React, { useEffect, useState } from "react";
+import api from "@/lib/api";
+import { useAuthStore } from "@/store/useAuthStore";
+import { MotionRise } from "@/components/ScrollRiseProvider";
+import { toast } from "react-hot-toast";
+import {
+  UserCircleIcon,
+  PlusIcon,
+  XMarkIcon,
+  CheckIcon,
+} from "@heroicons/react/24/outline";
 
 export default function TutorProfileEditor() {
   const { user } = useAuthStore();
-  const tutorUser = user as any;
   const [mounted, setMounted] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const [hourlyRate, setHourlyRate] = useState('');
-  const [bio, setBio] = useState('');
-  const [subjects, setSubjects] = useState<string[]>([]);
-  const [newSubject, setNewSubject] = useState('');
+  const [headline, setHeadline] = useState("Verified Subject Specialist");
+  const [hourlyRate, setHourlyRate] = useState("5000");
+  const [bio, setBio] = useState("");
+  const [subjects, setSubjects] = useState<string[]>(["Mathematics"]);
+  const [newSubject, setNewSubject] = useState("");
 
   useEffect(() => {
     setMounted(true);
-    if (tutorUser) {
-      setHourlyRate(tutorUser.hourlyRate?.toString() || '');
-      setBio(tutorUser.bio || '');
-      try {
-        if (tutorUser.subjects_json) {
-          setSubjects(JSON.parse(tutorUser.subjects_json));
-        }
-      } catch (e) {
-        console.error('Failed to parse subjects');
-      }
-    }
-  }, [user]);
+  }, []);
 
   if (!mounted) return null;
 
-  const handleSave = async () => {
-    setLoading(true);
-    try {
-      await api.post('/tutor/onboarding', {
-        bio: bio,
-        hourly_rate: parseInt(hourlyRate) || 0,
-        subjects_json: JSON.stringify(subjects)
-      });
-      toast.success('Profile updated successfully');
-      // In a real app, you might want to refresh the user context here
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to update profile');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleAddSubject = () => {
-    if (newSubject.trim() && !subjects.includes(newSubject.trim())) {
-      setSubjects([...subjects, newSubject.trim()]);
-      setNewSubject('');
+    const trimmed = newSubject.trim();
+    if (trimmed && !subjects.includes(trimmed)) {
+      setSubjects((prev) => [...prev, trimmed]);
+      setNewSubject("");
     }
   };
 
-  const handleRemoveSubject = (sub: string) => {
-    setSubjects(subjects.filter(s => s !== sub));
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bio.trim() || subjects.length === 0) {
+      toast.error("Please add a bio and at least one subject.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.post("/tutor/onboarding", {
+        headline,
+        bio,
+        subjects,
+        hourly_rate: Number(hourlyRate) || 5000,
+      });
+      toast.success("Tutor profile updated!");
+    } catch {
+      toast.error("Unable to save profile. Please ensure you are signed in.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 pb-24">
-            
-      <div className="max-w-6xl mx-auto px-4 md:px-8 pt-12">
-        <MotionRise className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
+    <MotionRise>
+      <div className="mb-8 mt-2">
+        <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Tutor Profile</h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Configure your public marketplace headline, subjects, and hourly rate.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+        <form
+          onSubmit={handleSave}
+          className="lg:col-span-4 bg-white rounded-[1.5rem] p-6 md:p-8 border border-gray-100 shadow-sm space-y-5"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">
+                Headline
+              </label>
+              <input
+                type="text"
+                value={headline}
+                onChange={(e) => setHeadline(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">
+                Hourly Rate (₦)
+              </label>
+              <input
+                type="number"
+                min={1000}
+                value={hourlyRate}
+                onChange={(e) => setHourlyRate(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900"
+                required
+              />
+            </div>
+          </div>
+
           <div>
-            <h1 className="text-3xl md:text-5xl font-display font-black text-gray-900 mb-2">
-              Public <span className="text-blue">Profile</span>
-            </h1>
-            <p className="text-gray-600">Manage how students and parents see you in the directory.</p>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">
+              Teaching Bio
+            </label>
+            <textarea
+              rows={4}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Describe your teaching experience, exam prep focus, and methodology..."
+              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900"
+              required
+            />
           </div>
-          <div className="flex gap-4">
-             <button className="px-6 py-3 rounded-2xl bg-white border border-gray-200 text-gray-900 font-bold hover:bg-gray-50 transition-all shadow-sm">
-                Preview Profile
-             </button>
-             <button 
-               onClick={handleSave}
-               disabled={loading}
-               className="px-8 py-3 rounded-2xl bg-green text-navy font-bold flex items-center gap-2 hover:scale-105 transition-all shadow-sm disabled:opacity-50"
-             >
-                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />} 
-                SAVE CHANGES
-             </button>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
+              Subjects Taught
+            </label>
+            <div className="flex flex-wrap gap-2 mb-3">
+              {subjects.map((sub) => (
+                <span
+                  key={sub}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold"
+                >
+                  {sub}
+                  <button
+                    type="button"
+                    onClick={() => setSubjects((prev) => prev.filter((s) => s !== sub))}
+                    className="hover:text-red-600 cursor-pointer"
+                  >
+                    <XMarkIcon className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newSubject}
+                onChange={(e) => setNewSubject(e.target.value)}
+                placeholder="Add subject (e.g. Physics)"
+                className="flex-1 border border-gray-200 rounded-xl px-3.5 py-2 text-sm text-gray-900"
+              />
+              <button
+                type="button"
+                onClick={handleAddSubject}
+                className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <PlusIcon className="w-4 h-4" /> Add
+              </button>
+            </div>
           </div>
-        </MotionRise>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-           {/* Sidebar - Avatar and Verification */}
-           <MotionRise delay={0.1} className="space-y-8">
-              <div className="p-8 rounded-[40px] bg-white border border-gray-100 shadow-sm flex flex-col items-center text-center relative overflow-hidden">
-                 <div className="relative group mb-6">
-                    <div className="w-32 h-32 rounded-[40px] bg-navy flex items-center justify-center text-white text-4xl font-black shadow-lg">
-                       {user?.full_name?.[0] || 'T'}
-                    </div>
-                    <button className="absolute -bottom-2 -right-2 p-3 rounded-2xl bg-green text-navy shadow-md hover:scale-110 transition-all">
-                       <Camera className="w-5 h-5" />
-                    </button>
-                 </div>
-                 <h3 className="text-xl font-display font-bold text-gray-900 mb-1">{user?.full_name || 'Tutor Name'}</h3>
-                 {tutorUser?.isVerified && (
-                   <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-green/20 text-[10px] font-bold text-navy uppercase tracking-widest mb-6">
-                      <ShieldCheck className="w-3 h-3" /> VERIFIED TUTOR
-                   </div>
-                 )}
-                 <p className="text-xs text-gray-500 leading-relaxed">Ensure your profile represents you well.</p>
-              </div>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-6 py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+          >
+            <CheckIcon className="w-4 h-4" />
+            {saving ? "Saving..." : "Save Profile"}
+          </button>
+        </form>
 
-              <section className="p-8 rounded-[40px] bg-white border border-gray-100 shadow-sm">
-                 <h4 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-6">Profile Completion</h4>
-                 <div className="space-y-4">
-                    <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                       <div className="w-[85%] h-full bg-green rounded-full" />
-                    </div>
-                    <div className="flex justify-between text-[10px] font-black uppercase tracking-tighter">
-                       <span className="text-blue">85% Complete</span>
-                       <span className="text-gray-500">Level 2</span>
-                    </div>
-                    <ul className="space-y-3 pt-4">
-                       {[
-                         { text: 'Professional Bio', done: !!bio },
-                         { text: 'Sample Lesson Video', done: false },
-                         { text: 'Language Proficiency', done: true },
-                       ].map((item, i) => (
-                         <li key={i} className="flex items-center gap-3 text-xs text-gray-600">
-                            <div className={`w-4 h-4 rounded-full flex items-center justify-center ${item.done ? 'bg-green/20 text-navy' : 'bg-gray-100 text-gray-400'}`}>
-                               <Check size={10} strokeWidth={4} />
-                            </div>
-                            {item.text}
-                         </li>
-                       ))}
-                    </ul>
-                 </div>
-              </section>
-           </MotionRise>
-
-           {/* Main Content - Form */}
-           <MotionRise delay={0.2} className="lg:col-span-2 space-y-10">
-              <section className="space-y-8 p-10 rounded-[40px] bg-white border border-gray-100 shadow-sm">
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-2">
-                       <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Hourly Rate (₦)</label>
-                       <div className="relative">
-                          <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                          <input 
-                            type="number" 
-                            value={hourlyRate}
-                            onChange={(e) => setHourlyRate(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-4 pl-12 pr-6 text-gray-900 focus:outline-none focus:border-blue transition-all" 
-                          />
-                       </div>
-                    </div>
-                    <div className="space-y-2">
-                       <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Years of Experience</label>
-                       <input type="number" defaultValue="5" className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-4 px-6 text-gray-900 focus:outline-none focus:border-blue transition-all" />
-                    </div>
-                 </div>
-
-                 <div className="space-y-2">
-                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Professional Bio</label>
-                    <textarea 
-                      rows={6} 
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-3xl p-6 text-gray-900 focus:outline-none focus:border-blue transition-all resize-none leading-relaxed"
-                      placeholder="Passionate Mathematics tutor with over 5 years of experience..."
-                    ></textarea>
-                 </div>
-
-                 <div className="space-y-4">
-                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">My Subjects</label>
-                    <div className="flex flex-wrap gap-3 mb-2">
-                       {subjects.map(sub => (
-                         <div key={sub} className="px-5 py-2 rounded-xl bg-green/20 border border-green/30 text-xs font-bold text-navy flex items-center gap-3">
-                            {sub}
-                            <button onClick={() => handleRemoveSubject(sub)} className="hover:text-red-500 transition-colors"><Trash2 size={14} /></button>
-                         </div>
-                       ))}
-                    </div>
-                    <div className="flex gap-2">
-                      <input 
-                        type="text" 
-                        value={newSubject}
-                        onChange={(e) => setNewSubject(e.target.value)}
-                        placeholder="e.g. Calculus" 
-                        className="bg-gray-50 border border-gray-200 rounded-xl py-2 px-4 text-sm text-gray-900 focus:outline-none focus:border-blue"
-                      />
-                      <button onClick={handleAddSubject} className="px-5 py-2 rounded-xl bg-gray-100 border border-gray-200 text-xs font-bold text-gray-700 hover:text-gray-900 hover:bg-gray-200 transition-all flex items-center gap-2">
-                          <Plus size={14} /> ADD
-                      </button>
-                    </div>
-                 </div>
-
-                 <div className="space-y-4">
-                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Languages</label>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                       <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                             <Globe className="w-4 h-4 text-blue" />
-                             <span className="text-sm text-gray-900 font-medium">English (Native)</span>
-                          </div>
-                          <ChevronRight size={14} className="text-gray-400" />
-                       </div>
-                       <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                             <Globe className="w-4 h-4 text-blue" />
-                             <span className="text-sm text-gray-900 font-medium">Yoruba (Fluent)</span>
-                          </div>
-                          <ChevronRight size={14} className="text-gray-400" />
-                       </div>
-                    </div>
-                 </div>
-              </section>
-
-              {/* Sample Lesson Video Preview */}
-              <section className="p-10 rounded-[40px] bg-navy text-white relative group cursor-pointer overflow-hidden shadow-lg">
-                 <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-3">
-                       <Zap className="w-5 h-5 text-green" />
-                       <h3 className="text-xl font-display font-bold text-white">Sample Lesson Video</h3>
-                    </div>
-                    <span className="text-[10px] font-black text-navy uppercase tracking-widest px-3 py-1 bg-green rounded-full">Missing</span>
-                 </div>
-                 <p className="text-sm text-white/70 mb-8 max-w-md">Upload a 2-3 minute video introducing yourself and explaining a simple concept. Tutors with videos get 4x more bookings.</p>
-                 <button className="px-8 py-3 rounded-2xl bg-white/10 border border-white/20 text-white font-bold text-sm hover:bg-white/20 transition-all flex items-center gap-2">
-                    <Camera className="w-4 h-4" /> UPLOAD VIDEO
-                 </button>
-              </section>
-           </MotionRise>
+        <div className="lg:col-span-3">
+          <div className="p-6 md:p-8 rounded-[1.5rem] bg-[#0B1021] text-white shadow-sm space-y-3">
+            <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center">
+              <UserCircleIcon className="w-7 h-7 text-blue-300" />
+            </div>
+            <h3 className="text-lg font-bold">{user?.full_name || user?.name || "Tutor Profile"}</h3>
+            <p className="text-xs text-slate-400">
+              {user?.email || "Your verified profile appears in the public TutorsPRO directory."}
+            </p>
+          </div>
         </div>
       </div>
-    </main>
+    </MotionRise>
   );
 }

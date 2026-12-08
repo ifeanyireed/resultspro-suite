@@ -1,28 +1,48 @@
 "use client";
 
-import { IconSearch as Search, IconFilter as Filter, IconStar as Star, IconClock as Clock, IconHeart as Heart, IconAdjustmentsHorizontal as SlidersHorizontal, IconLoader2 as Loader2 } from '@tabler/icons-react';
-import { useState, useEffect } from 'react';
-import { RoleGate } from '../../../components/RoleGate';
-import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
-import api from '../../../lib/api';
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import {
+  MagnifyingGlassIcon,
+  StarIcon,
+  MapPinIcon,
+  CheckBadgeIcon,
+} from "@heroicons/react/24/outline";
+import { StarIcon as StarSolid } from "@heroicons/react/24/solid";
+import { RoleGate } from "@/components/RoleGate";
+import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
+import api from "@/lib/api";
+
+interface TutorItem {
+  id: string;
+  name: string;
+  bio?: string;
+  subjects?: string[];
+  rating?: number;
+  reviewCount?: number;
+  hourlyRate?: number;
+  avatar?: string;
+  location?: string;
+  isVerified?: boolean;
+}
 
 export default function FindTutor() {
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeCategory, setActiveCategory] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [tutors, setTutors] = useState<any[]>([]);
+  const [tutors, setTutors] = useState<TutorItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const categories = ['All', 'Mathematics', 'Science', 'English', 'Coding', 'Arts'];
+  const categories = ["All", "Mathematics", "Science", "English", "Coding", "Arts"];
 
   useEffect(() => {
     const fetchTutors = async () => {
       try {
         setLoading(true);
-        const res = await api.get('/public/tutors');
+        const res = await api.get("/public/tutors");
         const list = Array.isArray(res.data) ? res.data : res.data?.tutors;
         setTutors(Array.isArray(list) ? list : []);
       } catch (err) {
-        console.warn('Failed to fetch tutors:', err);
+        console.warn("Failed to fetch tutors:", err);
         setTutors([]);
       } finally {
         setLoading(false);
@@ -31,116 +51,141 @@ export default function FindTutor() {
     fetchTutors();
   }, []);
 
-  const filteredTutors = (Array.isArray(tutors) ? tutors : []).filter(tutor => {
-    const name = (tutor.name || '').toLowerCase();
+  const filteredTutors = (Array.isArray(tutors) ? tutors : []).filter((tutor) => {
+    const name = (tutor.name || "").toLowerCase();
     const subjects = Array.isArray(tutor.subjects) ? tutor.subjects : [];
-    const matchesSearch = name.includes(searchTerm.toLowerCase()) ||
-                         subjects.some((s: string) => String(s).toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesCategory = activeCategory === 'All' || subjects.includes(activeCategory);
+    const matchesSearch =
+      name.includes(searchTerm.toLowerCase()) ||
+      subjects.some((s) => String(s).toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesCategory = activeCategory === "All" || subjects.includes(activeCategory);
     return matchesSearch && matchesCategory;
   });
 
   return (
-    <RoleGate allowedRoles={['STUDENT', 'PARENT', 'SUPERADMIN']}>
-      <main className="min-h-screen bg-gray-50 pb-24">
-                
-        <div className="max-w-7xl mx-auto px-4 md:px-8 pt-12">
-          <MotionRise className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-12">
-            <div>
-              <h1 className="text-3xl md:text-5xl font-display font-black text-gray-900 mb-2">
-                Discover <span className="text-blue">Experts</span>
-              </h1>
-              <p className="text-gray-600">Find the right mentor for your learning goals.</p>
-            </div>
-            <div className="flex gap-2 w-full md:w-auto">
-               <div className="relative flex-1 md:w-80">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input 
-                    type="text" 
-                    placeholder="Subject or tutor name..." 
-                    className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border border-gray-200 text-gray-900 focus:border-blue outline-none transition-all shadow-sm" 
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-               </div>
-               <button className="p-4 rounded-2xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition-all shadow-sm">
-                  <SlidersHorizontal className="w-6 h-6" />
-               </button>
-            </div>
-          </MotionRise>
-
-          {/* Categories */}
-          <MotionRise delay={0.05} className="flex gap-2 overflow-x-auto pb-4 mb-8 scrollbar-hide">
-             {categories.map(cat => (
-               <button 
-                 key={cat}
-                 onClick={() => setActiveCategory(cat)}
-                 className={`px-6 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all border ${
-                   activeCategory === cat ? 'bg-navy text-white border-navy' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
-                 }`}
-               >
-                 {cat}
-               </button>
-             ))}
-          </MotionRise>
-
-          {/* Tutor Grid */}
-          {loading ? (
-            <div className="flex items-center justify-center h-64">
-               <Loader2 className="w-12 h-12 text-blue animate-spin" />
-            </div>
-          ) : (
-            <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredTutors.length > 0 ? filteredTutors.map((tutor, i) => (
-                <div key={tutor.id} className="p-6 rounded-[32px] bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all relative group">
-                  <button className="absolute top-6 right-6 p-2 rounded-full bg-gray-50 text-gray-400 hover:text-red-500 transition-colors">
-                     <Heart className="w-4 h-4" />
-                  </button>
-                  
-                  <div className="flex items-center gap-4 mb-6">
-                     <div className="w-16 h-16 rounded-2xl bg-navy text-white flex items-center justify-center text-2xl font-black">
-                       {tutor.name[0]}
-                     </div>
-                     <div>
-                        <h3 className="text-lg font-bold text-gray-900 group-hover:text-blue transition-colors">{tutor.name}</h3>
-                        <div className="text-xs text-gray-500">{tutor.subjects?.[0] || "General Tutor"}</div>
-                     </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 mb-6">
-                     <div className="flex items-center gap-1 text-amber-600 font-bold text-sm">
-                        <Star className="w-3 h-3 fill-current" /> {tutor.rating}
-                        <span className="text-gray-500 font-normal ml-1">({tutor.reviewCount})</span>
-                     </div>
-                     <div className="text-gray-900 font-black">₦{tutor.hourlyRate?.toLocaleString()}</div>
-                  </div>
-
-                  <p className="text-sm text-gray-600 mb-6 line-clamp-2">{tutor.bio}</p>
-
-                  <div className="flex flex-wrap gap-2 mb-8">
-                     {tutor.isVerified && <span className="px-3 py-1 rounded-lg bg-green/20 text-[10px] uppercase font-bold tracking-widest text-navy">Verified</span>}
-                     {tutor.subjects?.slice(0, 2).map((s: string) => (
-                       <span key={s} className="px-3 py-1 rounded-lg bg-gray-100 text-[10px] uppercase font-bold tracking-widest text-gray-600">{s}</span>
-                     ))}
-                  </div>
-
-                  <div className="flex items-center gap-2 text-xs text-gray-500 mb-6">
-                     <Clock className="w-3 h-3 text-blue" /> {tutor.location}
-                  </div>
-
-                  <button className="w-full py-4 rounded-2xl bg-green text-navy font-bold hover:opacity-95 transition-all">
-                     View Full Profile
-                  </button>
-                </div>
-              )) : (
-                <div className="col-span-full py-20 text-center bg-white rounded-[40px] border border-dashed border-gray-200">
-                   <p className="text-gray-500 font-bold">No tutors found matching your search.</p>
-                </div>
-              )}
-            </MotionStagger>
-          )}
+    <RoleGate allowedRoles={["STUDENT", "PARENT", "SUPERADMIN"]}>
+      <MotionRise>
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-6 mt-2 gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Discover Tutors</h1>
+            <p className="text-sm text-gray-500 mt-1">
+              Browse vetted subject specialists and book 1-on-1 live tutoring sessions.
+            </p>
+          </div>
+          <div className="relative w-full md:w-80">
+            <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search by subject or tutor..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white border border-gray-200 text-sm text-gray-900 focus:border-blue-500 outline-none shadow-sm"
+            />
+          </div>
         </div>
-      </main>
+
+        {/* Category Pills */}
+        <div className="flex gap-2 overflow-x-auto pb-4 mb-6">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setActiveCategory(cat)}
+              className={`px-5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
+                activeCategory === cat
+                  ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                  : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Tutor Grid */}
+        {loading ? (
+          <div className="bg-white rounded-[1.5rem] p-12 border border-gray-100 shadow-sm flex items-center justify-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+          </div>
+        ) : filteredTutors.length > 0 ? (
+          <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredTutors.map((tutor) => {
+              const subjects = Array.isArray(tutor.subjects) ? tutor.subjects : [];
+              return (
+                <div
+                  key={tutor.id}
+                  className="p-6 rounded-[1.5rem] bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3 mb-4">
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-12 h-12 rounded-full bg-[#0B1021] text-white flex items-center justify-center text-lg font-bold shrink-0">
+                          {(tutor.name || "T")[0]}
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-gray-900">{tutor.name || "Verified Tutor"}</h3>
+                          <p className="text-xs text-gray-500">{subjects[0] || "Subject Specialist"}</p>
+                        </div>
+                      </div>
+                      {tutor.isVerified && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">
+                          <CheckBadgeIcon className="w-3.5 h-3.5" /> Verified
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-sm mb-3">
+                      <div className="flex items-center gap-1 text-amber-500 font-bold">
+                        <StarSolid className="w-4 h-4" />
+                        <span className="text-gray-900">{tutor.rating ?? 5.0}</span>
+                        <span className="text-gray-400 font-normal text-xs">({tutor.reviewCount ?? 0})</span>
+                      </div>
+                      <div className="font-bold text-gray-900">
+                        ₦{(tutor.hourlyRate ?? 5000).toLocaleString()}
+                        <span className="text-xs font-normal text-gray-500">/hr</span>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-gray-600 line-clamp-2 mb-4">
+                      {tutor.bio || "Experienced educator offering structured 1-on-1 lessons."}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 mb-4">
+                      {subjects.slice(0, 3).map((s) => (
+                        <span
+                          key={s}
+                          className="px-2.5 py-1 rounded-md bg-gray-100 text-[11px] font-medium text-gray-700"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+                      <MapPinIcon className="w-3.5 h-3.5 text-gray-400" />
+                      {tutor.location || "Online"}
+                    </span>
+                    <Link
+                      href="/student/bookings"
+                      className="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+                    >
+                      Book Session
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </MotionStagger>
+        ) : (
+          <div className="p-12 rounded-[1.5rem] bg-white border border-dashed border-gray-200 text-center space-y-2">
+            <StarIcon className="w-8 h-8 text-gray-300 mx-auto" />
+            <p className="text-gray-900 font-bold">No tutors found</p>
+            <p className="text-sm text-gray-500">Try clearing your search or selecting another subject category.</p>
+          </div>
+        )}
+      </MotionRise>
     </RoleGate>
   );
 }
