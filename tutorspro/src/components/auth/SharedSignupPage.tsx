@@ -25,7 +25,7 @@ export default function SharedSignupPage({
   appName = "Edu Suite",
   appDescription = "The Engine Powering Modern Education.",
   brandTitle = "ResultsPRO",
-  brandSubtitle = "EDU SUITE",
+  brandSubtitle = "RESULTSPRO EDU SUITE",
   logoSrc = "/logo.png",
   redirectPath = "/dashboard",
   signupEndpoint = "/auth/signup",

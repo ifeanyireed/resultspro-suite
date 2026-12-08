@@ -6,7 +6,7 @@ export default function LoginPage() {
   return (
     <div className="w-full min-h-screen" data-no-rise="true">
       <SharedLoginPage 
-        appName="Edu Suite"
+        appName="ResultsPRO Edu Suite"
         appDescription="The Engine Powering Modern Education."
         redirectPath="/overview"
         loginEndpoint={`${usersApi}/api/v1/auth/admin-login`}

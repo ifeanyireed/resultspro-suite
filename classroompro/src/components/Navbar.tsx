@@ -95,7 +95,10 @@ export default function Navbar() {
             {/* Logo */}
             <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
               <img src="/logo.png" alt="ClassroomPRO Logo" style={{ height: '44px', width: 'auto', objectFit: 'contain' }} />
-              <span style={{ marginLeft: '12px', fontSize: '1.25rem', fontWeight: 900, color: 'white', letterSpacing: '-0.05em' }}>ClassroomPRO</span>
+              <div style={{ marginLeft: '12px', display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
+                <span style={{ fontSize: '1.25rem', fontWeight: 900, color: 'white', letterSpacing: '-0.05em' }}>ClassroomPRO</span>
+                <span style={{ fontSize: '0.625rem', fontWeight: 700, color: '#60a5fa', letterSpacing: '0.14em', textTransform: 'uppercase', marginTop: '2px' }}>RESULTSPRO EDU SUITE</span>
+              </div>
             </Link>
           </div>
 
