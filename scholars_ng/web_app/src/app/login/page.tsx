@@ -41,8 +41,8 @@ const ROLE_CONFIG: Record<
     badge: 'Learner Workspace',
     dashboardPath: '/student/dashboard',
     idLabel: 'Student Admission Number or Email',
-    idPlaceholder: 'e.g. GHA/2026/0142 or student@greenwood.scholars.ng',
-    demoEmail: 'student@greenwood.scholars.ng',
+    idPlaceholder: 'e.g. GHA/2026/0142 or student@scholars.ng',
+    demoEmail: 'student@scholars.ng',
     demoName: 'Chidinma Adeleke (SSS 2)',
     icon: IconSchool,
     perks: ['Access ClassroomPRO lesson handouts & SRS flashcards', 'Take practice CBT mock tests & coding quests', 'View official terminal report cards & class rankings']
@@ -52,8 +52,8 @@ const ROLE_CONFIG: Record<
     badge: 'Family Portal',
     dashboardPath: '/parent/dashboard',
     idLabel: 'Registered Parent Email or Phone',
-    idPlaceholder: 'parent@greenwood.scholars.ng or +234 803 000 0000',
-    demoEmail: 'parent@greenwood.scholars.ng',
+    idPlaceholder: 'parent@scholars.ng or +234 803 000 0000',
+    demoEmail: 'parent@scholars.ng',
     demoName: 'Chief & Mrs. O. Adeleke',
     icon: IconUsers,
     perks: ['Monitor real-time continuous assessment & broadsheets', 'Pay school fees & download verified receipts', 'Book 1-on-1 remedial tutors & message class teachers']
@@ -63,8 +63,8 @@ const ROLE_CONFIG: Record<
     badge: 'Faculty Workspace',
     dashboardPath: '/teacher/dashboard',
     idLabel: 'Staff Email or Teacher ID',
-    idPlaceholder: 'teacher@greenwood.scholars.ng',
-    demoEmail: 'teacher@greenwood.scholars.ng',
+    idPlaceholder: 'teacher@scholars.ng',
+    demoEmail: 'teacher@scholars.ng',
     demoName: 'Mr. Tunde Ogunleye (STEM)',
     icon: IconUserCheck,
     perks: ['Automated CA1/CA2 mark entry & class broadsheets', 'Publish NERDC lesson handouts & formative quizzes', 'Track student attendance, homework & tutoring schedule']
@@ -74,8 +74,8 @@ const ROLE_CONFIG: Record<
     badge: 'Institutional Command',
     dashboardPath: '/admin/pulse',
     idLabel: 'Administrator Email',
-    idPlaceholder: 'admin@greenwood.scholars.ng',
-    demoEmail: 'admin@greenwood.scholars.ng',
+    idPlaceholder: 'admin@scholars.ng',
+    demoEmail: 'admin@scholars.ng',
     demoName: 'Dr. (Mrs.) Folake Adeyemi',
     icon: IconShieldLock,
     perks: ['360° School Pulse, enrollment & revenue telemetry', 'Admissions CRM pipeline, inquiries & campus tours', 'Master timetable, bursary, hostel & transport oversight']

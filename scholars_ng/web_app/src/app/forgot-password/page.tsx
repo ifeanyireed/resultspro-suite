@@ -33,7 +33,7 @@ const ROLE_CONFIG: Record<
     label: 'Student',
     badge: 'Learner Account Recovery',
     idLabel: 'Student Admission Number or Email',
-    idPlaceholder: 'e.g. GHA/2026/0142 or student@greenwood.scholars.ng',
+    idPlaceholder: 'e.g. GHA/2026/0142 or student@scholars.ng',
     icon: IconSchool,
     steps: [
       'Enter your registered student email or admission number',
@@ -45,7 +45,7 @@ const ROLE_CONFIG: Record<
     label: 'Parent / Guardian',
     badge: 'Family Account Recovery',
     idLabel: 'Registered Parent Email or Phone',
-    idPlaceholder: 'parent@greenwood.scholars.ng or +234 803 000 0000',
+    idPlaceholder: 'parent@scholars.ng or +234 803 000 0000',
     icon: IconUsers,
     steps: [
       'Enter the email address or phone linked to your family account',
@@ -57,7 +57,7 @@ const ROLE_CONFIG: Record<
     label: 'Teacher',
     badge: 'Faculty Account Recovery',
     idLabel: 'Staff Email or Teacher ID',
-    idPlaceholder: 'teacher@greenwood.scholars.ng',
+    idPlaceholder: 'teacher@scholars.ng',
     icon: IconUserCheck,
     steps: [
       'Enter your official school staff email address',
@@ -69,7 +69,7 @@ const ROLE_CONFIG: Record<
     label: 'Admin / Principal',
     badge: 'Institutional Account Recovery',
     idLabel: 'Administrator Email',
-    idPlaceholder: 'admin@greenwood.scholars.ng',
+    idPlaceholder: 'admin@scholars.ng',
     icon: IconShieldLock,
     steps: [
       'Enter your institutional administrator email address',
