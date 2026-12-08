@@ -1,27 +1,65 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../auth/presentation/pages/login_page.dart';
 import '../widgets/settings_modals.dart';
 import 'child_profile_page.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   final String role;
-  
+
   const ProfilePage({super.key, this.role = 'Student'});
 
   @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  String? _loadedName;
+
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated &&
+        SessionContext.instance.userId.isNotEmpty) {
+      _loadProfile();
+    }
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final resp = await SuiteServices.instance.users
+          .getProfile(SessionContext.instance.userId);
+      final name = (resp['full_name'] ?? resp['name'] ?? '').toString();
+      if (name.isNotEmpty && mounted) {
+        setState(() => _loadedName = name);
+      }
+    } catch (_) {}
+  }
+
+  String get role => widget.role;
+
+  @override
   Widget build(BuildContext context) {
-    String name = 'James Dean';
+    String name = _loadedName ??
+        (SessionContext.instance.isAuthenticated
+            ? SessionContext.instance.fullName
+            : 'James Dean');
     String avatar = 'assets/images/photo11.jpeg';
-    
+
     if (role == 'Parent') {
-      name = 'Mr. Smith';
+      name = _loadedName ?? 'Mr. Smith';
       avatar = 'assets/images/photo12.jpeg';
     } else if (role == 'Teacher') {
-      name = 'Mrs. Grace';
+      name = _loadedName ?? 'Mrs. Grace';
+      avatar = 'assets/images/photo09.jpeg';
+    } else if (role == 'Tutor') {
+      name = _loadedName ?? 'Dr. Okafor';
       avatar = 'assets/images/photo09.jpeg';
     } else if (role == 'School Admin') {
-      name = 'Administrator';
+      name = _loadedName ?? 'Administrator';
       avatar = 'assets/images/photo01.jpeg';
     }
 
@@ -46,8 +84,14 @@ class ProfilePage extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.logout_outlined, color: Colors.redAccent),
-            onPressed: () {
-              // TODO: Implement Logout
+            onPressed: () async {
+              await SessionContext.instance.clear();
+              if (!context.mounted) return;
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginPage()),
+                (route) => false,
+              );
             },
           ),
         ],

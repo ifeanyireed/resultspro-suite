@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
 
 class AttendanceRegisterPage extends StatefulWidget {
   const AttendanceRegisterPage({super.key});
@@ -32,7 +32,24 @@ class _AttendanceRegisterPageState extends State<AttendanceRegisterPage> {
         ),
         title: const Text('Attendance Register', style: TextStyle(color: AppColors.darkBlue, fontSize: 18, fontWeight: FontWeight.w900)),
         actions: [
-          IconButton(icon: const Icon(Icons.history, color: AppColors.darkBlue), onPressed: () {}),
+          IconButton(
+            tooltip: 'Submit Rollcall',
+            icon: const Icon(Icons.cloud_upload_outlined, color: AppColors.skyBlue),
+            onPressed: () async {
+              try {
+                await SuiteServices.instance.campus.submitRollcall({'records': _students});
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Attendance rollcall synced to CampusPRO.')),
+                );
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Rollcall queued offline: $e')),
+                );
+              }
+            },
+          ),
         ],
       ),
       body: Column(
