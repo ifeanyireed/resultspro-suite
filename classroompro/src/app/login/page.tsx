@@ -5,11 +5,12 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import { Button } from '@/components/ui/button';
-import { IconMail as Mail, IconLock as Lock, IconArrowRight as ArrowRight, IconBolt as Zap, IconLoader2 as Loader2, IconBrandGoogle as Chrome } from '@tabler/icons-react';
+import { IconMail as Mail, IconLock as Lock, IconArrowRight as ArrowRight, IconBolt as Zap, IconLoader2 as Loader2, IconBrandGoogle as Chrome, IconEye, IconEyeOff } from '@tabler/icons-react';
 import { useMsal } from "@azure/msal-react";
 import { loginRequest } from "@/lib/msal";
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/useAuthStore';
+import { persistClientSession } from '@/lib/auth/clientSession';
 import toast from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 import { GoogleLoginButton } from '@/components/GoogleLoginButton';
@@ -21,6 +22,7 @@ function LoginForm() {
   const redirectTo = searchParams.get('redirect') || '/dashboard';
   const setAuth = useAuthStore((state) => state.setAuth);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [mfaRequired, setMfaRequired] = useState(false);
   const [mfaCode, setMfaCode] = useState('');
@@ -70,6 +72,7 @@ function LoginForm() {
       }
       
       setAuth(user, access_token, refresh_token);
+      await persistClientSession(access_token, refresh_token);
       toast.success('Welcome back!');
       
       // Role-based redirection
@@ -120,6 +123,7 @@ function LoginForm() {
       const user = userRes.data;
       
       setAuth(user, access_token, refresh_token);
+      await persistClientSession(access_token, refresh_token);
       toast.success('MFA Verified. Welcome back!');
       
       if (user.role === 'SUPERADMIN') {
@@ -148,6 +152,7 @@ function LoginForm() {
       const user = userRes.data;
       
       setAuth(user, access_token, refresh_token);
+      await persistClientSession(access_token, refresh_token);
       toast.success('Logged in with Google');
       
       if (user.role === 'SUPERADMIN') {
@@ -182,6 +187,7 @@ function LoginForm() {
       const user = userRes.data;
       
       setAuth(user, access_token, refresh_token);
+      await persistClientSession(access_token, refresh_token);
       toast.success('Logged in with Microsoft');
       
       if (user.role === 'SUPERADMIN') {
@@ -226,13 +232,21 @@ function LoginForm() {
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                   <input 
-                    type="password" 
+                    type={showPassword ? 'text' : 'password'}
                     required
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     placeholder="••••••••"
-                    className="block w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-full text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
+                    className="block w-full pl-11 pr-12 py-3 bg-slate-50 border border-slate-200 rounded-full text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                  >
+                    {showPassword ? <IconEyeOff className="w-5 h-5" /> : <IconEye className="w-5 h-5" />}
+                  </button>
                 </div>
               </div>
 

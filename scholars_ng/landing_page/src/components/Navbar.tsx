@@ -49,9 +49,12 @@ export default function Navbar() {
         <div className="container-nets" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
 
           {/* Logo */}
-          <Link href="/" aria-label="ScholarsNG" style={{ display: 'flex', alignItems: 'center', flexShrink: 0, transition: 'opacity 0.2s ease' }} onMouseEnter={e => e.currentTarget.style.opacity = '0.8'} onMouseLeave={e => e.currentTarget.style.opacity = '1'}>
-            <img src="/logo.png" alt="ScholarsNG Logo" style={{ height: '48px', width: 'auto', objectFit: 'contain' }} />
-            <span style={{ marginLeft: '12px', fontSize: '1.35rem', fontWeight: 900, color: 'white', letterSpacing: '-0.03em' }}>Scholars<span style={{ color: 'var(--color-nets-red)' }}>NG</span></span>
+          <Link href="/" aria-label="ScholarsNG" style={{ display: 'flex', alignItems: 'center', flexShrink: 0, textDecoration: 'none', transition: 'opacity 0.2s ease' }} onMouseEnter={e => e.currentTarget.style.opacity = '0.8'} onMouseLeave={e => e.currentTarget.style.opacity = '1'}>
+            <img src="/logo.png" alt="ScholarsNG Logo" style={{ height: '44px', width: 'auto', objectFit: 'contain' }} />
+            <div style={{ marginLeft: '12px', display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
+              <span style={{ fontSize: '1.35rem', fontWeight: 900, color: 'white', letterSpacing: '-0.03em' }}>Scholars<span style={{ color: 'var(--color-nets-red)' }}>NG</span></span>
+              <span style={{ fontSize: '0.625rem', fontWeight: 700, color: '#60a5fa', letterSpacing: '0.14em', textTransform: 'uppercase', marginTop: '2px' }}>RESULTSPRO EDU SUITE</span>
+            </div>
           </Link>
 
           {/* Desktop nav */}
