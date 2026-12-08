@@ -53,20 +53,18 @@ export const getNotifications = async () => {
 export const getUnreadCount = async () => {
   try {
     const response = await api.get<{ count: number }>('notifs/unread');
-    return response.data.count;
-  } catch (error: any) {
-    // console.warn('Failed to fetch unread count:', error.response?.status, error.message);
-    throw error;
+    return response.data?.count ?? 0;
+  } catch {
+    return 0;
   }
 };
 
 export const getActivePopups = async () => {
   try {
     const response = await api.get<PopupNotification[]>('notifs/popups');
-    return response.data;
-  } catch (error: any) {
-    // console.warn('Failed to fetch popups:', error.response?.status, error.message);
-    throw error;
+    return Array.isArray(response.data) ? response.data : [];
+  } catch {
+    return [];
   }
 };
 
