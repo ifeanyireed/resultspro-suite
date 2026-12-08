@@ -5,10 +5,22 @@ import { IconUsers as Users, IconSearch as Search, IconFilter as Filter, IconChe
 import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
+import LessonAssessmentForm from '@/components/LessonAssessmentForm';
+
+interface StudentProgressItem {
+  id: string;
+  name?: string;
+  grade?: string;
+  subject?: string;
+  lastSession?: string;
+  attendance?: string;
+  mastery?: number;
+}
 
 export default function TutorStudentProgress() {
   const [mounted, setMounted] = useState(false);
-  const [students, setStudents] = useState<any[]>([]);
+  const [students, setStudents] = useState<StudentProgressItem[]>([]);
+  const [selectedStudent, setSelectedStudent] = useState<StudentProgressItem | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -120,12 +132,25 @@ export default function TutorStudentProgress() {
                               <button className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-500 hover:text-gray-900 transition-all">
                                  <MessageSquare size={18} />
                               </button>
-                              <button className="px-5 py-3 rounded-xl bg-gray-100 border border-gray-200 text-gray-900 font-bold text-xs hover:bg-gray-200 transition-all flex items-center gap-2">
-                                 DETAILS <ChevronRight size={14} />
+                              <button
+                                onClick={() => setSelectedStudent(selectedStudent?.id === student.id ? null : student)}
+                                className="px-5 py-3 rounded-xl bg-gray-100 border border-gray-200 text-gray-900 font-bold text-xs hover:bg-gray-200 transition-all flex items-center gap-2"
+                              >
+                                 ASSESS <ChevronRight size={14} />
                               </button>
                            </div>
                         </div>
                      </div>
+                     {selectedStudent?.id === student.id && (
+                       <div className="mt-6 pt-6 border-t border-gray-100">
+                         <LessonAssessmentForm
+                           studentId={student.id}
+                           studentName={student.name || 'Student'}
+                           subject={student.subject || 'Mathematics'}
+                           onSubmitted={() => setSelectedStudent(null)}
+                         />
+                       </div>
+                     )}
                   </div>
                 ))}
                 {students.length === 0 && (

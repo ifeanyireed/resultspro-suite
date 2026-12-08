@@ -84,3 +84,72 @@ func (AvailabilitySlot) TableName() string { return "tut_availability_slots" }
 func (Booking) TableName() string { return "tut_bookings" }
 func (TutorReview) TableName() string { return "tut_reviews" }
 func (TutorPayoutRequest) TableName() string { return "tut_payout_requests" }
+
+// LessonAssessment captures the 5-dimension student learning rubric & LQA record per lesson.
+type LessonAssessment struct {
+	TenantID           string    `gorm:"size:64;index" json:"tenant_id"`
+	ID                 string    `gorm:"primaryKey" json:"id"`
+	BookingID          string    `gorm:"index" json:"booking_id"`
+	TutorID            string    `gorm:"index" json:"tutor_id"`
+	StudentID          string    `gorm:"index" json:"student_id"`
+	ParentID           *string   `gorm:"index" json:"parent_id,omitempty"`
+	Subject            string    `json:"subject"`
+	LearningObjective  string    `json:"learning_objective"`
+	Understanding      int       `json:"understanding"`       // 1-4 (30%)
+	Application        int       `json:"application"`         // 1-4 (25%)
+	Engagement         int       `json:"engagement"`          // 1-4 (15%)
+	Independence       int       `json:"independence"`        // 1-4 (15%)
+	Improvement        int       `json:"improvement"`         // 1-4 (15%)
+	WeightedScore      float64   `json:"weighted_score"`      // (30U+25A+15E+15I+15P)/4
+	PerformanceLevel   string    `json:"performance_level"`   // Excellent mastery | Good progress | Developing | Needs additional support
+	MasteryStage       string    `gorm:"default:'Assessed'" json:"mastery_stage"` // Taught, Practised, Assessed, Developing, Proficient, Mastered
+	TutorObservation   string    `gorm:"type:text" json:"tutor_observation"`
+	PrivateNotes       string    `gorm:"type:text" json:"private_notes,omitempty"`
+	NextLessonPlan     string    `gorm:"type:text" json:"next_lesson_plan"`
+	HomeworkAssigned   string    `gorm:"type:text" json:"homework_assigned"`
+	QuizScore          *float64  `json:"quiz_score,omitempty"`
+	AttendanceStatus   string    `gorm:"default:'ATTENDED'" json:"attendance_status"` // ATTENDED, RESCHEDULED, MISSED
+	ScheduledMinutes   int       `gorm:"default:60" json:"scheduled_minutes"`
+	ActualMinutes      int       `gorm:"default:60" json:"actual_minutes"`
+	LQAFlags           string    `gorm:"type:text" json:"lqa_flags"` // JSON array of non-punitive review flags
+	CreatedAt          time.Time `json:"created_at"`
+}
+
+// TutorQualityRecord measures teaching process quality independently from student academic grades.
+type TutorQualityRecord struct {
+	TenantID             string    `gorm:"size:64;index" json:"tenant_id"`
+	ID                   string    `gorm:"primaryKey" json:"id"`
+	BookingID            string    `gorm:"index" json:"booking_id"`
+	TutorID              string    `gorm:"index" json:"tutor_id"`
+	Preparation          int       `json:"preparation"`           // 1-4 (15%)
+	ContentDelivery      int       `json:"content_delivery"`      // 1-4 (20%)
+	StudentInteraction   int       `json:"student_interaction"`   // 1-4 (20%)
+	Adaptability         int       `json:"adaptability"`          // 1-4 (15%)
+	ObjectiveAchievement int       `json:"objective_achievement"` // 1-4 (20%)
+	LessonManagement     int       `json:"lesson_management"`     // 1-4 (10%)
+	QualityScore         float64   `json:"quality_score"`         // 0-100%
+	MaterialsUploaded    bool      `json:"materials_uploaded"`
+	ReportOnTime         bool      `json:"report_on_time"`
+	CreatedAt            time.Time `json:"created_at"`
+}
+
+// StudentExperienceFeedback captures the 3-question post-lesson satisfaction stream.
+type StudentExperienceFeedback struct {
+	TenantID                   string    `gorm:"size:64;index" json:"tenant_id"`
+	ID                         string    `gorm:"primaryKey" json:"id"`
+	BookingID                  string    `gorm:"index" json:"booking_id"`
+	TutorID                    string    `gorm:"index" json:"tutor_id"`
+	StudentID                  string    `gorm:"index" json:"student_id"`
+	SubmittedByParent          bool      `json:"submitted_by_parent"`
+	ExplainedClearly           int       `json:"explained_clearly"`            // 1-5
+	LearnedSomethingNew        int       `json:"learned_something_new"`        // 1-5
+	ComfortableAskingQuestions int       `json:"comfortable_asking_questions"` // 1-5
+	OverallRating              int       `json:"overall_rating"`               // 1-5
+	LowRatingReason            string    `gorm:"type:text" json:"low_rating_reason,omitempty"`
+	Testimonial                string    `gorm:"type:text" json:"testimonial,omitempty"`
+	CreatedAt                  time.Time `json:"created_at"`
+}
+
+func (LessonAssessment) TableName() string          { return "tut_lesson_assessments" }
+func (TutorQualityRecord) TableName() string        { return "tut_tutor_quality_records" }
+func (StudentExperienceFeedback) TableName() string { return "tut_student_experience" }
