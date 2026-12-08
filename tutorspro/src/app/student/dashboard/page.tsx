@@ -1,324 +1,225 @@
 "use client";
 
-import React from 'react';
-import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
-import { 
-  PlusIcon,
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import api from "@/lib/api";
+import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
+import StudentExperienceForm from "@/components/StudentExperienceModal";
+import {
+  MagnifyingGlassCircleIcon,
+  VideoCameraIcon,
+  CalendarIcon,
+  TrophyIcon,
+  WalletIcon,
   ArrowUpRightIcon,
-  PlayIcon,
-  PauseIcon,
-  StopIcon,
-  EllipsisHorizontalIcon,
-  CheckCircleIcon,
-  UserPlusIcon,
-  ShoppingCartIcon
-} from '@heroicons/react/24/outline';
-import { ArrowTrendingUpIcon } from '@heroicons/react/24/solid';
+} from "@heroicons/react/24/outline";
+
+interface BookingItem {
+  id: string;
+  tutor_id: string;
+  subject: string;
+  scheduled_date: string;
+  start_time: string;
+  end_time: string;
+  status: string;
+  meeting_url?: string;
+}
+
+interface AssessmentItem {
+  id: string;
+  subject: string;
+  learning_objective: string;
+  weighted_score: number;
+  performance_level: string;
+  homework_assigned?: string;
+  next_lesson_plan?: string;
+}
 
 export default function StudentDashboard() {
+  const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [assessments, setAssessments] = useState<AssessmentItem[]>([]);
+  const [feedbackBooking, setFeedbackBooking] = useState<BookingItem | null>(null);
+
+  useEffect(() => {
+    const loadStudentData = async () => {
+      try {
+        const [bRes, aRes] = await Promise.allSettled([
+          api.get("/bookings"),
+          api.get("/lessons/assessments"),
+        ]);
+        if (bRes.status === "fulfilled") {
+          setBookings(bRes.value.data?.bookings || []);
+        }
+        if (aRes.status === "fulfilled") {
+          setAssessments(aRes.value.data?.assessments || []);
+        }
+      } catch {
+        // graceful empty state
+      }
+    };
+    loadStudentData();
+  }, []);
+
+  const upcomingCount = bookings.filter((b) => b.status === "CONFIRMED" || b.status === "PENDING").length;
+  const pendingHomework = assessments.filter((a) => Boolean(a.homework_assigned?.trim())).length;
+  const avgMastery =
+    assessments.length > 0
+      ? Math.round((assessments.reduce((s, a) => s + a.weighted_score, 0) / assessments.length) * 10) / 10
+      : 0;
+
   return (
     <>
-      {/* Dashboard Title & Actions */}
-      <MotionRise className="flex items-end justify-between mb-8 mt-2">
+      <MotionRise className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 mt-2">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Agent Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-1">Plan, prioritize, and accomplish your tasks with ease.</p>
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Student Learning Hub</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Join live tutoring sessions, review homework &amp; lesson feedback, and track your skill mastery.
+          </p>
         </div>
-        <div className="flex items-center gap-3">
-          <button className="bg-[#146ef5] hover:bg-[#105bd1] text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm shadow-[#146ef5]/20 transition-all flex items-center gap-2">
-            <PlusIcon className="w-4 h-4" />
-            Register School
-          </button>
-          <button className="bg-white border border-[#146ef5] text-[#146ef5] hover:bg-[#f6f9f8] text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-2">
-            Buy Cards
-          </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/student/find-tutor"
+            className="bg-[#146ef5] hover:bg-[#105bd1] text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm shadow-[#146ef5]/20 transition-all flex items-center gap-2"
+          >
+            <MagnifyingGlassCircleIcon className="w-4 h-4" />
+            Find a Tutor
+          </Link>
+          <Link
+            href="/student/classroom"
+            className="bg-white border border-[#146ef5] text-[#146ef5] hover:bg-[#f6f9f8] text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-2"
+          >
+            <VideoCameraIcon className="w-4 h-4" />
+            Join Live Class
+          </Link>
         </div>
       </MotionRise>
 
-      {/* Top Metric Cards */}
-      <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        
-        {/* Card 1: Primary Dark */}
-        <div className="bg-gradient-to-br from-[#146ef5] to-[#0a2e70] rounded-[1.5rem] p-6 shadow-sm shadow-[#146ef5]/10 flex flex-col justify-between aspect-square relative overflow-hidden group hover:-translate-y-1 transition-transform">
-          {/* Subtle Depth Effects */}
-          <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-[#041533] rounded-full filter blur-[3rem] opacity-60"></div>
-          <div className="absolute -top-12 -left-12 w-40 h-40 bg-white/10 rounded-full filter blur-[3rem] opacity-20"></div>
-          
-          <div className="flex justify-between items-start z-10">
-            <h3 className="text-xl font-normal text-white">Bounties Earned</h3>
-            <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white backdrop-blur-sm group-hover:bg-white group-hover:text-[#146ef5] transition-colors">
-              <ArrowUpRightIcon className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="z-10">
-            <h2 className="text-5xl font-medium tracking-tight text-white mb-2">₦450k</h2>
-            <div className="flex items-center gap-1.5 text-xs text-white/80">
-              <div className="bg-white/20 px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-1"><ArrowTrendingUpIcon className="w-3 h-3"/> 5%</div>
-              <span>Increased from last month</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: White */}
-        <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between aspect-square group hover:-translate-y-1 transition-transform">
+      <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="bg-gradient-to-br from-[#146ef5] to-[#0a2e70] rounded-[1.5rem] p-6 shadow-sm flex flex-col justify-between min-h-[180px] text-white">
           <div className="flex justify-between items-start">
-            <h3 className="text-xl font-normal text-gray-900">Unpaid Earnings</h3>
-            <div className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 group-hover:border-gray-900 group-hover:text-gray-900 transition-colors">
+            <h3 className="text-base font-medium text-white/90">Upcoming Classes</h3>
+            <Link href="/student/classes" className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white hover:text-[#146ef5] transition-colors">
               <ArrowUpRightIcon className="w-4 h-4" />
-            </div>
+            </Link>
           </div>
           <div>
-            <h2 className="text-5xl font-medium tracking-tight text-gray-900 mb-2">₦150k</h2>
-            <div className="flex items-center gap-1.5 text-xs text-gray-500">
-              <div className="bg-gray-100 px-1.5 py-0.5 rounded text-[10px] font-bold text-gray-600 flex items-center gap-1"><ArrowTrendingUpIcon className="w-3 h-3"/> 6%</div>
-              <span>Increased from last month</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: White */}
-        <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between aspect-square group hover:-translate-y-1 transition-transform">
-          <div className="flex justify-between items-start">
-            <h3 className="text-xl font-normal text-gray-900">Active Schools</h3>
-            <div className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 group-hover:border-gray-900 group-hover:text-gray-900 transition-colors">
-              <ArrowUpRightIcon className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <h2 className="text-5xl font-medium tracking-tight text-gray-900 mb-2">12</h2>
-            <div className="flex items-center gap-1.5 text-xs text-gray-500">
-              <div className="bg-gray-100 px-1.5 py-0.5 rounded text-[10px] font-bold text-gray-600 flex items-center gap-1"><ArrowTrendingUpIcon className="w-3 h-3"/> 2%</div>
-              <span>Increased from last month</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 4: White */}
-        <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between aspect-square group hover:-translate-y-1 transition-transform">
-          <div className="flex justify-between items-start">
-            <h3 className="text-xl font-normal text-gray-900">Total Cards Sold</h3>
-            <div className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 group-hover:border-gray-900 group-hover:text-gray-900 transition-colors">
-              <ArrowUpRightIcon className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <h2 className="text-5xl font-medium tracking-tight text-gray-900 mb-2">1,250</h2>
-            <div className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span className="text-gray-400">On Discuss</span>
-            </div>
-          </div>
-        </div>
-
-      </MotionStagger>
-
-      {/* Main Content Area */}
-      <MotionRise delay={0.1} className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-        
-        {/* Left Side (Analytics, Reminders, Leads, etc) */}
-        <div className="lg:col-span-9 flex flex-col gap-3">
-          
-          {/* Top Row of Left Side */}
-          <div className="grid grid-cols-1 lg:grid-cols-9 gap-3">
-            {/* Analytics Bar Chart (Mock) */}
-            <div className="lg:col-span-6 bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col">
-              <h3 className="text-xl font-normal text-gray-900 mb-6">Sales Analytics</h3>
-          <div className="flex-1 flex items-end justify-between gap-2 px-4 pb-2">
-            {[
-              { h: '60%', type: 'stripe' },
-              { h: '80%', type: 'solid-dark' },
-              { h: '65%', type: 'solid-light', tooltip: '74%' },
-              { h: '90%', type: 'solid-dark' },
-              { h: '70%', type: 'stripe' },
-              { h: '45%', type: 'stripe' },
-              { h: '55%', type: 'stripe' },
-            ].map((bar, i) => (
-              <div key={i} className="w-[12%] flex flex-col items-center gap-3">
-                <div className="w-full relative flex items-end h-[140px]">
-                  {bar.tooltip && (
-                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-white border border-gray-200 shadow-sm text-xs font-bold px-2 py-1 rounded">
-                      {bar.tooltip}
-                    </div>
-                  )}
-                  <div 
-                    className={`w-full rounded-full transition-all hover:opacity-80 ${
-                      bar.type === 'solid-dark' ? 'bg-[#146ef5]' : 
-                      bar.type === 'solid-light' ? 'bg-[#6ba0f5]' : 
-                      'bg-gray-100'
-                    }`}
-                    style={{ 
-                      height: bar.h,
-                      backgroundImage: bar.type === 'stripe' ? 'repeating-linear-gradient(45deg, transparent, transparent 5px, #d1d5db 5px, #d1d5db 7px)' : 'none'
-                    }}
-                  ></div>
-                </div>
-                <span className="text-xs font-medium text-gray-400">
-                  {['S','M','T','W','T','F','S'][i]}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Reminders / Next Actions */}
-        <div className="lg:col-span-3 bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between aspect-square">
-          <div>
-            <h3 className="text-xl font-normal text-gray-900 mb-6">Reminders</h3>
-            <h4 className="text-xl font-normal text-gray-900 leading-tight mb-2">Meeting with<br/>Excel Academy</h4>
-            <p className="text-sm text-gray-500 mb-8 flex items-center gap-2">
-              Time : 02.00 pm - 04.00 pm
+            <div className="text-4xl font-bold tracking-tight mb-1">{upcomingCount}</div>
+            <p className="text-xs text-white/75 flex items-center gap-1">
+              <CalendarIcon className="w-3.5 h-3.5" /> Scheduled 1-on-1 sessions
             </p>
           </div>
-          <button className="w-full bg-[#146ef5] hover:bg-[#105bd1] text-white font-semibold py-3.5 rounded-full transition-colors flex items-center justify-center gap-2 shadow-sm">
-            <PlayIcon className="w-5 h-5 fill-current" />
-            Start Meeting
-          </button>
         </div>
 
+        <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between min-h-[180px]">
+          <div className="flex justify-between items-start">
+            <h3 className="text-base font-medium text-gray-900">Overall Mastery</h3>
+            <Link href="/student/progress" className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-900">
+              <TrophyIcon className="w-4 h-4" />
+            </Link>
           </div>
-
-          {/* Bottom Row of Left Side */}
-          <div className="grid grid-cols-1 lg:grid-cols-9 gap-3">
-            
-            {/* Registrations List */}
-            <div className="lg:col-span-5 bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xl font-normal text-gray-900">Active Leads</h3>
-            <button className="text-[#146ef5] text-xs font-semibold px-3 py-1.5 border border-[#146ef5] rounded-full flex items-center gap-1 hover:bg-[#eef5ff] transition-colors">
-              <PlusIcon className="w-3 h-3" /> Add Lead
-            </button>
-          </div>
-          <div className="space-y-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                    <img src="/avatars/character9.jpg" alt="Agent Avatar" className="w-10 h-10 rounded-full object-cover border border-white shadow-sm" />
-                <div>
-                  <h4 className="text-base font-normal text-gray-900">Greenwood High</h4>
-                  <p className="text-sm text-gray-500">Working on <span className="font-medium text-gray-700">Onboarding Form</span></p>
-                </div>
-              </div>
-              <span className="px-2 py-1 bg-blue-50 text-blue-600 text-[10px] font-bold rounded-md">Completed</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                    <img src="/avatars/character10.jpg" alt="Agent Avatar" className="w-10 h-10 rounded-full object-cover border border-white shadow-sm" />
-                <div>
-                  <h4 className="text-base font-normal text-gray-900">Lighthouse Academy</h4>
-                  <p className="text-sm text-gray-500">Working on <span className="font-medium text-gray-700">Pricing Approval</span></p>
-                </div>
-              </div>
-              <span className="px-2 py-1 bg-yellow-50 text-yellow-600 text-[10px] font-bold rounded-md">In Progress</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                    <img src="/avatars/character11.jpg" alt="Agent Avatar" className="w-10 h-10 rounded-full object-cover border border-white shadow-sm" />
-                <div>
-                  <h4 className="text-base font-normal text-gray-900">Harvard Int'l</h4>
-                  <p className="text-sm text-gray-500">Working on <span className="font-medium text-gray-700">Initial Pitch</span></p>
-                </div>
-              </div>
-              <span className="px-2 py-1 bg-red-50 text-red-500 text-[10px] font-bold rounded-md">Pending</span>
-            </div>
+          <div>
+            <div className="text-4xl font-bold tracking-tight text-gray-900 mb-1">{avgMastery}%</div>
+            <p className="text-xs text-gray-500">Across {assessments.length} assessed lessons</p>
           </div>
         </div>
 
-        {/* Project Progress Donut */}
-        <div className="lg:col-span-4 bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col items-center">
-          <h3 className="text-xl font-normal text-gray-900 mb-6 self-start">Target Progress</h3>
-          
-          <div className="relative w-full aspect-[2/1] max-w-[260px] flex items-end justify-center mt-2 mb-4">
-            <svg viewBox="0 0 100 50" className="w-full h-full overflow-visible">
-              <defs>
-                <pattern id="stripes-arc" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <line x1="0" y1="0" x2="0" y2="4" stroke="#d1d5db" strokeWidth="2" />
-                </pattern>
-              </defs>
-              <path d="M 10 50 A 40 40 0 0 1 90 50" fill="transparent" stroke="url(#stripes-arc)" strokeWidth="15" strokeLinecap="round" strokeDasharray="125.66 125.66" strokeDashoffset="0" />
-              <path d="M 10 50 A 40 40 0 0 1 90 50" fill="transparent" stroke="#111827" strokeWidth="15" strokeLinecap="round" strokeDasharray="82.93 125.66" strokeDashoffset="0" />
-              <path d="M 10 50 A 40 40 0 0 1 90 50" fill="transparent" stroke="#146ef5" strokeWidth="15" strokeLinecap="round" strokeDasharray="51.52 125.66" strokeDashoffset="0" />
-            </svg>
-            <div className="absolute inset-x-0 bottom-0 flex flex-col items-center justify-end translate-y-[15%]">
-              <span className="text-5xl font-normal tracking-tight text-gray-900">41%</span>
-              <span className="text-xs font-medium text-gray-500 mt-1">Target Reached</span>
-            </div>
+        <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between min-h-[180px]">
+          <div className="flex justify-between items-start">
+            <h3 className="text-base font-medium text-gray-900">Practice &amp; Homework</h3>
+            <Link href="/student/assignments" className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-900">
+              <ArrowUpRightIcon className="w-4 h-4" />
+            </Link>
           </div>
-
-          <div className="flex items-center gap-4 mt-auto w-full justify-center pt-6">
-            <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-[#146ef5]"></div><span className="text-xs text-gray-500 font-medium">Completed</span></div>
-            <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-[#111827]"></div><span className="text-xs text-gray-500 font-medium">In Progress</span></div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-2.5 h-2.5 rounded-full bg-white border border-gray-200" style={{ backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 1px, #d1d5db 1px, #d1d5db 3px)' }}></div>
-              <span className="text-xs text-gray-500 font-medium">Pending</span>
-            </div>
-          </div>
-        </div>
+          <div>
+            <div className="text-4xl font-bold tracking-tight text-gray-900 mb-1">{pendingHomework}</div>
+            <p className="text-xs text-gray-500">Assigned follow-up tasks</p>
           </div>
         </div>
 
-        {/* Right Sidebar Stack */}
-        <div className="lg:col-span-3 flex flex-col gap-3">
-          
-          {/* Recent Activity */}
-          <div className="w-full bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col">
-            <h3 className="text-xl font-normal text-gray-900 mb-6">Recent Activity</h3>
-            <div className="flex-1 flex flex-col gap-8 pb-2">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                  <CheckCircleIcon className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-base font-normal text-gray-900">Bounty Credited</p>
-                  <p className="text-sm text-gray-500 mt-0.5">₦50k from Excel Academy</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-blue-50 text-[#146ef5] flex items-center justify-center shrink-0">
-                  <UserPlusIcon className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-base font-normal text-gray-900">New Lead Added</p>
-                  <p className="text-sm text-gray-500 mt-0.5">Springfield High School</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center shrink-0">
-                  <ShoppingCartIcon className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-base font-normal text-gray-900">PINs Purchased</p>
-                  <p className="text-sm text-gray-500 mt-0.5">50 PINs standard pack</p>
-                </div>
-              </div>
-            </div>
+        <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between min-h-[180px]">
+          <div className="flex justify-between items-start">
+            <h3 className="text-base font-medium text-gray-900">Session Wallet</h3>
+            <Link href="/student/wallet" className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 hover:text-gray-900">
+              <WalletIcon className="w-4 h-4" />
+            </Link>
           </div>
-
-
-          <div className="rounded-[1.5rem] p-6 text-white relative overflow-hidden aspect-square flex flex-col justify-between shadow-lg group">
-            {/* Background Image */}
-            <div 
-              className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-              style={{ backgroundImage: "url('/photo05.jpeg')" }}
-            ></div>
-            {/* Gradient Dark Overlay */}
-            <div className="absolute inset-0 bg-[#0D1060]/40"></div>
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0D1060]/90 via-[#0D1060]/40 to-transparent"></div>
-            
-            <h3 className="text-xl font-normal text-white relative z-10 text-left w-full">Time Tracker</h3>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1">
-              <div className="text-5xl font-medium tracking-tight mb-8 font-sans">01:24:08</div>
-              <div className="flex gap-4">
-                <button className="w-12 h-12 rounded-full bg-white flex items-center justify-center hover:scale-105 transition-transform shadow-md">
-                  <PauseIcon className="w-5 h-5 text-gray-900" strokeWidth={2.5} />
-                </button>
-                <button className="w-12 h-12 rounded-full bg-red-500 flex items-center justify-center hover:scale-105 transition-transform shadow-md">
-                  <StopIcon className="w-5 h-5 text-white" strokeWidth={2.5} />
-                </button>
-              </div>
-            </div>
+          <div>
+            <div className="text-4xl font-bold tracking-tight text-gray-900 mb-1">Active</div>
+            <p className="text-xs text-gray-500">Manage credits &amp; session packs</p>
           </div>
+        </div>
+      </MotionStagger>
 
+      {feedbackBooking && (
+        <div className="mb-6">
+          <StudentExperienceForm
+            bookingId={feedbackBooking.id}
+            tutorId={feedbackBooking.tutor_id}
+            onSubmitted={() => setFeedbackBooking(null)}
+          />
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-[1.5rem] p-6 border border-gray-100 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-bold text-gray-900">Your Scheduled Lessons</h2>
+            <Link href="/student/bookings" className="text-xs font-semibold text-[#146ef5] hover:underline">
+              Book Session
+            </Link>
+          </div>
+          {bookings.length === 0 ? (
+            <p className="text-sm text-gray-500 py-6 text-center">No lessons booked yet. Browse verified tutors to get started.</p>
+          ) : (
+            <div className="space-y-3">
+              {bookings.slice(0, 5).map((b) => (
+                <div key={b.id} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-100">
+                  <div>
+                    <div className="text-sm font-bold text-gray-900">{b.subject}</div>
+                    <div className="text-xs text-gray-500">
+                      {new Date(b.scheduled_date).toLocaleDateString()} · {b.start_time} – {b.end_time}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFeedbackBooking(b)}
+                    className="text-xs font-semibold text-[#146ef5] hover:underline"
+                  >
+                    Rate Lesson
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-      </MotionRise>
+        <div className="bg-white rounded-[1.5rem] p-6 border border-gray-100 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-bold text-gray-900">Recent Lesson Feedback &amp; Homework</h2>
+            <Link href="/student/progress" className="text-xs font-semibold text-[#146ef5] hover:underline">
+              Full Progress
+            </Link>
+          </div>
+          {assessments.length === 0 ? (
+            <p className="text-sm text-gray-500 py-6 text-center">Your post-lesson assessments and homework will appear here.</p>
+          ) : (
+            <div className="space-y-3">
+              {assessments.slice(0, 5).map((a) => (
+                <div key={a.id} className="p-3 rounded-xl bg-gray-50 border border-gray-100 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold text-gray-900">{a.subject}</span>
+                    <span className="text-xs font-bold text-[#146ef5]">{a.weighted_score}% · {a.performance_level}</span>
+                  </div>
+                  <p className="text-xs text-gray-600">{a.learning_objective}</p>
+                  {a.homework_assigned && (
+                    <p className="text-xs text-gray-500">Homework: {a.homework_assigned}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </>
   );
 }

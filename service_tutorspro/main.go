@@ -52,6 +52,14 @@ func main() {
 		protected.POST("/bookings", h.CreateBooking)
 		protected.GET("/bookings", h.GetBookings)
 
+		// Entitlements (service_users)
+		protected.GET("/entitlements/check", h.CheckEntitlement)
+
+		// Lesson Quality & Student Progress Assessment
+		protected.POST("/lessons/assessment", h.SubmitLessonAssessment)
+		protected.GET("/lessons/assessments", h.GetLessonAssessments)
+		protected.POST("/lessons/experience", h.SubmitStudentExperience)
+
 		// Reviews
 		protected.POST("/reviews", h.CreateReview)
 
@@ -62,6 +70,7 @@ func main() {
 		protected.GET("/admin/tutors", h.AdminGetTutors)
 		protected.GET("/admin/bookings", h.AdminGetBookings)
 		protected.GET("/admin/payouts", h.AdminGetPayouts)
+		protected.GET("/admin/lqa-report", h.GetAdminLQAReport)
 	}
 
 	port := os.Getenv("PORT")

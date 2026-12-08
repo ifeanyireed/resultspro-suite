@@ -161,11 +161,21 @@ func (h *Handler) CreateBooking(c *gin.Context) {
 		EndTime       string    `json:"end_time" binding:"required"`
 		Hours         float64   `json:"hours" binding:"required"`
 		Notes         string    `json:"notes"`
+		PackID        string    `json:"pack_id"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
+	}
+
+	if strings.TrimSpace(input.PackID) != "" {
+		tenantVal, _ := c.Get("tenant_id")
+		tenantStr, _ := tenantVal.(string)
+		if allowed, reason := CheckCentralTutorsEntitlement(input.PackID, input.StudentID, tenantStr); !allowed {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Student does not have an active TutorsPRO session-pack entitlement", "reason": reason})
+			return
+		}
 	}
 
 	var tutor models.TutorProfile
