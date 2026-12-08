@@ -6,6 +6,7 @@ import "./globals.css";
 import { TenantProvider } from "../components/TenantProvider";
 import { ScrollRiseProvider } from "../components/ScrollRiseProvider";
 import { redisGet, redisSet, buildRedisKey } from "../lib/redis";
+import { resolveTenantFromHostname } from "../lib/tenantHost";
 
 const FALLBACK_TENANT_CATALOG: Record<
   string,
@@ -88,35 +89,11 @@ function buildFallbackTenantFromSlug(slugOrDomain: string) {
 }
 
 const getTenant = cache(async (host: string, slugHeader?: string | null, tenantIdHeader?: string | null, isTenantHeader?: string | null) => {
-  const rawHostname = host.split(':')[0].toLowerCase().trim();
-  const hostname = rawHostname.startsWith('www.') ? rawHostname.slice(4) : rawHostname;
-  const platformDomain = (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'scholars.ng').toLowerCase();
-
   let searchDomain = '';
   if (isTenantHeader === 'true' && slugHeader) {
     searchDomain = slugHeader;
-  } else if (hostname.endsWith('.localhost')) {
-    searchDomain = hostname.replace(/\.localhost$/, '');
-  } else if (hostname.endsWith('.scholars.local')) {
-    searchDomain = hostname.replace(/\.scholars\.local$/, '');
-  } else if (hostname.endsWith(`.${platformDomain}`)) {
-    searchDomain = hostname.replace(new RegExp(`\\.${platformDomain.replace('.', '\\.')}$`), '');
-  } else if (hostname.endsWith('.scholars.ng')) {
-    searchDomain = hostname.replace(/\.scholars\.ng$/, '');
-  } else if (hostname.endsWith('.resultspro.ng')) {
-    searchDomain = hostname.replace(/\.resultspro\.ng$/, '');
-  } else if (
-    hostname &&
-    hostname !== 'localhost' &&
-    hostname !== '127.0.0.1' &&
-    hostname !== 'scholars.local' &&
-    hostname !== platformDomain &&
-    hostname !== 'scholars.ng' &&
-    hostname !== 'resultspro.ng' &&
-    !hostname.endsWith('.vercel.app') &&
-    !hostname.endsWith('.onrender.com')
-  ) {
-    searchDomain = rawHostname;
+  } else {
+    searchDomain = resolveTenantFromHostname(host).identifier;
   }
 
   if (!searchDomain) return null;

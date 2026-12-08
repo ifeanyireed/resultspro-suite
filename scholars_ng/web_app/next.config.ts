@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 import path from "path";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: [
+    "*.nip.io",
+    "*.192.168.100.174.nip.io",
+    "greenwoodhigh.192.168.100.174.nip.io",
+    "192.168.100.174.nip.io",
+    "192.168.100.174",
+  ],
   transpilePackages: [
     "@classroompro",
     "@resultspro",
