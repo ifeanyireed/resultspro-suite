@@ -22,7 +22,11 @@ export default function ForgotPasswordPage() {
       const USERS_API = process.env.NEXT_PUBLIC_USERS_API || USERS_API_BASE;
       await axios.post(
         `${USERS_API}/api/v1/auth/forgot-password`,
-        { email: email.trim(), app_id: 'resultspro' },
+        {
+          email: email.trim(),
+          app_id: 'resultspro',
+          redirect_url: `${window.location.origin}/reset-password`,
+        },
         { withCredentials: true }
       );
       setSubmitted(true);
@@ -61,7 +65,7 @@ export default function ForgotPasswordPage() {
             <Image src="/logo.png" alt="ResultsPRO" width={64} height={64} className="object-contain" priority />
             <div>
               <h1 className="font-bold text-white text-3xl tracking-tight">ResultsPRO</h1>
-              <p className="text-blue-400 font-semibold text-xs uppercase tracking-widest">EDU SUITE</p>
+              <p className="text-blue-400 font-semibold text-xs uppercase tracking-widest">RESULTSPRO EDU SUITE</p>
             </div>
           </div>
 

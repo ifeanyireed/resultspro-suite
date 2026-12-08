@@ -1,14 +1,30 @@
 import type { NextConfig } from "next";
+import os from "os";
 import path from "path";
 
+function getLanDevOrigins(): string[] {
+  const origins = new Set<string>(["*.nip.io", "*.sslip.io", "*.localhost", "*.*.localhost"]);
+  const nets = os.networkInterfaces();
+  for (const iface of Object.values(nets)) {
+    for (const info of iface || []) {
+      if (info.family === "IPv4" && !info.internal) {
+        origins.add(info.address);
+        origins.add(`${info.address}.nip.io`);
+        origins.add(`*.${info.address}.nip.io`);
+        origins.add(`*.*.${info.address}.nip.io`);
+        origins.add(`**.${info.address}.nip.io`);
+        origins.add(`${info.address}.sslip.io`);
+        origins.add(`*.${info.address}.sslip.io`);
+        origins.add(`*.*.${info.address}.sslip.io`);
+        origins.add(`**.${info.address}.sslip.io`);
+      }
+    }
+  }
+  return Array.from(origins);
+}
+
 const nextConfig: NextConfig = {
-  allowedDevOrigins: [
-    "*.nip.io",
-    "*.192.168.100.174.nip.io",
-    "greenwoodhigh.192.168.100.174.nip.io",
-    "192.168.100.174.nip.io",
-    "192.168.100.174",
-  ],
+  allowedDevOrigins: getLanDevOrigins(),
   transpilePackages: [
     "@classroompro",
     "@resultspro",
