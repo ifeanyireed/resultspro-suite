@@ -10,7 +10,7 @@ class MyResultsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // Reusing the Parent's Academic Progress UI since it's the exact same data conceptually.
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF1FA),
+      backgroundColor: const Color(0xFFF8F9FC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,

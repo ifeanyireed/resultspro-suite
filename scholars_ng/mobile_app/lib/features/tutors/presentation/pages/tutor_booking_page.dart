@@ -1,0 +1,174 @@
+import 'package:flutter/material.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/theme/app_colors.dart';
+
+/// SCR-403: Slot Booking & Prepaid Hour Blocks (`service_tutorspro`).
+class TutorBookingPage extends StatefulWidget {
+  final Map<String, dynamic> tutor;
+  const TutorBookingPage({super.key, required this.tutor});
+
+  @override
+  State<TutorBookingPage> createState() => _TutorBookingPageState();
+}
+
+class _TutorBookingPageState extends State<TutorBookingPage> {
+  String _selectedBlock = '1 Hour (Pay-per-session)';
+  String _selectedSlot = 'Tue, 4:00 PM - 5:00 PM';
+  bool _submitting = false;
+
+  Future<void> _confirmBooking() async {
+    setState(() => _submitting = true);
+    try {
+      await SuiteServices.instance.tutors.createBooking({
+        'tutor_id': widget.tutor['id'],
+        'package': _selectedBlock,
+        'slot': _selectedSlot,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Booking confirmed for $_selectedSlot ($_selectedBlock)'),
+        ),
+      );
+      Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Booking failed: $e')));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  final List<String> _blocks = const [
+    '1 Hour (Pay-per-session)',
+    '5-Hour Block (5% off)',
+    '20-Hour Block (10% off)',
+    '100-Hour School Block',
+  ];
+
+  final List<String> _slots = const [
+    'Tue, 4:00 PM - 5:00 PM',
+    'Thu, 4:00 PM - 5:00 PM',
+    'Sat, 10:00 AM - 11:00 AM',
+    'Sat, 2:00 PM - 3:00 PM',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FC),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: AppColors.darkBlue),
+        title: const Text(
+          'Book Session',
+          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.tutor['name'] as String,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 17,
+                    color: AppColors.darkBlue,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text('${widget.tutor['subject']} • ${widget.tutor['rate']}'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Select Package / Hour Block',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+              color: AppColors.darkBlue,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ..._blocks.map(
+            (b) => RadioListTile<String>(
+              value: b,
+              groupValue: _selectedBlock,
+              activeColor: AppColors.skyBlue,
+              title: Text(b, style: const TextStyle(fontWeight: FontWeight.w600)),
+              onChanged: (v) => setState(() => _selectedBlock = v!),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Available Calendar Slots',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+              color: AppColors.darkBlue,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _slots.map((slot) {
+              final selected = slot == _selectedSlot;
+              return ChoiceChip(
+                label: Text(slot),
+                selected: selected,
+                selectedColor: AppColors.skyBlue,
+                labelStyle: TextStyle(
+                  color: selected ? Colors.white : AppColors.darkBlue,
+                  fontWeight: FontWeight.w600,
+                ),
+                onSelected: (_) => setState(() => _selectedSlot = slot),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.skyBlue,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            onPressed: _submitting ? null : _confirmBooking,
+            child: _submitting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Text(
+                    'Confirm & Pay via Paystack',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}

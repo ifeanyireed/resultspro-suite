@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 import 'login_page.dart';
@@ -18,24 +20,28 @@ class _SchoolSelectionPageState extends State<SchoolSelectionPage> {
       'name': 'Loral International Schools',
       'location': 'Igbesa, Ogun State',
       'type': 'Boarding & Day',
+      'domain': 'loral-igbesa.scholars.ng',
       'image': 'assets/images/photo01.jpeg'
     },
     {
       'name': 'Loral International Schools',
       'location': 'Ikeja, Lagos',
       'type': 'Nursery & Primary',
+      'domain': 'loral-ikeja.scholars.ng',
       'image': 'assets/images/photo02.jpeg'
     },
     {
       'name': 'Loral International Schools',
       'location': 'Festac Town, Lagos',
       'type': 'Secondary School',
+      'domain': 'loral-festac.scholars.ng',
       'image': 'assets/images/photo03.jpeg'
     },
     {
       'name': 'Loral International Schools',
       'location': 'Day Secondary, Igbesa',
       'type': 'Day Secondary',
+      'domain': 'loral-day.scholars.ng',
       'image': 'assets/images/photo04.jpeg'
     },
   ];
@@ -71,7 +77,7 @@ class _SchoolSelectionPageState extends State<SchoolSelectionPage> {
     final Color textColor = widget.isOnboarding ? Colors.white : AppColors.darkBlue;
 
     return Scaffold(
-      backgroundColor: widget.isOnboarding ? Colors.transparent : const Color(0xFFEBF1FA),
+      backgroundColor: widget.isOnboarding ? Colors.transparent : const Color(0xFFF8F9FC),
       body: CustomScrollView(
         slivers: [
           // Header / Search Bar Area
@@ -173,7 +179,26 @@ class _SchoolSelectionPageState extends State<SchoolSelectionPage> {
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            onTap: () {
+                            onTap: () async {
+                              final domain = school['domain'] ?? '';
+                              if (domain.isNotEmpty) {
+                                try {
+                                  final resolved = await SuiteServices.instance.users
+                                      .resolveTenant(domain);
+                                  SessionContext.instance.updateSession(
+                                    tenantId: (resolved['id'] ??
+                                            resolved['tenant_id'] ??
+                                            '')
+                                        .toString(),
+                                    tenantSlug: (resolved['slug'] ?? domain)
+                                        .toString(),
+                                  );
+                                } catch (_) {
+                                  SessionContext.instance
+                                      .updateSession(tenantSlug: domain);
+                                }
+                              }
+                              if (!context.mounted) return;
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(

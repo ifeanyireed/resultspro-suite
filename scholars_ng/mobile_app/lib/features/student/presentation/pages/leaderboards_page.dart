@@ -8,7 +8,7 @@ class LeaderboardsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF1FA),
+      backgroundColor: const Color(0xFFF8F9FC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -134,7 +134,7 @@ class LeaderboardsPage extends StatelessWidget {
       children: [
         Text('#$rank', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
         const SizedBox(width: 16),
-        const CircleAvatar(radius: 20, backgroundColor: Color(0xFFEBF1FA), child: Icon(Icons.person, color: AppColors.darkBlue)),
+        const CircleAvatar(radius: 20, backgroundColor: Color(0xFFF8F9FC), child: Icon(Icons.person, color: AppColors.darkBlue)),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
