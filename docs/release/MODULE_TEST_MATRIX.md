@@ -12,7 +12,7 @@
 | :--- | :---: | :---: | :---: | :---: |
 | 1. `scholars_ng/web_app` | 7 | 2 | 0 | 5 |
 | 2. `scholars_ng/landing_page` | 1 | 0 | 0 | 1 |
-| 3. `resultspro` | 5 | 0 | 0 | 5 |
+| 3. `resultspro` | 5 | 1 | 0 | 4 |
 | 4. `classroompro` | 6 | 0 | 0 | 6 |
 | 5. `tutorspro` | 4 | 0 | 0 | 4 |
 | 6. `puzzlepro` | 3 | 0 | 0 | 3 |
@@ -47,7 +47,7 @@
 
 | Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `RP-01` | Public Pages, Auth & Scratch Card Check | `/`, `/about`, `/pricing`, `/schools`, `/contact`, `/support`, `/privacy`, `/terms`, `/login`, `/check`, `/onboard/*` | Click Forgot Password (`/support`); sign in; verify `service_campuspro` data load (`FT-003`); check student result via scratch card PIN on `/check` | `PENDING` |
+| `RP-01` | Public Pages, Auth & Scratch Card Check | `/`, `/about`, `/pricing`, `/schools`, `/contact`, `/support`, `/privacy`, `/terms`, `/login`, `/forgot-password`, `/check`, `/onboard/*` | Click Forgot Password (`/forgot-password`); sign in; verify `service_campuspro` data load (`FT-003`); check student result via scratch card PIN on `/check` | `PASSED` |
 | `RP-02` | Admin Results & AI Studio | `/dashboard`, `/dashboard/admin`, `/dashboard/admin/{audit,comments,ocr,webinar}`, `/dashboard/broadsheet`, `/dashboard/scratch-cards` | View school broadsheet; run OCR marksheet scan; run AI result audit & comment studio; generate/manage scratch card batches | `PENDING` |
 | `RP-03` | Teacher Results & Comments | `/dashboard/teacher`, `/dashboard/teacher/{broadsheet,audit,comments,webinar}` | Enter/edit CA & exam scores; review class broadsheet; generate/edit teacher remarks | `PENDING` |
 | `RP-04` | Parent Results & Assessments | `/dashboard/parent`, `/dashboard/parent/{assessments,report-card}` | View child assessments and download/print terminal report card | `PENDING` |

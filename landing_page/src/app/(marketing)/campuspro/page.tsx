@@ -82,6 +82,15 @@ export default function CampusProPage() {
                 >
                   Deploy CampusPRO Suite
                 </Link>
+                <a
+                  href="https://scholars.ng"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline-white w-full sm:w-auto text-center"
+                  style={{ padding: '0.9rem 2rem', fontSize: '1rem', borderRadius: '12px' }}
+                >
+                  Open CampusPRO &nearr;
+                </a>
                 <Link
                   href="#modules"
                   className="btn btn-outline-white w-full sm:w-auto text-center"

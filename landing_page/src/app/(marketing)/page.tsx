@@ -21,22 +21,34 @@ export default function Home() {
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { id: 'scholars_ng', title: 'ScholarsNG', desc: 'Unified white-label Digital Campus OS orchestrating CampusPRO, ClassroomPRO, ResultsPRO, TutorsPRO & PuzzlePRO.', icon: IconSchool, href: '/scholars_ng' },
-              { id: 'campuspro', title: 'CampusPRO', desc: '20-module School Operations & ERP System of Record: classes, teachers, students, attendance, bursary & all messaging.', icon: IconBuildingCommunity, href: '/campuspro' },
-              { id: 'classroompro', title: 'ClassroomPRO', desc: 'Offline-first NERDC Markdown notes, AI storybooks, linked YouTube video lessons, SRS flashcards, CBT quizzes & CampusPRO score sync.', icon: IconDeviceLaptop, href: '/classroompro' },
-              { id: 'resultspro', title: 'ResultsPRO', desc: 'AI handwritten marksheet OCR, pre-publication result auditor, AI report card remarks, multi-campus intelligence & AI Results Officer.', icon: IconChartBar, href: '/resultspro' },
-              { id: 'tutorspro', title: 'TutorsPRO', desc: '1-on-1 vetted tutor discovery, session scheduling, live video classroom with interactive whiteboard & tutor payouts.', icon: IconChalkboard, href: '/tutorspro' },
-              { id: 'puzzlepro', title: 'PuzzlePRO', desc: '636 Blockly & coding adventure quests across 6 progressive worlds, synced with CampusPRO class cohorts & XP leaderboards.', icon: IconPuzzle, href: '/puzzlepro' },
-              { id: 'examspro', title: 'ExamsPRO', desc: 'Gamified CBT preparation for WAEC, NECO, JAMB, and national external examinations.', icon: IconTrophy, href: '/examspro' },
-              { id: 'coursespro', title: 'CoursesPRO', desc: 'Curated digital courses and professional certification pathways.', icon: IconCertificate, href: '/coursespro' },
+              { id: 'scholars_ng', title: 'ScholarsNG', desc: 'Unified white-label Digital Campus OS orchestrating CampusPRO, ClassroomPRO, ResultsPRO, TutorsPRO & PuzzlePRO.', icon: IconSchool, href: '/scholars_ng', liveUrl: 'https://scholars.ng' },
+              { id: 'campuspro', title: 'CampusPRO', desc: '20-module School Operations & ERP System of Record: classes, teachers, students, attendance, bursary & all messaging.', icon: IconBuildingCommunity, href: '/campuspro', liveUrl: 'https://scholars.ng' },
+              { id: 'classroompro', title: 'ClassroomPRO', desc: 'Offline-first NERDC Markdown notes, AI storybooks, linked YouTube video lessons, SRS flashcards, CBT quizzes & CampusPRO score sync.', icon: IconDeviceLaptop, href: '/classroompro', liveUrl: 'https://classroom.resultspro.ng' },
+              { id: 'resultspro', title: 'ResultsPRO', desc: 'AI handwritten marksheet OCR, pre-publication result auditor, AI report card remarks, multi-campus intelligence & AI Results Officer.', icon: IconChartBar, href: '/resultspro', liveUrl: 'https://app.resultspro.ng' },
+              { id: 'tutorspro', title: 'TutorsPRO', desc: '1-on-1 vetted tutor discovery, session scheduling, live video classroom with interactive whiteboard & tutor payouts.', icon: IconChalkboard, href: '/tutorspro', liveUrl: 'https://tutors.resultspro.ng' },
+              { id: 'puzzlepro', title: 'PuzzlePRO', desc: '636 Blockly & coding adventure quests across 6 progressive worlds, synced with CampusPRO class cohorts & XP leaderboards.', icon: IconPuzzle, href: '/puzzlepro', liveUrl: 'https://games.resultspro.ng' },
+              { id: 'examspro', title: 'ExamsPRO', desc: 'Gamified CBT preparation for WAEC, NECO, JAMB, and national external examinations.', icon: IconTrophy, href: '/examspro', liveUrl: 'https://exams.resultspro.ng' },
+              { id: 'coursespro', title: 'CoursesPRO', desc: 'Curated digital courses and professional certification pathways.', icon: IconCertificate, href: '/coursespro', liveUrl: 'https://courses.resultspro.ng' },
             ].map((cat, i) => (
-              <MotionRise key={i} id={cat.id} delay={i * 0.06} className="card p-8 hover:shadow-card-lg transition-shadow">
-                <cat.icon className="w-8 h-8 text-red mb-6" style={{ color: 'var(--color-nets-red)' }} />
-                <h3 className="text-xl fw-600 mb-2">{cat.title}</h3>
-                <p className="text-muted text-sm mb-6">{cat.desc}</p>
-                <Link href={cat.href} className="nav-link text-navy" style={{ color: 'var(--color-nets-navy)' }}>
-                  Learn more &rarr;
-                </Link>
+              <MotionRise key={i} id={cat.id} delay={i * 0.06} className="card p-8 hover:shadow-card-lg transition-shadow flex flex-col justify-between">
+                <div>
+                  <cat.icon className="w-8 h-8 text-red mb-6" style={{ color: 'var(--color-nets-red)' }} />
+                  <h3 className="text-xl fw-600 mb-2">{cat.title}</h3>
+                  <p className="text-muted text-sm mb-6">{cat.desc}</p>
+                </div>
+                <div className="flex items-center justify-between gap-3 pt-2">
+                  <Link href={cat.href} className="nav-link text-navy" style={{ color: 'var(--color-nets-navy)' }}>
+                    Learn more &rarr;
+                  </Link>
+                  <a
+                    href={cat.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+                  >
+                    Live App &nearr;
+                  </a>
+                </div>
               </MotionRise>
             ))}
           </div>

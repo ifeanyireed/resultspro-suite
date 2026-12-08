@@ -70,6 +70,9 @@ export default function ScholarsNgPage() {
               <Link href="/onboard/school" className="btn w-full sm:w-auto" style={{ backgroundColor: 'var(--color-nets-red)', color: '#0D1060', fontWeight: 700, padding: '1rem 2rem', fontSize: '1rem' }}>
                 Deploy ScholarsNG
               </Link>
+              <a href="https://scholars.ng" target="_blank" rel="noopener noreferrer" className="btn btn-outline-white w-full sm:w-auto text-center" style={{ padding: '1rem 2rem', fontSize: '1rem' }}>
+                Open Scholars.ng &nearr;
+              </a>
               <Link href="#features" className="btn btn-outline-white w-full sm:w-auto text-center" style={{ padding: '1rem 2rem', fontSize: '1rem' }}>
                 Explore Features
               </Link>
