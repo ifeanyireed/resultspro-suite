@@ -13,6 +13,7 @@ interface ModernDashboardLayoutProps {
   sidebarContent: React.ReactNode;
   headerContent?: React.ReactNode;
   children: React.ReactNode;
+  isCollapsed?: boolean;
 }
 
 interface RoleProfile {
@@ -59,14 +60,16 @@ const ROLE_PROFILES: RoleProfile[] = [
   },
 ];
 
-export function ModernDashboardLayout({ sidebarContent, headerContent, children }: ModernDashboardLayoutProps) {
+export function ModernDashboardLayout({ sidebarContent, headerContent, children, isCollapsed = false }: ModernDashboardLayoutProps) {
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [isLocalDev, setIsLocalDev] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const { user, token, setAuth } = useAuthStore();
 
   useEffect(() => {
+    setMounted(true);
     if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
       const host = window.location.hostname.toLowerCase();
       setIsLocalDev(
@@ -92,6 +95,8 @@ export function ModernDashboardLayout({ sidebarContent, headerContent, children 
   };
 
   const activeProfile = getActiveProfile();
+  const activeUserName = mounted ? user?.full_name || user?.name || activeProfile.fullName : activeProfile.fullName;
+  const activeUserAvatar = mounted ? user?.avatarUrl || user?.avatar_url || activeProfile.avatar : activeProfile.avatar;
 
   const handleSelectProfile = (profile: RoleProfile) => {
     if (user) {
@@ -103,6 +108,23 @@ export function ModernDashboardLayout({ sidebarContent, headerContent, children 
         token || '',
         null
       );
+    } else {
+      setAuth(
+        {
+          id: `dev-${profile.id}`,
+          email: `${profile.id}@tutorspro.ng`,
+          full_name: profile.fullName,
+          name: profile.fullName,
+          avatar_url: profile.avatar,
+          avatarUrl: profile.avatar,
+          role: profile.role,
+          account_status: 'ACTIVE',
+          mfa_enabled: false,
+          createdAt: new Date().toISOString(),
+        },
+        token || '',
+        null
+      );
     }
     document.cookie = `user_role=${profile.role}; path=/; max-age=86400; SameSite=Lax`;
     setSwitcherOpen(false);
@@ -110,9 +132,9 @@ export function ModernDashboardLayout({ sidebarContent, headerContent, children 
   };
 
   return (
-    <div className="dashboard-page min-h-screen bg-[#f9fafc] font-sans text-gray-900 flex relative">
+    <div className="dashboard-page min-h-screen bg-[#f9fafc] font-sans text-gray-900 flex relative transition-all duration-300">
       {/* Sidebar - Sticky */}
-      <aside className="w-[280px] bg-white border-r border-gray-100 flex flex-col justify-between py-4 shrink-0 h-screen sticky top-0 overflow-y-auto custom-scrollbar">
+      <aside className={`${isCollapsed ? 'w-[80px]' : 'w-[280px]'} bg-white border-r border-gray-100 flex flex-col justify-between py-4 shrink-0 h-screen sticky top-0 z-[60] transition-all duration-300 overflow-y-auto custom-scrollbar`}>
         {sidebarContent}
       </aside>
 
@@ -186,10 +208,10 @@ export function ModernDashboardLayout({ sidebarContent, headerContent, children 
                           )}
                         </div>
                         <div className="text-sm font-bold text-gray-900 truncate">
-                          {prof.fullName}
+                          {isCurrent ? activeUserName : prof.fullName}
                         </div>
                         <div className="text-[11px] text-gray-500 truncate">
-                          {prof.subtitle}
+                          {isCurrent && mounted && user?.email ? user.email : prof.subtitle}
                         </div>
                       </div>
                     </button>
@@ -206,8 +228,8 @@ export function ModernDashboardLayout({ sidebarContent, headerContent, children 
           >
             <div className="relative">
               <img
-                src={activeProfile.avatar}
-                alt={activeProfile.fullName}
+                src={activeUserAvatar}
+                alt={activeUserName}
                 className="w-10 h-10 rounded-full object-cover border-2 border-[#146ef5]"
               />
               <span
@@ -223,7 +245,7 @@ export function ModernDashboardLayout({ sidebarContent, headerContent, children 
                 <span>{activeProfile.portalName}</span>
               </div>
               <div className="text-xs font-bold text-gray-900 leading-none">
-                {activeProfile.fullName}
+                {activeUserName}
               </div>
             </div>
 

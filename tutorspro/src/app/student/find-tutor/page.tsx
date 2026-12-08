@@ -19,9 +19,11 @@ export default function FindTutor() {
       try {
         setLoading(true);
         const res = await api.get('/public/tutors');
-        setTutors(res.data || []);
+        const list = Array.isArray(res.data) ? res.data : res.data?.tutors;
+        setTutors(Array.isArray(list) ? list : []);
       } catch (err) {
-        console.error('Failed to fetch tutors:', err);
+        console.warn('Failed to fetch tutors:', err);
+        setTutors([]);
       } finally {
         setLoading(false);
       }
@@ -29,10 +31,12 @@ export default function FindTutor() {
     fetchTutors();
   }, []);
 
-  const filteredTutors = tutors.filter(tutor => {
-    const matchesSearch = tutor.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                         tutor.subjects?.some((s: string) => s.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesCategory = activeCategory === 'All' || tutor.subjects?.includes(activeCategory);
+  const filteredTutors = (Array.isArray(tutors) ? tutors : []).filter(tutor => {
+    const name = (tutor.name || '').toLowerCase();
+    const subjects = Array.isArray(tutor.subjects) ? tutor.subjects : [];
+    const matchesSearch = name.includes(searchTerm.toLowerCase()) ||
+                         subjects.some((s: string) => String(s).toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesCategory = activeCategory === 'All' || subjects.includes(activeCategory);
     return matchesSearch && matchesCategory;
   });
 
