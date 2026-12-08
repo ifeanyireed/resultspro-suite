@@ -1,5 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 import 'forgot_password_page.dart';
@@ -16,7 +19,10 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -27,7 +33,59 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   @override
   void dispose() {
     _tabController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your email and password.')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final resp = await SuiteServices.instance.users.login(email, password);
+      if (resp['mfa_required'] == true) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('MFA required — complete TOTP verification.'),
+          ),
+        );
+        return;
+      }
+      SessionContext.instance.hydrateFromAuthResponse(
+        resp,
+        fallbackRole: SuiteRole.fromString(widget.role ?? 'Student'),
+      );
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              DashboardPage(role: SessionContext.instance.role.label),
+        ),
+        (route) => false,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to sign in: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -197,15 +255,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                       width: double.infinity,
                       height: 64,
                       child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => DashboardPage(role: widget.role ?? 'Student'),
-                            ),
-                            (route) => false,
-                          );
-                        },
+                        onPressed: _isLoading ? null : _handleLogin,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.skyBlue,
                           foregroundColor: Colors.white,
@@ -215,10 +265,19 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                             borderRadius: BorderRadius.circular(20),
                           ),
                         ),
-                        child: const Text(
-                          'LOGIN',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.5),
-                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'LOGIN',
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                              ),
                       ),
                     ),
                   ),
@@ -314,6 +373,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           hint: 'Email Address',
           icon: Icons.email_outlined,
           keyboardType: TextInputType.emailAddress,
+          controller: _emailController,
         ),
         const SizedBox(height: 20),
         _buildTextField(
@@ -321,6 +381,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           icon: Icons.lock_outline,
           isPassword: true,
           obscureText: _obscurePassword,
+          controller: _passwordController,
           onTogglePassword: () => setState(() => _obscurePassword = !_obscurePassword),
         ),
       ],
@@ -354,6 +415,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
     bool obscureText = false,
     VoidCallback? onTogglePassword,
     TextInputType? keyboardType,
+    TextEditingController? controller,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -368,6 +430,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
         ],
       ),
       child: TextField(
+        controller: controller,
         obscureText: obscureText,
         keyboardType: keyboardType,
         style: const TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.bold),

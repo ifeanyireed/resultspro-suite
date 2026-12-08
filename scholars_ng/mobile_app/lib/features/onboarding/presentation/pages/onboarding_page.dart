@@ -270,6 +270,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       {'title': 'Parent', 'subtitle': 'Track your child\'s progress', 'icon': Icons.family_restroom_outlined},
       {'title': 'Student', 'subtitle': 'Access lessons & results', 'icon': Icons.school_outlined},
       {'title': 'Teacher', 'subtitle': 'Manage classes & grading', 'icon': Icons.psychology_outlined},
+      {'title': 'Tutor', 'subtitle': '1-on-1 sessions & bookings', 'icon': Icons.cast_for_education_outlined},
       {'title': 'School Admin', 'subtitle': 'Full school management', 'icon': Icons.admin_panel_settings_outlined},
     ];
 

@@ -8,7 +8,7 @@ class SubscriptionBillingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF1FA),
+      backgroundColor: const Color(0xFFF8F9FC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -52,10 +52,11 @@ class SubscriptionBillingPage extends StatelessWidget {
             const SizedBox(height: 32),
             const Text('Modules Active', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
             const SizedBox(height: 16),
-            _buildModuleTile('ResultsPRO', true),
-            _buildModuleTile('ExamsPRO', true),
+            _buildModuleTile('CampusPRO', true),
             _buildModuleTile('ClassroomPRO', true),
-            _buildModuleTile('ScholarsNG (AI & Coding)', true),
+            _buildModuleTile('ResultsPRO', true),
+            _buildModuleTile('TutorsPRO', true),
+            _buildModuleTile('ExamsPRO', true),
             const SizedBox(height: 32),
             const Text('Recent Invoices', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
             const SizedBox(height: 16),

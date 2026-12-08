@@ -55,5 +55,5 @@ Canonical source lives in `landing_page/src/app/(marketing)/onboard/*` and `land
 - **`admin` (`:3005`, 73 routes)**: Platform super-admin, agent oversight, school verification, Blog CMS, CampusOS ops.
 - **`landing_page` (`:3000`)**: `resultspro.ng` gateway, agent portal (`/agent/*`), global admin (`/admin/*`), blog, contact.
 - **`scholars_ng/landing_page` (9 routes)**: Apex marketing for Scholars.ng, `/smart-school`, `/api/webinar-register`.
-- **`scholars_ng/mobile_app` (Flutter, 55 screens)**: Modular UI + `MobileSyncEngine`/`SqliteOfflineStore` (Core, Parent, Student, Teacher, Admissions, School Admin, Super Admin). Currently not wired to live APIs.
+- **`scholars_ng/mobile_app` (Flutter)**: Standardized multi-app companion (`MOD-00`–`MOD-05`, see [`mobile-app-architecture.md`](./mobile-app-architecture.md)) covering `service_users`, CampusPRO, ClassroomPRO (`MobileSyncEngine`/`SqliteOfflineStore`), ResultsPRO, and TutorsPRO across Student, Parent, Teacher, Independent Tutor, and School Admin roles.
 - **`coursespro` (`:3006`)** & **`examspro`**: Standalone Next.js apps excluded from CampusPRO integration.
