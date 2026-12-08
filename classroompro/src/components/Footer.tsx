@@ -16,9 +16,9 @@ const footerSections = [
     title: 'Company',
     links: [
       { label: 'About Us',                  href: '/about' },
-      { label: 'Careers',                   href: '/careers' },
-      { label: 'Partners',                  href: '/partners' },
-      { label: 'Blog',                      href: '/blog' },
+      { label: 'School Onboarding',         href: '/onboard/school' },
+      { label: 'Agent Network',             href: '/onboard/agent' },
+      { label: 'Public Syllabus',           href: '/syllabus' },
     ],
   },
   {
