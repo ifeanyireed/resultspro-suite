@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `FT-001` | `scholars_ng/web_app` | Tenant Resolution & Unknown-Tenant 404 | `PASSED` | Verified by developer in browser (`BUG-007` & `c8d124c4`) |
 | `FT-002` | `scholars_ng/web_app` | Auth, Forgot Password & Role-to-Portal Guard | `PASSED` | Verified by developer in browser (`BUG-009`, `BUG-010`, `BUG-011`, `BUG-012`) |
-| `FT-003` | `resultspro` | Login, Tenant Resolution & CampusPRO Sync | `PENDING` | Verifies `BUG-001` & `BUG-007` |
+| `FT-003` | `resultspro` | Login, Tenant Resolution & CampusPRO Sync | `PASSED` | Verified by developer in browser on `app.resultspro.ng` (`BUG-001`, `BUG-007`, `BUG-014`) |
 
 ---
 
