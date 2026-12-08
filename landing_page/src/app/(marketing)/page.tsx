@@ -2,7 +2,7 @@ import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import Footer from '@/components/Footer';
 import { MotionRise } from '@/components/ScrollRiseProvider';
-import { IconSchool, IconBuildingCommunity, IconBrain, IconBook, IconTrophy, IconUserPlus, IconChartBar, IconDeviceLaptop, IconChalkboard, IconCertificate, IconPuzzle } from '@tabler/icons-react';
+import { IconSchool, IconBuildingCommunity, IconBrain, IconBook, IconTrophy, IconUserPlus, IconChartBar, IconDeviceLaptop, IconChalkboard, IconCertificate, IconPuzzle, IconArrowUpRight } from '@tabler/icons-react';
 import Link from 'next/link';
 
 export default function Home() {
@@ -44,9 +44,9 @@ export default function Home() {
                     href={cat.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline"
                   >
-                    Live App &nearr;
+                    Live App <IconArrowUpRight size={14} />
                   </a>
                 </div>
               </MotionRise>

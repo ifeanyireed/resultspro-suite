@@ -6,6 +6,7 @@ import {
   IconBuildingCommunity,
   IconCheck,
   IconArrowRight,
+  IconArrowUpRight,
   IconShieldLock,
   IconServer,
   IconDevices,
@@ -86,10 +87,10 @@ export default function CampusProPage() {
                   href="https://scholars.ng"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-outline-white w-full sm:w-auto text-center"
+                  className="btn btn-outline-white w-full sm:w-auto inline-flex items-center justify-center gap-1.5"
                   style={{ padding: '0.9rem 2rem', fontSize: '1rem', borderRadius: '12px' }}
                 >
-                  Open CampusPRO &nearr;
+                  Open CampusPRO <IconArrowUpRight size={18} />
                 </a>
                 <Link
                   href="#modules"

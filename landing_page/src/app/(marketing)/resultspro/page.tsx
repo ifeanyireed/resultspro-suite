@@ -7,7 +7,8 @@ import {
   IconReportAnalytics, 
   IconDeviceMobile, 
   IconCheck, 
-  IconArrowRight 
+  IconArrowRight,
+  IconArrowUpRight
 } from '@tabler/icons-react';
 
 export const metadata = {
@@ -63,8 +64,8 @@ export default function ResultsProPage() {
               <Link href="/onboard/school" className="btn w-full sm:w-auto" style={{ backgroundColor: 'var(--color-nets-red)', color: '#0D1060', fontWeight: 700, padding: '1rem 2rem', fontSize: '1rem' }}>
                 Setup ResultsPRO
               </Link>
-              <a href="https://app.resultspro.ng" target="_blank" rel="noopener noreferrer" className="btn btn-outline-white w-full sm:w-auto text-center" style={{ padding: '1rem 2rem', fontSize: '1rem' }}>
-                Open ResultsPRO &nearr;
+              <a href="https://app.resultspro.ng" target="_blank" rel="noopener noreferrer" className="btn btn-outline-white w-full sm:w-auto inline-flex items-center justify-center gap-1.5" style={{ padding: '1rem 2rem', fontSize: '1rem' }}>
+                Open ResultsPRO <IconArrowUpRight size={18} />
               </a>
               <Link href="#features" className="btn btn-outline-white w-full sm:w-auto text-center" style={{ padding: '1rem 2rem', fontSize: '1rem' }}>
                 Explore Features
