@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H 0.0.0.0 -p 4005",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 4005",
     "optimize:assets": "python3 scripts/optimize_assets.py",
     "cdn:deploy": "python3 scripts/upload_to_cdn.py"
   },
