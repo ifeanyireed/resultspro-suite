@@ -72,3 +72,12 @@
 - **Test Data & Git:**
   - Seeded tenant-specific `tenant-greenwoodhigh` accounts (`{student,parent,teacher,admin}@greenwood.scholars.ng`) in Neon (`public.users` + `user_tenant_roles`) and verified `HTTP 200` on `service_users` `/api/v1/auth/login`; cleaned up stale credentials in root `.env`.
   - Committed fixes to `dev` (`e59cf071`), pushed `origin/dev`, merged to `main`, and pushed `origin/main`.
+
+## Session 2026-12-08 — Phase Four (`FT-003` Passed), Role Switcher Gating & Footer Fixes
+- **Interactive Browser Results:**
+  - `FT-003` (`resultspro` login, `/support`, `/dashboard`, and `service_campuspro` sync): **PASSED**.
+- **Fixes Applied & Verified (`tsc --noEmit`):**
+  - Gated floating `"Switch Roles"` switcher to local dev (`NODE_ENV === 'development'` on `localhost`, `127.0.0.1`, `*.localhost`, `*.local`, `*.nip.io`, `*.sslip.io`, or private LAN IPv4) across `classroompro`, `resultspro`, and `scholars_ng/web_app` (`955411ee`).
+  - Updated `tenant-greenwoodhigh` test accounts in Neon (`public.users`) and `scholars_ng/web_app` login/forgot-password references from `*@greenwood.scholars.ng` to `*@scholars.ng` (`02e6409c`).
+  - Audited and fixed footer links, aligned `@resultsprong` social links, and added missing `/support`, `/terms`, `/privacy` pages across `scholars_ng/landing_page`, `classroompro`, `tutorspro`, and `scholars_ng/web_app` (`53b98f3f`).
+- **Git:** Pushed all commits cleanly to `origin/dev` (`4134a305`).
