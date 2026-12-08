@@ -4,6 +4,7 @@ import {
   getStoredAccessToken,
   refreshFromServiceUsers,
 } from './auth/clientSession';
+import { resolveTenantFromHostname } from './tenantHost';
 
 /**
  * Helper to read a cookie on the client
@@ -23,38 +24,14 @@ export function getActiveTenantContext(): { tenantId: string; tenantSlug: string
   }
 
   const host = window.location.host;
-  const rawHostname = window.location.hostname.toLowerCase().trim();
-  const hostname = rawHostname.startsWith('www.') ? rawHostname.slice(4) : rawHostname;
-  const platformDomain = (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'scholars.ng').toLowerCase();
-
   let tenantSlug = '';
   const urlParams = new URLSearchParams(window.location.search);
   const queryTenant = urlParams.get('tenant')?.toLowerCase().trim();
 
   if (queryTenant) {
     tenantSlug = queryTenant;
-  } else if (hostname.endsWith('.localhost')) {
-    tenantSlug = hostname.replace(/\.localhost$/, '');
-  } else if (hostname.endsWith('.scholars.local')) {
-    tenantSlug = hostname.replace(/\.scholars\.local$/, '');
-  } else if (hostname.endsWith(`.${platformDomain}`)) {
-    tenantSlug = hostname.replace(new RegExp(`\\.${platformDomain.replace('.', '\\.')}$`), '');
-  } else if (hostname.endsWith('.scholars.ng')) {
-    tenantSlug = hostname.replace(/\.scholars\.ng$/, '');
-  } else if (hostname.endsWith('.resultspro.ng')) {
-    tenantSlug = hostname.replace(/\.resultspro\.ng$/, '');
-  } else if (
-    hostname &&
-    hostname !== platformDomain &&
-    hostname !== 'scholars.ng' &&
-    hostname !== 'resultspro.ng' &&
-    hostname !== 'localhost' &&
-    hostname !== '127.0.0.1' &&
-    !hostname.endsWith('.vercel.app') &&
-    !hostname.endsWith('.onrender.com')
-  ) {
-    // Custom institutional domain (e.g., portal.greenwoodhigh.edu.ng)
-    tenantSlug = rawHostname;
+  } else {
+    tenantSlug = resolveTenantFromHostname(window.location.hostname).identifier;
   }
 
   const domTenantId = document.documentElement?.getAttribute('data-tenant-id') || '';

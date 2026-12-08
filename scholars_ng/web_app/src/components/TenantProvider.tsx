@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import api from '../lib/api';
+import { resolveTenantFromHostname } from '../lib/tenantHost';
 
 export type Tenant = {
   id: string;
@@ -81,8 +82,6 @@ export const TenantProvider = ({
     try {
       const searchParams = new URLSearchParams(window.location.search);
       const queryTenant = searchParams.get('tenant');
-      const hostname = window.location.hostname.toLowerCase();
-      const platformDomain = (process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'scholars.ng').toLowerCase();
 
       let domainOrSlug =
         queryTenant ||
@@ -92,23 +91,7 @@ export const TenantProvider = ({
         '';
 
       if (!domainOrSlug) {
-        if (hostname.endsWith('.localhost')) {
-          domainOrSlug = hostname.replace(/\.localhost$/, '');
-        } else if (hostname.endsWith(`.${platformDomain}`)) {
-          domainOrSlug = hostname.replace(new RegExp(`\\.${platformDomain.replace('.', '\\.')}$`), '');
-        } else if (hostname.endsWith('.scholars.ng')) {
-          domainOrSlug = hostname.replace(/\.scholars\.ng$/, '');
-        } else if (hostname.endsWith('.resultspro.ng')) {
-          domainOrSlug = hostname.replace(/\.resultspro\.ng$/, '');
-        } else if (
-          hostname !== 'localhost' &&
-          hostname !== '127.0.0.1' &&
-          hostname !== platformDomain &&
-          hostname !== `www.${platformDomain}` &&
-          !hostname.endsWith('.vercel.app')
-        ) {
-          domainOrSlug = hostname;
-        }
+        domainOrSlug = resolveTenantFromHostname(window.location.hostname).identifier;
       }
 
       if (!domainOrSlug) return null;
