@@ -105,6 +105,7 @@ function ForgotPasswordContent() {
       await api.post('/v1/auth/forgot-password', {
         email: identifier.trim(),
         app_id: 'scholars_ng',
+        redirect_url: `${window.location.origin}/reset-password`,
         ...(tenant?.id ? { tenant_id: tenant.id } : {}),
         ...(tenant?.slug ? { tenant_slug: tenant.slug } : {}),
       });
