@@ -8,18 +8,28 @@ export const metadata = {
 
 export default function PrivacyPolicy() {
   return (
-    <>
+    <main className="min-h-screen bg-light flex flex-col" style={{ background: 'var(--color-nets-light)' }}>
       <Navbar />
-      <main className="min-h-screen bg-light" style={{ background: 'var(--color-nets-light)' }}>
-        <section className="bg-navy text-white" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '10rem', paddingBottom: '4rem' }}>
-          <MotionRise className="container-nets">
-            <h1 className="fw-300 tracking-tight" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1 }}>
-              Privacy <span style={{ fontWeight: 700, color: 'white' }}>Policy.</span>
-            </h1>
-          </MotionRise>
-        </section>
+      <section className="bg-navy text-white relative overflow-hidden" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '10rem', paddingBottom: '5rem', marginTop: '-72px' }}>
+        <div aria-hidden className="absolute inset-0 z-0 opacity-20">
+          <img src="/photo10.jpeg" alt="" className="w-full h-full object-cover" />
+        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0"
+          style={{
+            background: "linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.82) 55%, rgba(13,16,96,0.65) 100%)",
+          }}
+        />
+        <MotionRise className="container-nets relative z-10">
+          <div className="overline-dark" style={{ marginBottom: '1.25rem' }}>Legal</div>
+          <h1 className="fw-300 text-white tracking-tight" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1 }}>
+            Privacy <span style={{ fontWeight: 700, color: 'var(--color-nets-red)' }}>Policy.</span>
+          </h1>
+        </MotionRise>
+      </section>
 
-        <section className="section-py bg-white border-b border-gray-200">
+      <section className="section-py bg-white border-b border-gray-200 flex-1">
           <MotionRise delay={0.1} className="container-nets max-w-3xl">
             <div className="prose prose-lg text-slate-600">
               <p className="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-8">Last updated: December 2026</p>
@@ -45,9 +55,8 @@ export default function PrivacyPolicy() {
               </p>
             </div>
           </MotionRise>
-        </section>
-      </main>
+      </section>
       <Footer />
-    </>
+    </main>
   );
 }

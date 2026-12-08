@@ -15,8 +15,8 @@ export default function ContactPage() {
       try {
         const res = await api.get('/public/content/contact_info');
         setContactInfo(res.data);
-      } catch (err) {
-        console.error("Failed to fetch contact info, using fallbacks.");
+      } catch {
+        console.warn("Failed to fetch contact info, using fallbacks.");
         setContactInfo({
           email: "hello@tutorspro.ng",
           phone: "+234 (0) 800 123 4567",
@@ -41,15 +41,25 @@ export default function ContactPage() {
     <main className="min-h-screen bg-light" style={{ background: 'var(--color-nets-light)' }}>
       <Navbar />
       
-      {/* Hero Section */}
-      <section className="bg-navy text-white text-center" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '12rem', paddingBottom: '6rem' }}>
-        <div className="container-nets">
+      {/* Navy Hero Section */}
+      <section className="bg-navy text-white text-center relative overflow-hidden" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '10rem', paddingBottom: '6rem', marginTop: '-72px' }}>
+        <div aria-hidden className="absolute inset-0 z-0 opacity-20">
+          <img src="/photo04.jpeg" alt="" className="w-full h-full object-cover" />
+        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0"
+          style={{
+            background: "linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.82) 55%, rgba(13,16,96,0.65) 100%)",
+          }}
+        />
+        <div className="container-nets relative z-10">
           <MotionRise className="max-w-3xl mx-auto">
-            <div className="overline-dark" style={{ marginBottom: '1.5rem' }}>Get In Touch</div>
-            <h1 className="fw-300" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
-              Contact <span style={{ fontWeight: 700, color: 'var(--primary)' }}>Us.</span>
+            <div className="overline-dark justify-center" style={{ marginBottom: '1.25rem' }}>Get In Touch</div>
+            <h1 className="fw-300 text-white" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
+              Contact <span style={{ fontWeight: 700, color: 'var(--color-nets-red)' }}>Us.</span>
             </h1>
-            <p className="text-body-lg text-white/70">
+            <p className="text-body-lg text-white/75">
               Have questions or need support? We&apos;re here to help.
             </p>
           </MotionRise>

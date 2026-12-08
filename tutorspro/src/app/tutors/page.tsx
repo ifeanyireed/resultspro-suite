@@ -70,15 +70,25 @@ export default function TutorsPage() {
     <main className="min-h-screen bg-light" style={{ background: 'var(--color-nets-light)' }}>
       <Navbar />
       
-      {/* Hero Section styled identically to Blog page */}
-      <section className="bg-navy text-white" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '12rem', paddingBottom: '6rem' }}>
-        <div className="container-nets">
+      {/* Navy Hero Section */}
+      <section className="bg-navy text-white relative overflow-hidden" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '10rem', paddingBottom: '6rem', marginTop: '-72px' }}>
+        <div aria-hidden className="absolute inset-0 z-0 opacity-20">
+          <img src="/photo07.jpeg" alt="" className="w-full h-full object-cover" />
+        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0"
+          style={{
+            background: "linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.82) 55%, rgba(13,16,96,0.65) 100%)",
+          }}
+        />
+        <div className="container-nets relative z-10">
           <MotionRise className="max-w-3xl">
-            <div className="overline-dark" style={{ marginBottom: '1.5rem' }}>Our Tutors</div>
-            <h1 className="fw-300" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
-              Find Your Perfect <br /><span style={{ fontWeight: 700, color: 'var(--primary)' }}>Tutor.</span>
+            <div className="overline-dark" style={{ marginBottom: '1.25rem' }}>Our Tutors</div>
+            <h1 className="fw-300 text-white" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
+              Find Your Perfect <br /><span style={{ fontWeight: 700, color: 'var(--color-nets-red)' }}>Tutor.</span>
             </h1>
-            <p className="text-body-lg text-white/70">
+            <p className="text-body-lg text-white/75">
               Browse our directory of top-rated educators, check their verified credentials, and book a session today to accelerate your learning.
             </p>
           </MotionRise>

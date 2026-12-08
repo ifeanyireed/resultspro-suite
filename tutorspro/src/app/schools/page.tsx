@@ -22,8 +22,8 @@ export default function SchoolsPage() {
         ]);
         setFeatures(featuresRes.data || []);
         setPricing(pricingRes.data);
-      } catch (err) {
-        console.error("Failed to fetch school content, using fallbacks.");
+      } catch {
+        console.warn("Failed to fetch school content, using fallbacks.");
         setFeatures([
           { title: "Isolated Tenant Data", desc: "Every school gets a dedicated, isolated database to ensure maximum privacy and security.", icon: "ShieldCheck" },
           { title: "Custom Branding", desc: "Upload your logo, set your school colors, and provide a white-label experience for your students.", icon: "Layout" },
@@ -74,16 +74,26 @@ export default function SchoolsPage() {
     <main className="min-h-screen bg-light" style={{ background: 'var(--color-nets-light)' }}>
       <Navbar />
       
-      {/* Hero Section */}
-      <section className="bg-navy text-white" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '12rem', paddingBottom: '6rem' }}>
-        <div className="container-nets">
+      {/* Navy Hero Section */}
+      <section className="bg-navy text-white relative overflow-hidden" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '10rem', paddingBottom: '6rem', marginTop: '-72px' }}>
+        <div aria-hidden className="absolute inset-0 z-0 opacity-20">
+          <img src="/photo05.jpeg" alt="" className="w-full h-full object-cover" />
+        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0"
+          style={{
+            background: "linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.82) 55%, rgba(13,16,96,0.65) 100%)",
+          }}
+        />
+        <div className="container-nets relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <MotionRise className="max-w-3xl">
-              <div className="overline-dark" style={{ marginBottom: '1.5rem' }}>Enterprise SaaS</div>
-              <h1 className="fw-300" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
-                Scale Your School <br />with <span style={{ fontWeight: 700, color: 'var(--primary)' }}>TutorsPro.</span>
+              <div className="overline-dark" style={{ marginBottom: '1.25rem' }}>Enterprise SaaS</div>
+              <h1 className="fw-300 text-white" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
+                Scale Your School <br />with <span style={{ fontWeight: 700, color: 'var(--color-nets-red)' }}>TutorsPRO.</span>
               </h1>
-              <p className="text-body-lg text-white/70 mb-10">
+              <p className="text-body-lg text-white/75 mb-10">
                 Empower your teachers and students with a unified tutoring ecosystem. Manage everything from onboarding to analytics in one secure place.
               </p>
               <div className="flex flex-wrap gap-4">

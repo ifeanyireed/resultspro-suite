@@ -34,16 +34,26 @@ export default function AboutPage() {
     <main className="min-h-screen bg-light" style={{ background: 'var(--color-nets-light)' }}>
       <Navbar />
       
-      {/* Hero Section */}
-      <section className="bg-navy text-white text-center" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '12rem', paddingBottom: '6rem' }}>
-        <div className="container-nets">
+      {/* Navy Hero Section */}
+      <section className="bg-navy text-white text-center relative overflow-hidden" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '10rem', paddingBottom: '6rem', marginTop: '-72px' }}>
+        <div aria-hidden className="absolute inset-0 z-0 opacity-20">
+          <img src="/photo01.jpeg" alt="" className="w-full h-full object-cover" />
+        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0"
+          style={{
+            background: "linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.82) 55%, rgba(13,16,96,0.65) 100%)",
+          }}
+        />
+        <div className="container-nets relative z-10">
           <MotionRise className="max-w-3xl mx-auto">
-            <div className="overline-dark" style={{ marginBottom: '1.5rem' }}>Our Mission</div>
-            <h1 className="fw-300" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
-              Empowering the Next <br /><span style={{ fontWeight: 700, color: 'var(--primary)' }}>Generation of Leaders.</span>
+            <div className="overline-dark justify-center" style={{ marginBottom: '1.25rem' }}>Our Mission</div>
+            <h1 className="fw-300 text-white" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
+              Empowering the Next <br /><span style={{ fontWeight: 700, color: 'var(--color-nets-red)' }}>Generation of Leaders.</span>
             </h1>
-            <p className="text-body-lg text-white/70">
-              TutorsPro is more than just a marketplace. We are a technology-driven education platform dedicated to connecting students with the world&apos;s most talented educators.
+            <p className="text-body-lg text-white/75">
+              TutorsPRO is more than just a marketplace. We are a technology-driven education platform dedicated to connecting students with the world&apos;s most talented educators.
             </p>
           </MotionRise>
         </div>
