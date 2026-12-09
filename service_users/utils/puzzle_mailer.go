@@ -226,8 +226,17 @@ func (m *PuzzleMailer) SendPasswordResetEmail(toEmail, code string) {
 }
 
 func (m *PuzzleMailer) SendContactMessageEmail(name, senderEmail, phone, category, message string) error {
-	to := "hello@resultspro.ng"
-	subject := fmt.Sprintf("[PuzzlePro Contact] %s - %s", category, name)
+	return m.SendContactMessageEmailTo("hello@resultspro.ng", "PuzzlePro", name, senderEmail, phone, category, message)
+}
+
+func (m *PuzzleMailer) SendContactMessageEmailTo(to, source, name, senderEmail, phone, category, message string) error {
+	if to == "" {
+		to = "hello@resultspro.ng"
+	}
+	if source == "" {
+		source = "PuzzlePro"
+	}
+	subject := fmt.Sprintf("[%s Contact] %s - %s", source, category, name)
 
 	if phone == "" {
 		phone = "Not provided"
@@ -240,7 +249,7 @@ func (m *PuzzleMailer) SendContactMessageEmail(name, senderEmail, phone, categor
 		<div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
 			<div style="text-align: center; margin-bottom: 24px; border-bottom: 1px solid #f1f5f9; padding-bottom: 16px;">
 				<h1 style="color: #0f172a; margin: 0; font-size: 22px; font-weight: 800;">New Contact Form Message 📩</h1>
-				<p style="color: #64748b; font-size: 13px; margin-top: 4px;">PuzzlePro Website Inquiry</p>
+				<p style="color: #64748b; font-size: 13px; margin-top: 4px;">%s Website Inquiry</p>
 			</div>
 
 			<div style="background-color: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
@@ -256,10 +265,10 @@ func (m *PuzzleMailer) SendContactMessageEmail(name, senderEmail, phone, categor
 			</div>
 
 			<div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #f1f5f9; text-align: center; color: #94a3b8; font-size: 12px;">
-				PuzzlePro Contact System • ResultsPro Support (hello@resultspro.ng)
+				%s Contact System • ResultsPro Support (%s)
 			</div>
 		</div>
-	`, name, senderEmail, senderEmail, phone, category, message)
+	`, source, name, senderEmail, senderEmail, phone, category, message, source, to)
 
 	text := fmt.Sprintf("New contact message from %s (%s, Phone: %s, Category: %s):\n\n%s", name, senderEmail, phone, category, message)
 
