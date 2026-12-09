@@ -4,9 +4,11 @@ import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
-import { IconSearch as Search, IconFilter as Filter, IconStar as Star, IconMapPin as MapPin, IconLoader2 as Loader2 } from '@tabler/icons-react';
+import { IconSearch as Search, IconFilter as Filter, IconStar as Star, IconMapPin as MapPin, IconLoader2 as Loader2, IconX as X } from '@tabler/icons-react';
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import api from "@/lib/api";
+import { useAuthStore } from "@/store/useAuthStore";
 
 interface Tutor {
   id: string;
@@ -26,9 +28,20 @@ interface Tutor {
 }
 
 export default function TutorsPage() {
+  const router = useRouter();
+  const { isAuthenticated } = useAuthStore();
   const [tutors, setTutors] = useState<Tutor[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [bookingTutor, setBookingTutor] = useState<Tutor | null>(null);
+
+  const handleBookClick = (tutor: Tutor) => {
+    if (isAuthenticated) {
+      router.push("/student/find-tutor");
+      return;
+    }
+    setBookingTutor(tutor);
+  };
 
   useEffect(() => {
     fetchTutors();
@@ -182,9 +195,14 @@ export default function TutorsPage() {
                       </div>
                       
                       <div className="mt-auto pt-4 border-t border-gray-200">
-                        <Link href={`/signup`} className="btn btn-outline-navy w-full text-center block" style={{ padding: '0.75rem', fontSize: '0.875rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleBookClick(tutor)}
+                          className="btn btn-outline-navy w-full text-center block cursor-pointer"
+                          style={{ padding: '0.75rem', fontSize: '0.875rem' }}
+                        >
                           Book Now
-                        </Link>
+                        </button>
                       </div>
                     </div>
                  </MotionRise>
@@ -194,6 +212,50 @@ export default function TutorsPage() {
            )}
         </div>
       </section>
+
+      {bookingTutor && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setBookingTutor(null)}
+        >
+          <div
+            className="bg-white text-navy rounded-2xl shadow-2xl max-w-md w-full p-6 md:p-8 relative border border-gray-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setBookingTutor(null)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-navy transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="overline mb-2">Book a Session</div>
+            <h3 className="text-2xl fw-600 text-navy mb-2">
+              Book {bookingTutor.name || "this tutor"}
+            </h3>
+            <p className="text-sm text-muted mb-6">
+              Sign in to your account to schedule a lesson, or create a new account to get started.
+            </p>
+            <div className="flex flex-col gap-3">
+              <Link
+                href="/login"
+                className="btn btn-navy w-full text-center block"
+                style={{ padding: '0.85rem', fontSize: '0.95rem' }}
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/signup"
+                className="btn btn-outline-navy w-full text-center block"
+                style={{ padding: '0.85rem', fontSize: '0.95rem' }}
+              >
+                Create Account (Sign Up)
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Footer />
     </main>
