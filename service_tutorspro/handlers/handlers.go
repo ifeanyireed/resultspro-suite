@@ -64,7 +64,7 @@ func (h *Handler) GetPublicTutors(c *gin.Context) {
 	}
 
 	query := db.DB.Table("tut_profiles").
-		Select("tut_profiles.id, users.name, tut_profiles.bio, tut_profiles.subjects, tut_profiles.rating, tut_profiles.total_reviews, tut_profiles.hourly_rate, users.avatar_url, tut_profiles.is_verified").
+		Select("tut_profiles.id, COALESCE(users.name, '') AS name, COALESCE(tut_profiles.bio, '') AS bio, COALESCE(tut_profiles.subjects, '[]') AS subjects, tut_profiles.rating, tut_profiles.total_reviews, tut_profiles.hourly_rate, COALESCE(users.avatar_url, '') AS avatar_url, tut_profiles.is_verified").
 		Joins("JOIN users ON users.id = tut_profiles.user_id").
 		Where("tut_profiles.is_verified = ? AND tut_profiles.is_available = ?", true, true)
 
@@ -72,7 +72,10 @@ func (h *Handler) GetPublicTutors(c *gin.Context) {
 		query = query.Where("tut_profiles.subjects LIKE ?", "%"+subject+"%")
 	}
 
-	query.Order("tut_profiles.rating DESC").Scan(&results)
+	if err := query.Order("tut_profiles.rating DESC").Scan(&results).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch tutors"})
+		return
+	}
 
 	tutors := make([]EnrichedTutor, 0)
 	for _, r := range results {
@@ -92,9 +95,12 @@ func (h *Handler) GetPublicTutors(c *gin.Context) {
 		})
 	}
 
-	// 2. Cache directory listings in Redis (TTL: 4 Hours / 14400s)
-	if data, err := json.Marshal(tutors); err == nil {
-		_ = db.Set(c.Request.Context(), cacheKey, string(data), 14400)
+	// 2. Cache non-empty directory listings in Redis (TTL: 4 Hours / 14400s)
+	// Avoid caching empty results so newly onboarded or verified tutors appear immediately.
+	if len(tutors) > 0 {
+		if data, err := json.Marshal(tutors); err == nil {
+			_ = db.Set(c.Request.Context(), cacheKey, string(data), 14400)
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{"tutors": tutors})
