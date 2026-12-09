@@ -76,8 +76,13 @@
 ## Session 2026-12-08 — Phase Four (`FT-003` Passed), Role Switcher Gating & Footer Fixes
 - **Interactive Browser Results:**
   - `FT-003` (`resultspro` login, `/support`, `/dashboard`, and `service_campuspro` sync): **PASSED**.
+  - `FT-004` (`classroompro` login eye toggle, session cookie persistence, dev role switcher, `/terms`, `/privacy`): **PASSED**.
+  - `FT-005` (`scholars_ng/web_app` `.nip.io` LAN routing, dev role switcher, `/terms`, `/privacy`): **PASSED**.
+  - `FT-006` (`scholars_ng/landing_page` `/#campuspro-tour`, `/support`, `/terms`, `/privacy`, `@resultsprong` social links): **PASSED**.
 - **Fixes Applied & Verified (`tsc --noEmit`):**
   - Gated floating `"Switch Roles"` switcher to local dev (`NODE_ENV === 'development'` on `localhost`, `127.0.0.1`, `*.localhost`, `*.local`, `*.nip.io`, `*.sslip.io`, or private LAN IPv4) across `classroompro`, `resultspro`, and `scholars_ng/web_app` (`955411ee`).
   - Updated `tenant-greenwoodhigh` test accounts in Neon (`public.users`) and `scholars_ng/web_app` login/forgot-password references from `*@greenwood.scholars.ng` to `*@scholars.ng` (`02e6409c`).
   - Audited and fixed footer links, aligned `@resultsprong` social links, and added missing `/support`, `/terms`, `/privacy` pages across `scholars_ng/landing_page`, `classroompro`, `tutorspro`, and `scholars_ng/web_app` (`53b98f3f`).
-- **Git:** Pushed all commits cleanly to `origin/dev` (`4134a305`).
+  - Added `RESULTSPRO EDU SUITE` subtitle across public navbars and auth screens (`94631406`).
+  - Added `redirect_url` + `/reset-password` pages to `scholars_ng/web_app` & `resultspro` and dynamic LAN `allowedDevOrigins` (`*.*.<ip>.nip.io`) in `scholars_ng/web_app/next.config.ts` (`0da7a82f`).
+- **Git:** Pushed to `origin/dev` (`e5f0299f`) and merged to `origin/main` (`c31623b9`).
