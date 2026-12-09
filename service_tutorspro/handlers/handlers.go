@@ -40,7 +40,7 @@ func (h *Handler) GetPublicTutors(c *gin.Context) {
 	if strings.TrimSpace(subject) != "" {
 		subjectKey = strings.ToLower(strings.TrimSpace(subject))
 	}
-	cacheKey := db.BuildKey("tutors", "global", "directory", subjectKey)
+	cacheKey := db.BuildKey("tutors", "global", "directory:v2", subjectKey)
 
 	// 1. Try reading from Redis cache first (TTL: 4 Hours / 14400s)
 	if cachedData, found := db.Get(c.Request.Context(), cacheKey); found && cachedData != "" {
@@ -150,7 +150,7 @@ func (h *Handler) TutorOnboarding(c *gin.Context) {
 	}
 
 	// Invalidate public directory cache
-	_ = db.Delete(c.Request.Context(), db.BuildKey("tutors", "global", "directory", "all"))
+	_ = db.Delete(c.Request.Context(), db.BuildKey("tutors", "global", "directory:v2", "all"))
 
 	c.JSON(http.StatusCreated, gin.H{"profile": tutor})
 }
@@ -309,7 +309,7 @@ func (h *Handler) CreateReview(c *gin.Context) {
 	})
 
 	// Invalidate public directory cache & profile
-	_ = db.Delete(c.Request.Context(), db.BuildKey("tutors", "global", "directory", "all"))
+	_ = db.Delete(c.Request.Context(), db.BuildKey("tutors", "global", "directory:v2", "all"))
 	_ = db.Delete(c.Request.Context(), db.BuildKey("tutors", "global", "tutor:profile", input.TutorID))
 
 	c.JSON(http.StatusCreated, gin.H{"review": review})
