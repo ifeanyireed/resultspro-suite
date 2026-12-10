@@ -4,28 +4,28 @@ import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
-import { 
-  IconSparkles, 
-  IconCode, 
-  IconTarget, 
-  IconAward, 
-  IconShieldCheck, 
-  IconMapPin, 
-  IconPhone, 
-  IconMail, 
+import {
+  IconSparkles,
+  IconCode,
+  IconTarget,
+  IconAward,
+  IconShieldCheck,
+  IconMapPin,
+  IconPhone,
+  IconMail,
   IconArrowRight,
   IconBuildingCastle,
   IconPalette,
   IconBolt,
-  IconRocket,
-  IconBrandPython
+  IconBrandPython,
 } from '@tabler/icons-react';
 
 export const metadata: Metadata = {
-  title: 'About Us - PuzzlePro | Gamified Coding for Kids',
-  description: 'Learn about PuzzlePro by ResultsPro. Empowering children through 636 gamified coding exercises across Scratch Blocks, HTML, CSS, JavaScript, and Python.',
+  title: 'About Us - PuzzlePRO | Gamified Coding for Kids',
+  description:
+    'Learn about PuzzlePRO by ResultsPro. Empowering children through 636 gamified coding exercises across Scratch Blocks, HTML, CSS, JavaScript, and Python.',
   openGraph: {
-    title: 'About Us - PuzzlePro',
+    title: 'About Us - PuzzlePRO',
     description: 'Empowering children with 636 interactive coding exercises across 5 progressive worlds.',
   },
 };
@@ -36,7 +36,7 @@ export default function AboutPage() {
       num: 1,
       name: 'Monkey Explorers',
       lang: 'Block Coding (Scratch style)',
-      color: 'bg-amber-500 text-amber-950',
+      badge: 'Foundational Logic',
       icon: IconCode,
       desc: 'Master foundational sequencing, loops, conditionals, variables, and reusable functions with visual movement blocks.',
     },
@@ -44,7 +44,7 @@ export default function AboutPage() {
       num: 2,
       name: 'The Digital Kingdom',
       lang: 'HTML (Build the World)',
-      color: 'bg-blue-500 text-white',
+      badge: 'Web Structure',
       icon: IconBuildingCastle,
       desc: 'Build web pages from scratch using headings, lists, images, tables, forms, and semantic HTML5 document structures.',
     },
@@ -52,7 +52,7 @@ export default function AboutPage() {
       num: 3,
       name: 'The Kingdom Comes Alive',
       lang: 'CSS (Design the World)',
-      color: 'bg-purple-500 text-white',
+      badge: 'Visual Styling',
       icon: IconPalette,
       desc: 'Design beautiful web pages with CSS colors, typography, box model spacing, Flexbox, Grid, keyframe animations, and themes.',
     },
@@ -60,7 +60,7 @@ export default function AboutPage() {
       num: 4,
       name: 'Bring the Kingdom to Life',
       lang: 'JavaScript (Awaken the World)',
-      color: 'bg-emerald-500 text-white',
+      badge: 'Interactive Logic',
       icon: IconBolt,
       desc: 'Program interactive game mechanics, DOM events, conditional rules, loops, arrays, objects, timers, and state management.',
     },
@@ -68,7 +68,7 @@ export default function AboutPage() {
       num: 5,
       name: 'The Master Engineer',
       lang: 'Python (Power the World)',
-      color: 'bg-red-500 text-white',
+      badge: 'Systems & AI',
       icon: IconBrandPython,
       desc: 'Master backend engineering, data algorithms, file handling, automation, dictionaries, and system integration.',
     },
@@ -98,203 +98,256 @@ export default function AboutPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col overflow-y-auto w-screen select-text">
+    <main
+      className="public-page min-h-screen bg-light flex flex-col"
+      style={{ background: 'var(--color-nets-light)' }}
+    >
       <SiteHeader />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
-        
-        {/* HERO BANNER SECTION */}
-        <MotionRise>
-        <section className="text-center space-y-6 pt-4 sm:pt-8">
-          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 text-xs sm:text-sm font-bold uppercase tracking-wider shadow-xs">
-            <IconSparkles className="w-4 h-4 text-amber-600" />
-            <span>Empowering the Next Generation of Creators</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black font-varela tracking-tight leading-tight text-slate-900 max-w-4xl mx-auto">
-            Building Logical Minds, One Puzzle at a Time.
-          </h1>
-
-          <p className="text-slate-600 text-base sm:text-lg md:text-xl max-w-3xl mx-auto leading-relaxed">
-            PuzzlePro transforms abstract computer science concepts into fun, story-driven puzzle quests. Designed by <strong className="text-amber-600">ResultsPro</strong> for schools, families, and young self-starters.
-          </p>
-
-          <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/"
-              className="btn-glossy-3d btn-glossy-amber px-6 py-3.5 text-xs sm:text-sm font-black uppercase tracking-wider shadow-md flex items-center space-x-2 border border-amber-400"
+      {/* Navy Hero Section */}
+      <section
+        className="bg-navy text-white relative overflow-hidden"
+        style={{
+          background: 'var(--color-nets-navy-dark)',
+          paddingTop: '10rem',
+          paddingBottom: '6rem',
+          marginTop: '-72px',
+        }}
+      >
+        <div aria-hidden className="absolute inset-0 z-0 opacity-20">
+          <img src="/photo02.jpeg" alt="" className="w-full h-full object-cover" />
+        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0"
+          style={{
+            background:
+              'linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.84) 55%, rgba(13,16,96,0.62) 100%)',
+          }}
+        />
+        <div className="container-nets relative z-10">
+          <MotionRise className="max-w-3xl">
+            <div className="overline-dark" style={{ marginBottom: '1.25rem' }}>
+              Our Mission &amp; Story
+            </div>
+            <h1
+              className="fw-300 text-white"
+              style={{ fontSize: 'clamp(2.5rem, 4.5vw, 4rem)', lineHeight: 1.08, marginBottom: '1.5rem' }}
             >
-              <IconSparkles className="w-5 h-5" />
-              <span>Explore Code Studio</span>
-            </Link>
-            <Link
-              href="/contact"
-              className="px-6 py-3.5 rounded-full bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs sm:text-sm font-bold uppercase tracking-wider transition shadow-sm flex items-center space-x-2"
-            >
-              <IconMail className="w-5 h-5 text-amber-600" />
-              <span>Contact Our Team</span>
-            </Link>
-          </div>
-        </section>
-        </MotionRise>
-
-        {/* METRICS STATS GRID */}
-        <MotionStagger className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          <MotionRise className="bg-white border border-slate-200/80 p-6 rounded-3xl text-center space-y-2 shadow-sm">
-            <div className="text-3xl sm:text-4xl font-black font-varela text-amber-600">636</div>
-            <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">Coding Exercises</div>
-          </MotionRise>
-          <MotionRise delay={0.05} className="bg-white border border-slate-200/80 p-6 rounded-3xl text-center space-y-2 shadow-sm">
-            <div className="text-3xl sm:text-4xl font-black font-varela text-emerald-600">5</div>
-            <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">Learning Worlds</div>
-          </MotionRise>
-          <MotionRise delay={0.1} className="bg-white border border-slate-200/80 p-6 rounded-3xl text-center space-y-2 shadow-sm">
-            <div className="text-3xl sm:text-4xl font-black font-varela text-blue-600">100%</div>
-            <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">Kid-Safe & Ad-Controlled</div>
-          </MotionRise>
-          <MotionRise delay={0.15} className="bg-white border border-slate-200/80 p-6 rounded-3xl text-center space-y-2 shadow-sm">
-            <div className="text-3xl sm:text-4xl font-black font-varela text-purple-600">K-12</div>
-            <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">Classroom & Family Ready</div>
-          </MotionRise>
-        </MotionStagger>
-
-        {/* MISSION & PILLARS SECTION */}
-        <section className="space-y-8">
-          <MotionRise className="text-center space-y-2">
-            <h2 className="text-2xl sm:text-4xl font-black font-varela text-slate-900 tracking-tight">
-              Why Kids & Educators Love PuzzlePro
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">
-              Our curriculum bridges visual block coding with professional software development.
+              Building Logical Minds, <br />
+              <span style={{ fontWeight: 700, color: 'var(--color-nets-red)' }}>
+                One Puzzle at a Time.
+              </span>
+            </h1>
+            <p className="text-body-lg mb-8" style={{ color: 'rgba(255,255,255,0.78)', maxWidth: '620px' }}>
+              PuzzlePRO transforms abstract computer science concepts into fun, story-driven puzzle quests. Designed by ResultsPro for schools, families, and young self-starters.
             </p>
+            <div className="flex flex-wrap gap-4">
+              <Link href="/" className="btn btn-red">
+                <IconSparkles className="w-4 h-4" />
+                <span>Explore Code Studio</span>
+              </Link>
+              <Link href="/contact" className="btn btn-outline-white">
+                <IconMail className="w-4 h-4" />
+                <span>Contact Our Team</span>
+              </Link>
+            </div>
           </MotionRise>
+        </div>
+      </section>
 
-          <MotionStagger className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {pillars.map((pillar, i) => {
-              const Icon = pillar.icon;
-              return (
-                <MotionRise
-                  key={i}
-                  delay={i * 0.06}
-                  className="bg-white border border-slate-200/80 p-6 sm:p-8 rounded-3xl space-y-4 hover:border-amber-400 transition-colors shadow-sm"
-                >
-                  <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-bold font-varela text-slate-900">{pillar.title}</h3>
-                  <p className="text-slate-600 text-sm leading-relaxed">{pillar.desc}</p>
-                </MotionRise>
-              );
-            })}
+      {/* White Section: Metrics & Core Pillars */}
+      <section className="section-py bg-white border-b border-gray-200">
+        <div className="container-nets space-y-16">
+          {/* Stats Strip */}
+          <MotionStagger className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            {[
+              { value: '636', label: 'Coding Exercises', sub: 'Interactive quests' },
+              { value: '5', label: 'Learning Worlds', sub: 'Blocks to Python' },
+              { value: '100%', label: 'Kid-Safe & Controlled', sub: 'COPPA aligned' },
+              { value: 'K–12', label: 'Classroom & Family', sub: 'CampusPRO synced' },
+            ].map((stat, idx) => (
+              <MotionRise
+                key={idx}
+                delay={idx * 0.05}
+                className={`nets-card p-6 sm:p-8 border-t-2 ${
+                  idx % 2 === 0 ? 'border-t-[#1A1FA8]' : 'border-t-[#FBBC04]'
+                }`}
+              >
+                <div className="text-3xl sm:text-4xl fw-700 text-navy">{stat.value}</div>
+                <div className="text-sm fw-600 text-gray-900 mt-2">{stat.label}</div>
+                <div className="text-xs text-muted mt-0.5">{stat.sub}</div>
+              </MotionRise>
+            ))}
           </MotionStagger>
-        </section>
 
-        {/* 5 PROGRESSIVE WORLDS BREAKDOWN */}
-        <section className="space-y-8">
-          <MotionRise className="text-center space-y-2">
-            <h2 className="text-2xl sm:text-4xl font-black font-varela text-slate-900 tracking-tight">
+          {/* Vision & Pillars Split */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            <MotionRise className="lg:col-span-5 space-y-5">
+              <div className="overline">Built for Young Creators</div>
+              <h2 className="text-d3 fw-300 text-navy">
+                Why Kids &amp; Educators <strong className="fw-700">Love PuzzlePRO.</strong>
+              </h2>
+              <p className="text-body-lg text-muted leading-relaxed">
+                Our curriculum bridges visual block coding with professional software development—taking students smoothly from drag-and-drop logic to real HTML, CSS, JavaScript, and Python.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Link href="/schools" className="btn btn-navy btn-sm">
+                  School Portal
+                </Link>
+                <Link href="/families" className="btn btn-red btn-sm">
+                  Family Portal
+                </Link>
+              </div>
+            </MotionRise>
+
+            <MotionStagger className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              {pillars.map((pillar, i) => {
+                const Icon = pillar.icon;
+                return (
+                  <MotionRise key={i} delay={i * 0.06} className="nets-card p-6 space-y-3">
+                    <div className="w-11 h-11 rounded-sm bg-nets-light border border-gray-200 flex items-center justify-center">
+                      <Icon className="w-5 h-5" style={{ color: 'var(--color-nets-navy)' }} />
+                    </div>
+                    <h3 className="text-lg fw-600 text-gray-900">{pillar.title}</h3>
+                    <p className="text-sm text-muted leading-relaxed">{pillar.desc}</p>
+                  </MotionRise>
+                );
+              })}
+            </MotionStagger>
+          </div>
+        </div>
+      </section>
+
+      {/* Light Gray Section: 5 Progressive Learning Worlds */}
+      <section className="section-py bg-light border-b border-gray-200">
+        <div className="container-nets">
+          <MotionRise className="text-center max-w-2xl mx-auto mb-14">
+            <div className="overline justify-center" style={{ marginBottom: '0.75rem' }}>
+              Structured Curriculum
+            </div>
+            <h2 className="text-d4 fw-400 text-gray-900 mb-3">
               The 5 Progressive Learning Worlds
             </h2>
-            <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">
-              A structured 636-level learning path designed for gradual skill accumulation.
+            <p className="text-muted text-body-lg">
+              A 636-level learning path designed for gradual skill accumulation from primary logic to real-world engineering.
             </p>
           </MotionRise>
 
-          <MotionStagger className="space-y-4">
+          <MotionStagger className="space-y-4 max-w-5xl mx-auto">
             {worlds.map((w, idx) => {
               const Icon = w.icon;
               return (
                 <MotionRise
                   key={w.num}
                   delay={idx * 0.05}
-                  className="bg-white border border-slate-200/80 p-5 sm:p-6 rounded-3xl flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-amber-400 transition shadow-sm"
+                  className="nets-card p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5"
                 >
-                  <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-amber-600 shrink-0">
+                  <div className="flex items-start gap-5">
+                    <div
+                      className="w-12 h-12 rounded-sm flex items-center justify-center shrink-0"
+                      style={{ background: 'var(--color-nets-navy-dark)', color: 'var(--color-nets-red)' }}
+                    >
                       <Icon className="w-6 h-6" />
                     </div>
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-black uppercase tracking-wider text-amber-600">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span
+                          className="text-[11px] fw-700 uppercase tracking-widest px-2.5 py-0.5 rounded-sm"
+                          style={{ background: 'rgba(13,16,96,0.08)', color: 'var(--color-nets-navy-dark)' }}
+                        >
                           World {w.num}
                         </span>
-                        <h3 className="text-lg font-bold text-slate-900 font-varela">{w.name}</h3>
-                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                        <h3 className="text-lg fw-600 text-gray-900">{w.name}</h3>
+                        <span className="text-xs fw-600 text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-sm">
                           {w.lang}
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
-                        {w.desc}
-                      </p>
+                      <p className="text-sm text-muted leading-relaxed max-w-3xl">{w.desc}</p>
                     </div>
                   </div>
+                  <span className="text-xs fw-700 uppercase tracking-wider text-navy shrink-0">
+                    {w.badge}
+                  </span>
                 </MotionRise>
               );
             })}
           </MotionStagger>
-        </section>
+        </div>
+      </section>
 
-        {/* OFFICE LOCATION & CONTACT CARD */}
-        <MotionRise>
-        <section className="bg-gradient-to-br from-white via-slate-50 to-white border border-amber-400/40 rounded-3xl p-6 sm:p-10 shadow-md space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-3">
-              <span className="text-xs font-black uppercase tracking-wider text-amber-600 font-varela">
-                HEADQUARTERS & CONTACT
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 font-varela">
-                ResultsPro / PuzzlePro Office
-              </h2>
-              <p className="text-slate-600 text-sm max-w-xl">
-                Have questions or want to partner with us for your school or learning center? Visit or reach out to our team directly.
-              </p>
+      {/* White Section: Headquarters & Contact */}
+      <section className="section-py bg-white border-b border-gray-200">
+        <div className="container-nets">
+          <MotionRise className="nets-card p-8 sm:p-10 space-y-8">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-xl">
+                <div className="overline">Headquarters &amp; Support</div>
+                <h2 className="text-d4 fw-400 text-gray-900">ResultsPro / PuzzlePRO Office</h2>
+                <p className="text-sm text-muted leading-relaxed">
+                  Have questions or want to partner with us for your school or learning center? Visit or reach out to our team directly.
+                </p>
+              </div>
+              <Link href="/contact" className="btn btn-navy shrink-0">
+                <span>Get in Touch</span>
+                <IconArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-            <Link
-              href="/contact"
-              className="btn-glossy-3d btn-glossy-amber px-6 py-3 text-xs sm:text-sm font-black uppercase tracking-wider shrink-0 shadow-md flex items-center space-x-2 border border-amber-400"
-            >
-              <span>Get in Touch</span>
-              <IconArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200 text-sm">
-            <div className="flex items-start space-x-3 p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs">
-              <IconMapPin className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold text-slate-900 text-xs uppercase tracking-wider">Address</div>
-                <div className="text-slate-600 text-xs mt-1">
-                  House 5, B Close, 206 Road, Festac Lagos, Nigeria
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-6 border-t border-gray-200">
+              <div className="flex items-start gap-3.5 p-4 bg-nets-light rounded-sm border border-gray-200">
+                <IconMapPin className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--color-nets-navy)' }} />
+                <div>
+                  <div className="text-xs fw-700 uppercase tracking-wider text-gray-900">Address</div>
+                  <div className="text-xs text-muted mt-1 leading-relaxed">
+                    House 5, B Close, 206 Road, Festac Lagos, Nigeria
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-start gap-3.5 p-4 bg-nets-light rounded-sm border border-gray-200">
+                <IconPhone className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--color-nets-navy)' }} />
+                <div>
+                  <div className="text-xs fw-700 uppercase tracking-wider text-gray-900">Phone</div>
+                  <a href="tel:+2348035428870" className="text-xs text-navy fw-600 mt-1 block hover:underline">
+                    +234 803 542 8870
+                  </a>
+                </div>
+              </div>
+              <div className="flex items-start gap-3.5 p-4 bg-nets-light rounded-sm border border-gray-200">
+                <IconMail className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--color-nets-navy)' }} />
+                <div>
+                  <div className="text-xs fw-700 uppercase tracking-wider text-gray-900">Email</div>
+                  <a href="mailto:hello@resultspro.ng" className="text-xs text-navy fw-600 mt-1 block hover:underline">
+                    hello@resultspro.ng
+                  </a>
                 </div>
               </div>
             </div>
+          </MotionRise>
+        </div>
+      </section>
 
-            <div className="flex items-start space-x-3 p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs">
-              <IconPhone className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold text-slate-900 text-xs uppercase tracking-wider">Phone</div>
-                <a href="tel:+2348035428870" className="text-slate-600 text-xs mt-1 hover:text-amber-600 transition block font-medium">
-                  +234 803 542 8870
-                </a>
-              </div>
-            </div>
-
-            <div className="flex items-start space-x-3 p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs">
-              <IconMail className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold text-slate-900 text-xs uppercase tracking-wider">Email</div>
-                <a href="mailto:hello@resultspro.ng" className="text-slate-600 text-xs mt-1 hover:text-amber-600 transition block font-medium">
-                  hello@resultspro.ng
-                </a>
-              </div>
-            </div>
+      {/* Navy CTA Banner */}
+      <section className="section-py bg-navy text-white text-center" style={{ background: 'var(--color-nets-navy-dark)' }}>
+        <MotionRise className="container-nets max-w-3xl">
+          <h2 className="text-d3 fw-300 mb-5 text-white">
+            Ready to launch coding at your school or home?
+          </h2>
+          <p className="text-body-lg text-muted-light mb-8">
+            Start exploring 636 interactive coding quests or register your school and family accounts in minutes.
+          </p>
+          <div className="flex flex-wrap justify-center gap-4">
+            <Link href="/" className="btn btn-red btn-lg">
+              Launch Code Studio
+            </Link>
+            <Link href="/onboard" className="btn btn-outline-white btn-lg">
+              Get Started
+            </Link>
           </div>
-        </section>
         </MotionRise>
-
-      </main>
+      </section>
 
       <SiteFooter />
-    </div>
+    </main>
   );
 }
