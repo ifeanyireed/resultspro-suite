@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
 
 class SchoolSettingsPage extends StatelessWidget {
   const SchoolSettingsPage({super.key});

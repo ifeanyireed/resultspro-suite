@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/scroll_reveal.dart';
 
 class AttendanceRegisterPage extends StatefulWidget {
   const AttendanceRegisterPage({super.key});
