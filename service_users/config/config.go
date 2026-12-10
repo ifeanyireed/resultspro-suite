@@ -81,7 +81,7 @@ func InitConfig() {
 	}
 	TermiiChannel = strings.TrimSpace(os.Getenv("TERMII_CHANNEL"))
 	if TermiiChannel == "" {
-		TermiiChannel = "dnd"
+		TermiiChannel = "generic"
 	}
 
 	GoogleOAuthConfig = &oauth2.Config{

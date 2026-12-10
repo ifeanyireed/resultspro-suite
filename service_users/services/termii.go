@@ -58,7 +58,7 @@ func NewTermiiClientFromConfig() *TermiiClient {
 
 	channel := strings.TrimSpace(config.TermiiChannel)
 	if channel == "" {
-		channel = "dnd"
+		channel = "generic"
 	}
 
 	return &TermiiClient{
@@ -97,7 +97,7 @@ func (c *TermiiClient) SendSMS(ctx context.Context, to, message string) (*Termii
 
 	channel := strings.TrimSpace(c.Channel)
 	if channel == "" {
-		channel = "dnd"
+		channel = "generic"
 	}
 
 	baseURL := strings.TrimRight(strings.TrimSpace(c.BaseURL), "/")
