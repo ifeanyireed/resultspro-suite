@@ -1,6 +1,6 @@
 # Scholars.ng / ResultsPRO Suite — Release Status
 
-**Last Updated:** 2026-12-08  
+**Last Updated:** 2026-12-10  
 **Overall Release Assessment:** `NOT READY`  
 **Scope Note:** `examspro` (`service_examspro`) and `coursespro` (`service_coursespro`) are **excluded from the CampusPRO integration matrix** per developer directive.
 
@@ -13,16 +13,17 @@
 | Phase 0 | Environment Discovery | `PASSED` | [PROJECT_INVENTORY.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/PROJECT_INVENTORY.md) | Read-only discovery complete; scope updated |
 | Phase 1 | Architecture & Dependency Audit | `PASSED` | [ARCHITECTURE_AUDIT.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/ARCHITECTURE_AUDIT.md) | 6 in-scope apps + `service_users` + mobile audited; P0/P1 gaps identified |
 | Phase 2 | Application Readiness Audit | `PASSED` | [APPLICATION_READINESS.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/APPLICATION_READINESS.md) | Audited all in-scope web/Go apps + Flutter mobile app; `BUG-007`..`BUG-010` logged |
-| Phase 3 | Automated Testing (Level 1: Code/API) | `PASSED (Local)` | [AUTOMATED_TEST_REPORT.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/AUTOMATED_TEST_REPORT.md) | All Go unit/regression tests & all 7 Next.js `tsc` + `next build` checks pass. Live Render HTTP smoke deferred to Phase 4 (outbound curl blocked in sandbox). |
-| Phase 4 | Interactive Frontend Testing (Level 2: Browser) | `IN PROGRESS` | [FRONTEND_TEST_REPORT.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/FRONTEND_TEST_REPORT.md) · [MODULE_TEST_MATRIX.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/MODULE_TEST_MATRIX.md) | Batches 1 & 2 (`FT-001`–`FT-006`) `PASSED`; Batch 3 (`FT-007`–`FT-009`) issued |
+| Phase 3 | Automated Testing (Level 1: Code/API) | `PASSED (Local)` | [AUTOMATED_TEST_REPORT.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/AUTOMATED_TEST_REPORT.md) | Go tests (`service_tutorspro` incl. `lesson_assessment_test.go`) & `tutorspro` `tsc` + `eslint` (`0` errors) re-verified 2026-12-10. Live HTTP smoke deferred to Phase 4. |
+| Phase 4 | Interactive Frontend Testing (Level 2: Browser) | `IN PROGRESS` | [FRONTEND_TEST_REPORT.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/FRONTEND_TEST_REPORT.md) · [MODULE_TEST_MATRIX.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/MODULE_TEST_MATRIX.md) | Batches 1 & 2 (`FT-001`–`FT-006`) `PASSED`; Batch 3 (`FT-007`–`FT-009`) pending developer run (`BUG-015`/`BUG-016` flagged in `tutorspro`). |
 | Phase 5 | Cross-App E2E Testing (Level 3: Ecosystem) | `NOT STARTED` | `END_TO_END_TEST_REPORT.md` | — |
-| Phase 6 | Bug Management & Fixing | `IN PROGRESS` | [BUG_REGISTER.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/BUG_REGISTER.md) | `BUG-001`..`BUG-004` fixed & Level 1 verified; `BUG-005`, `BUG-006` open |
+| Phase 6 | Bug Management & Fixing | `IN PROGRESS` | [BUG_REGISTER.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/BUG_REGISTER.md) | `BUG-001`..`BUG-004`, `BUG-007`, `BUG-009`..`BUG-014` fixed; `BUG-005`, `BUG-006`, `BUG-015`, `BUG-016` open; `BUG-008` needs Flutter re-verification. |
 | Phase 7 | Security & Production Readiness | `NOT STARTED` | `PRODUCTION_READINESS.md` | — |
 | Phase 8 | Deployment & Release | `NOT STARTED` | `DEPLOYMENT_REPORT.md` | — |
 
 ---
 
 ## Active Blockers
-1. **P1 Build/Tooling (`service_users` — `BUG-005`):** `go build ./...` / `go vet ./...` / `go test ./...` fails due to multiple `func main()` files in `scripts/` and `seed/`.
-2. **P2 Lint/CI (`BUG-006`):** All 5 linted frontends fail `npm run lint` (`scholars_ng/web_app`, `admin`, `resultspro`, `classroompro`, `tutorspro`).
-3. **Resolved in this session (Level 1 verified):** `BUG-001` (`service_campuspro` JWT auth), `BUG-002` (`service_resultspro` cross-tenant alias), `BUG-003` (`service_classroompro`/`service_tutorspro` CORS tenant headers), `BUG-004` (`service_puzzlepro` Dockerfile Go version).
+1. **P1 Auth (`tutorspro` — `BUG-015`, `BUG-016`):** Login cookie race (`void persistClientSession` before `router.push`) and broken `/parent/login` endpoint (`/auth/login` instead of `${USERS_API}/api/v1/auth/login`) + `/contact` Forgot Password link.
+2. **P1 Build/Tooling (`service_users` — `BUG-005`):** `go build ./...` / `go vet ./...` / `go test ./...` fails due to multiple `func main()` files in `scripts/` and `seed/`.
+3. **P1 Mobile Verification (`scholars_ng/mobile_app` — `BUG-008`):** `pubspec.yaml` & API/session wiring updated on `dev`; `flutter analyze` / `flutter test` require verification outside sandbox.
+4. **P2 Lint/CI (`BUG-006`):** `scholars_ng/web_app`, `admin`, `resultspro`, and `classroompro` fail `npm run lint` (`tutorspro` now passes with `0 errors`).
