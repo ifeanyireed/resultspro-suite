@@ -1306,12 +1306,23 @@ func HandlePlayerSendContactForm(w http.ResponseWriter, r *http.Request) {
 		Phone    string `json:"phone"`
 		Category string `json:"category"`
 		Message  string `json:"message"`
+		To       string `json:"to"`
+		Source   string `json:"source"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Name == "" || req.Email == "" || req.Message == "" {
 		utils.JSONError(w, http.StatusBadRequest, "name, email, and message are required")
 		return
 	}
-	err := utils.DefaultPuzzleMailer.SendContactMessageEmail(req.Name, req.Email, req.Phone, req.Category, req.Message)
+	to := "hello@resultspro.ng"
+	switch strings.ToLower(strings.TrimSpace(req.To)) {
+	case "tutors@resultspro.ng", "support@resultspro.ng", "hello@resultspro.ng":
+		to = strings.ToLower(strings.TrimSpace(req.To))
+	}
+	source := strings.TrimSpace(req.Source)
+	if source == "" {
+		source = "PuzzlePro"
+	}
+	err := utils.DefaultPuzzleMailer.SendContactMessageEmailTo(to, source, req.Name, req.Email, req.Phone, req.Category, req.Message)
 	if err != nil {
 		utils.JSONError(w, http.StatusInternalServerError, "Failed to deliver message")
 		return

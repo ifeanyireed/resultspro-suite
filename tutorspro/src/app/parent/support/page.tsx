@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '@/store/useAuthStore';
 import api from '@/lib/api';
+import { getStoredAccessToken } from '@/lib/auth/clientSession';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 import { IconLoader2 } from '@tabler/icons-react';
 import { RoleGate } from '@/components/RoleGate';
@@ -26,15 +27,16 @@ export default function ParentSupport() {
   const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
 
   const fetchTickets = async () => {
+    if (!getStoredAccessToken() || !USERS_API) {
+      setLoading(false);
+      return;
+    }
     try {
       const res = await api.get('/api/v1/support/tickets', { baseURL: USERS_API });
-      setTickets(res.data || []);
-    } catch (err) {
-      console.error(err);
-      // Fallback mock data if backend isn't ready
-      setTickets([
-        { id: 1, subject: "Cannot join live class", message: "The button is disabled when I try to join.", status: "resolved", created_at: new Date().toISOString() }
-      ]);
+      setTickets(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      console.warn('Unable to load support tickets');
+      setTickets([]);
     } finally {
       setLoading(false);
     }
@@ -55,8 +57,8 @@ export default function ParentSupport() {
       setMessage('');
       fetchTickets();
       alert('Ticket submitted successfully!');
-    } catch (err) {
-      console.error(err);
+    } catch {
+      console.warn('Failed to submit support ticket');
       alert('Failed to submit ticket');
     } finally {
       setSubmitting(false);
@@ -65,8 +67,7 @@ export default function ParentSupport() {
 
   return (
     <RoleGate allowedRoles={["PARENT", "SUPERADMIN"]}>
-      <main className="min-h-screen bg-gray-50 pb-24">
-        <div className="max-w-4xl mx-auto px-4 md:px-8 pt-12 space-y-8">
+      <div className="space-y-8 mt-2">
           <MotionRise>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Support Center</h1>
             <p className="text-gray-500">Need help? Submit a ticket and our team will get back to you shortly.</p>
@@ -158,7 +159,6 @@ export default function ParentSupport() {
             )}
           </MotionRise>
         </div>
-      </main>
     </RoleGate>
   );
 }

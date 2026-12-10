@@ -2,24 +2,57 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { MotionRise } from "@/components/ScrollRiseProvider";
-import { IconMail as Mail, IconPhone as Phone, IconMapPin as MapPin, IconSend as Send, IconMessageCircle as MessageCircle, IconLoader2 as Loader2 } from '@tabler/icons-react';
+import { IconMail as Mail, IconPhone as Phone, IconMapPin as MapPin, IconSend as Send, IconLoader2 as Loader2, IconCircleCheck as CheckCircle2 } from '@tabler/icons-react';
 import { useState, useEffect } from "react";
-import api from "@/lib/api";
+import api, { USERS_API } from "@/lib/api";
+import axios from "axios";
 
 export default function ContactPage() {
   const [contactInfo, setContactInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [category, setCategory] = useState("General Inquiry");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      await axios.post(`${USERS_API}/api/v1/contact/send`, {
+        name: name.trim(),
+        email: email.trim(),
+        category,
+        message: message.trim(),
+        to: "tutors@resultspro.ng",
+        source: "TutorsPRO",
+      });
+      setSubmitted(true);
+      setName("");
+      setEmail("");
+      setCategory("General Inquiry");
+      setMessage("");
+    } catch (err: any) {
+      setSubmitError(err?.response?.data?.error || err?.response?.data?.message || "Failed to send message. Please try again or email tutors@resultspro.ng directly.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     const fetchContactInfo = async () => {
       try {
         const res = await api.get('/public/content/contact_info');
         setContactInfo(res.data);
-      } catch (err) {
-        console.error("Failed to fetch contact info, using fallbacks.");
+      } catch {
+        console.warn("Failed to fetch contact info, using fallbacks.");
         setContactInfo({
-          email: "hello@tutorspro.ng",
-          phone: "+234 (0) 800 123 4567",
+          email: "tutors@resultspro.ng",
+          phone: "+234 (0) 803 542 8870",
           office: "Lagos, Nigeria"
         });
       } finally {
@@ -41,15 +74,25 @@ export default function ContactPage() {
     <main className="min-h-screen bg-light" style={{ background: 'var(--color-nets-light)' }}>
       <Navbar />
       
-      {/* Hero Section */}
-      <section className="bg-navy text-white text-center" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '12rem', paddingBottom: '6rem' }}>
-        <div className="container-nets">
+      {/* Navy Hero Section */}
+      <section className="bg-navy text-white text-center relative overflow-hidden" style={{ background: 'var(--color-nets-navy-dark)', paddingTop: '10rem', paddingBottom: '6rem', marginTop: '-72px' }}>
+        <div aria-hidden className="absolute inset-0 z-0 opacity-20">
+          <img src="/photo04.jpeg" alt="" className="w-full h-full object-cover" />
+        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0"
+          style={{
+            background: "linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.82) 55%, rgba(13,16,96,0.65) 100%)",
+          }}
+        />
+        <div className="container-nets relative z-10">
           <MotionRise className="max-w-3xl mx-auto">
-            <div className="overline-dark" style={{ marginBottom: '1.5rem' }}>Get In Touch</div>
-            <h1 className="fw-300" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
-              Contact <span style={{ fontWeight: 700, color: 'var(--primary)' }}>Us.</span>
+            <div className="overline-dark justify-center" style={{ marginBottom: '1.25rem' }}>Get In Touch</div>
+            <h1 className="fw-300 text-white" style={{ fontSize: 'clamp(2.5rem, 4vw, 3.5rem)', lineHeight: 1.1, marginBottom: '1.5rem' }}>
+              Contact <span style={{ fontWeight: 700, color: 'var(--color-nets-red)' }}>Us.</span>
             </h1>
-            <p className="text-body-lg text-white/70">
+            <p className="text-body-lg text-white/75">
               Have questions or need support? We&apos;re here to help.
             </p>
           </MotionRise>
@@ -103,12 +146,36 @@ export default function ContactPage() {
 
             {/* Contact Form */}
             <MotionRise delay={0.1} className="p-8 md:p-12 rounded-sm bg-white border border-gray-200 shadow-sm">
-               <form className="space-y-6">
+               {submitted ? (
+                 <div className="p-8 rounded-sm bg-emerald-50 border border-emerald-200 text-center space-y-4">
+                   <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                   <h3 className="text-xl fw-700 text-navy">Message Sent!</h3>
+                   <p className="text-sm text-muted">
+                     Thank you for reaching out. Your message has been sent to <strong>tutors@resultspro.ng</strong> and our team will respond within 24 hours.
+                   </p>
+                   <button
+                     type="button"
+                     onClick={() => setSubmitted(false)}
+                     className="btn btn-outline-navy text-sm cursor-pointer"
+                   >
+                     Send Another Message
+                   </button>
+                 </div>
+               ) : (
+               <form onSubmit={handleSubmit} className="space-y-6">
+                 {submitError && (
+                   <div className="p-3 text-sm rounded-sm border border-red-200 bg-red-50 text-red-700">
+                     {submitError}
+                   </div>
+                 )}
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                    <div className="space-y-2">
                       <label className="text-xs fw-600 uppercase tracking-widest text-muted">Full Name</label>
                       <input 
                         type="text" 
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
                         placeholder="John Doe"
                         className="w-full bg-light border border-gray-200 rounded-sm py-4 px-6 text-navy placeholder:text-muted focus:outline-none"
                       />
@@ -117,6 +184,9 @@ export default function ContactPage() {
                       <label className="text-xs fw-600 uppercase tracking-widest text-muted">Email Address</label>
                       <input 
                         type="email" 
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
                         placeholder="john@example.com"
                         className="w-full bg-light border border-gray-200 rounded-sm py-4 px-6 text-navy placeholder:text-muted focus:outline-none"
                       />
@@ -125,7 +195,11 @@ export default function ContactPage() {
 
                  <div className="space-y-2">
                     <label className="text-xs fw-600 uppercase tracking-widest text-muted">Subject</label>
-                    <select className="w-full bg-light border border-gray-200 rounded-sm py-4 px-6 text-navy focus:outline-none appearance-none">
+                    <select
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="w-full bg-light border border-gray-200 rounded-sm py-4 px-6 text-navy focus:outline-none appearance-none"
+                    >
                        <option>General Inquiry</option>
                        <option>Technical Support</option>
                        <option>Partnership</option>
@@ -137,15 +211,24 @@ export default function ContactPage() {
                     <label className="text-xs fw-600 uppercase tracking-widest text-muted">Message</label>
                     <textarea 
                       rows={5}
+                      required
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
                       placeholder="Tell us how we can help..."
                       className="w-full bg-light border border-gray-200 rounded-sm py-4 px-6 text-navy placeholder:text-muted focus:outline-none resize-none"
                     ></textarea>
                  </div>
 
-                 <button className="btn btn-red w-full flex items-center justify-center gap-2" style={{ background: 'var(--primary)', borderColor: 'var(--primary)' }}>
-                   Send Message <Send size={20} />
+                 <button
+                   type="submit"
+                   disabled={submitting}
+                   className="btn btn-red w-full flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                   style={{ background: 'var(--primary)', borderColor: 'var(--primary)' }}
+                 >
+                   {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Send Message <Send size={20} /></>}
                  </button>
                </form>
+               )}
             </MotionRise>
           </div>
         </div>

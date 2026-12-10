@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   IconKey,
   IconSearch,
@@ -14,13 +13,14 @@ import {
   IconLoader2,
   IconAlertCircle,
   IconX,
-  IconUserCheck,
-  IconUsers,
-  IconBuildingSkyscraper,
-  IconExternalLink,
   IconEye,
   IconEyeOff,
+  IconShieldCheck,
+  IconSparkles,
+  IconUsers,
 } from '@tabler/icons-react';
+import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { fetchGroupStudentsByCode } from '@/services/api';
 import { getCharacterAvatarUrl, getCdnUrl } from '@/utils/cdn';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
@@ -42,20 +42,17 @@ interface GroupInfo {
 }
 
 export default function StudentCodesPage() {
-  const router = useRouter();
-
   const [groupCodeInput, setGroupCodeInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  
+
   const [activeGroup, setActiveGroup] = useState<GroupInfo | null>(null);
   const [students, setStudents] = useState<StudentItem[]>([]);
   const [nameSearch, setNameSearch] = useState('');
-  
+
   const [copiedStudentId, setCopiedStudentId] = useState<string | null>(null);
   const [visibleCodeStudentId, setVisibleCodeStudentId] = useState<string | null>(null);
 
-  // Check URL query param e.g. /codes?code=grade-5-coding
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const codeParam = params.get('code');
@@ -106,324 +103,354 @@ export default function StudentCodesPage() {
   });
 
   return (
-    <main className="min-h-screen bg-slate-950 flex flex-col justify-between relative overflow-hidden font-sans select-none">
-      {/* Background QuickTime/MP4 Video with Dark Gradient Overlay */}
-      <div className="absolute inset-0 w-full h-full overflow-hidden z-0">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster={getCdnUrl('/images/login_bg_poster.jpg')}
-          aria-hidden="true"
-          tabIndex={-1}
-          onError={(e) => {
-            (e.target as HTMLElement).style.display = 'none';
+    <main
+      className="public-page min-h-screen bg-light flex flex-col"
+      style={{ background: 'var(--color-nets-light)' }}
+    >
+      <SiteHeader />
+
+      {/* Navy Hero Section with Split Lookup Card */}
+      <section
+        className="bg-navy text-white relative overflow-hidden"
+        style={{
+          background: 'var(--color-nets-navy-dark)',
+          paddingTop: '9.5rem',
+          paddingBottom: '5.5rem',
+          marginTop: '-72px',
+        }}
+      >
+        {/* Background Video / Poster */}
+        <div aria-hidden className="absolute inset-0 z-0 opacity-25">
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            poster={getCdnUrl('/images/login_bg_poster.jpg')}
+            tabIndex={-1}
+            onError={(e) => {
+              (e.target as HTMLElement).style.display = 'none';
+            }}
+            className="w-full h-full object-cover"
+          >
+            <source src={getCdnUrl('/login_bg.mp4')} type="video/mp4" />
+            <source src={getCdnUrl('/login_bg.mov')} type="video/quicktime" />
+          </video>
+        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0"
+          style={{
+            background:
+              'linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.85) 55%, rgba(13,16,96,0.68) 100%)',
           }}
-          className="absolute inset-0 w-full h-full object-cover filter brightness-85 contrast-105 z-0"
-        >
-          <source src={getCdnUrl('/login_bg.mp4')} type="video/mp4" />
-          <source src={getCdnUrl('/login_bg.mov')} type="video/quicktime" />
-        </video>
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-blue-950/85 to-slate-950/65 z-0" />
-      </div>
+        />
 
-
-
-      {/* Main Container Content */}
-      <div className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-6 lg:px-12 py-10 flex flex-col md:flex-row items-center justify-between gap-10">
-        
-        {/* Left Side Info Panel */}
-        <MotionRise className="hidden md:flex max-w-lg flex-col gap-6 text-white">
-          <div className="flex items-center gap-3">
-            <Image
-              src={getCdnUrl('/monkey1.svg')}
-              alt="PuzzlePro Logo"
-              width={56}
-              height={56}
-              className="object-contain drop-shadow-md shrink-0 transition-transform hover:scale-105"
-            />
-            <span className="font-normal text-xs tracking-widest uppercase text-amber-300">
-              Student Code Directory
-            </span>
-          </div>
-
-          <div>
-            <h1 className="text-4xl lg:text-5xl font-medium text-white leading-tight tracking-tight">
-              Student Self-Service, <br />
-              <span className="text-amber-400 font-medium">Instant Access Codes.</span>
-            </h1>
-            <p className="text-xs text-slate-200/90 mt-3 leading-relaxed font-normal">
-              Enter your 6-digit class Group Code provided by your teacher to search your name, grab your 8-digit passwordless code, and jump right into coding!
-            </p>
-          </div>
-
-          <MotionStagger className="grid grid-cols-2 gap-3 text-xs">
-            <MotionRise className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15">
-              <span className="text-amber-300 font-medium block mb-1">Group Self-Service</span>
-              <span className="text-[11px] text-slate-200/80">No need to wait for printed password sheets.</span>
-            </MotionRise>
-            <MotionRise delay={0.05} className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15">
-              <span className="text-amber-300 font-medium block mb-1">Instant Name Search</span>
-              <span className="text-[11px] text-slate-200/80">Type your name to locate your access code in seconds.</span>
-            </MotionRise>
-            <MotionRise delay={0.1} className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15">
-              <span className="text-amber-300 font-medium block mb-1">One-Click Copy</span>
-              <span className="text-[11px] text-slate-200/80">Click copy and paste your code directly into sign in.</span>
-            </MotionRise>
-            <MotionRise delay={0.15} className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15">
-              <span className="text-amber-300 font-medium block mb-1">6-Digit Serial Code</span>
-              <span className="text-[11px] text-slate-200/80">Search by your class 6-digit serial number.</span>
-            </MotionRise>
-          </MotionStagger>
-
-          <div className="text-[10px] text-slate-400 font-normal uppercase tracking-wider mt-2">
-            © 2026 PuzzlePro Student Directory. All rights reserved.
-          </div>
-        </MotionRise>
-
-        {/* Right Side Glass Card (Step 1: Enter Group Code / Step 2: Student Directory) */}
-        <MotionRise delay={0.1} className="relative z-10 w-full max-w-[460px] bg-slate-900/80 md:bg-white/95 p-7 rounded-[28px] border border-white/20 md:border-white/60 shadow-2xl backdrop-blur-xl flex flex-col gap-5">
-          
-          {!activeGroup ? (
-            /* STEP 1: ENTER GROUP CODE FORM */
-            <div className="flex flex-col gap-4">
-              <div className="text-center md:text-left flex flex-col items-center md:items-start">
-                <Image
-                  src={getCdnUrl('/monkey1.svg')}
-                  alt="PuzzlePro Logo"
-                  width={48}
-                  height={48}
-                  className="object-contain mb-2 drop-shadow-md shrink-0 transition-transform hover:scale-105"
-                />
-                <h2 className="text-xl font-medium text-white md:text-slate-900 tracking-tight">
-                  Enter 6-Digit Group Code
-                </h2>
-                <p className="text-[10px] text-slate-400 md:text-slate-500 font-normal uppercase tracking-wide mt-0.5">
-                  Get student access codes for your class
-                </p>
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleLookupGroup();
-                }}
-                className="space-y-4"
+        <div className="container-nets relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            {/* Left Info Column */}
+            <MotionRise className="lg:col-span-7 space-y-6">
+              <div className="overline-dark">Student Code Directory</div>
+              <h1
+                className="fw-300 text-white"
+                style={{ fontSize: 'clamp(2.25rem, 4vw, 3.6rem)', lineHeight: 1.08 }}
               >
-                {errorMessage && (
-                  <div className="bg-red-500/10 md:bg-red-50 text-red-400 md:text-red-700 text-[11px] font-normal p-3 rounded-xl border border-red-500/20 md:border-red-200 flex items-center gap-2 animate-fade-in-up">
-                    <IconAlertCircle className="w-4 h-4 shrink-0" />
-                    <span>{errorMessage}</span>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-[9px] font-normal text-slate-300 md:text-slate-600 uppercase mb-1.5 tracking-wider">
-                    6-Digit Serial Group Code
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      placeholder="e.g. 784912 or 592810"
-                      value={groupCodeInput}
-                      onChange={(e) => {
-                        setGroupCodeInput(e.target.value);
-                        setErrorMessage('');
-                      }}
-                      required
-                      maxLength={12}
-                      className="w-full pl-10 pr-4 py-3 bg-slate-950/50 md:bg-white border border-white/10 md:border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 shadow-sm text-sm font-mono font-bold tracking-widest text-white md:text-slate-900 transition-all duration-200 placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal"
-                    />
-                    <IconKey className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isLoading || !groupCodeInput.trim()}
-                  className="w-full py-3 px-4 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-medium rounded-xl text-xs shadow-md border border-amber-600/30 transition-all duration-200 flex items-center justify-center space-x-2 cursor-pointer"
-                >
-                  {isLoading ? (
-                    <>
-                      <IconLoader2 className="w-4 h-4 animate-spin shrink-0" />
-                      <span>Finding Group...</span>
-                    </>
-                  ) : (
-                    <>
-                      <IconSearch className="w-4 h-4 shrink-0" />
-                      <span>Find My Group</span>
-                    </>
-                  )}
-                </button>
-              </form>
-            </div>
-          ) : (
-            /* STEP 2: GROUP FOUND & STUDENT DIRECTORY SEARCH */
-            <div className="flex flex-col gap-4">
-              {/* Back to Group Input */}
-              <div className="flex items-center justify-between">
-                <button
-                  onClick={() => {
-                    setActiveGroup(null);
-                    setStudents([]);
-                    setNameSearch('');
-                  }}
-                  className="text-xs text-slate-400 hover:text-white md:text-slate-600 md:hover:text-slate-900 transition flex items-center space-x-1 cursor-pointer"
-                >
-                  <IconArrowLeft className="w-3.5 h-3.5" />
-                  <span>Enter Different Code</span>
-                </button>
-
-                <span className="text-[10px] bg-amber-500/20 text-amber-300 md:text-amber-800 px-2 py-0.5 rounded-full font-mono border border-amber-500/30">
-                  {activeGroup.code}
+                Student Self-Service, <br />
+                <span style={{ fontWeight: 700, color: 'var(--color-nets-red)' }}>
+                  Instant Access Codes.
                 </span>
-              </div>
+              </h1>
+              <p className="text-body-lg" style={{ color: 'rgba(255,255,255,0.78)', maxWidth: '580px' }}>
+                Enter your 6-digit class Group Code provided by your teacher to search your name, grab your 8-digit passwordless code, and jump right into the PuzzlePRO Code Studio.
+              </p>
 
-              {/* Group Title Card */}
-              <div className="bg-slate-950/60 md:bg-slate-50 p-4 rounded-2xl border border-white/10 md:border-slate-200 flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 md:text-amber-700 flex items-center justify-center shrink-0">
-                  <IconSchool className="w-5 h-5" />
+              <div className="flex flex-wrap gap-6 pt-2 text-xs text-white/85">
+                <div className="flex items-center gap-2">
+                  <IconShieldCheck className="w-4 h-4 text-[#FBBC04]" />
+                  <span>Passwordless 8-Digit Student Sign-In</span>
                 </div>
-                <div className="overflow-hidden">
-                  <h3 className="text-sm font-medium text-white md:text-slate-900 truncate">
-                    {activeGroup.name}
-                  </h3>
-                  <p className="text-[11px] text-slate-400 md:text-slate-500 truncate flex items-center space-x-1">
-                    <span>{activeGroup.school_name || 'School'}</span>
-                    {activeGroup.centre_name && (
-                      <>
-                        <span>•</span>
-                        <span>{activeGroup.centre_name}</span>
-                      </>
-                    )}
-                  </p>
+                <div className="flex items-center gap-2">
+                  <IconUsers className="w-4 h-4 text-[#FBBC04]" />
+                  <span>Synced Class &amp; Cohort Rosters</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <IconSparkles className="w-4 h-4 text-[#FBBC04]" />
+                  <span>One-Click Copy to Studio</span>
                 </div>
               </div>
+            </MotionRise>
 
-              {/* Search Name Input */}
-              <div>
-                <label className="block text-[9px] font-normal text-slate-300 md:text-slate-600 uppercase mb-1 tracking-wider">
-                  Search Your Name
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Type your name..."
-                    value={nameSearch}
-                    onChange={(e) => setNameSearch(e.target.value)}
-                    className="w-full pl-9 pr-8 py-2.5 bg-slate-950/50 md:bg-white border border-white/10 md:border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 text-xs font-normal text-white md:text-slate-900 placeholder:text-slate-400"
-                  />
-                  <IconSearch className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  {nameSearch && (
-                    <button
-                      onClick={() => setNameSearch('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white md:hover:text-slate-800"
+            {/* Right Lookup Card */}
+            <MotionRise delay={0.1} className="lg:col-span-5">
+              <div className="bg-white rounded-2xl p-6 md:p-8 shadow-2xl border border-gray-100 text-gray-900">
+                {!activeGroup ? (
+                  <div className="flex flex-col gap-5">
+                    <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#0D1060] bg-amber-100 px-2.5 py-1 rounded-sm">
+                          PuzzlePRO Directory
+                        </span>
+                        <h2 className="text-xl fw-700 text-gray-900 mt-2">
+                          Enter 6-Digit Group Code
+                        </h2>
+                        <p className="text-xs text-muted mt-0.5">
+                          Look up your personal 8-digit studio login code
+                        </p>
+                      </div>
+                      <Image
+                        src={getCdnUrl('/monkey1.svg')}
+                        alt="PuzzlePRO Logo"
+                        width={44}
+                        height={44}
+                        className="object-contain shrink-0"
+                      />
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleLookupGroup();
+                      }}
+                      className="space-y-4"
                     >
-                      <IconX className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Students List Container */}
-              <div className="max-h-[320px] overflow-y-auto space-y-2.5 pr-1 scrollbar-thin scrollbar-thumb-slate-700">
-                {filteredStudents.map((st) => {
-                  const isCopied = copiedStudentId === st.id;
-                  const isVisible = visibleCodeStudentId === st.id;
-                  const formattedCode = st.student_code || '8492-1048';
-
-                  return (
-                    <div
-                      key={st.id}
-                      className="p-3 bg-slate-950/40 md:bg-white rounded-2xl border border-white/10 md:border-slate-200/90 shadow-xs flex items-center justify-between gap-2 hover:border-amber-400/50 transition"
-                    >
-                      <div className="flex items-center space-x-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 overflow-hidden shrink-0">
-                          <Image
-                            src={getCharacterAvatarUrl(st.avatar)}
-                            alt={st.name}
-                            width={36}
-                            height={36}
-                            className="object-cover w-full h-full"
-                          />
+                      {errorMessage && (
+                        <div className="bg-red-50 text-red-700 text-xs p-3 rounded-sm border border-red-200 flex items-center gap-2">
+                          <IconAlertCircle className="w-4 h-4 shrink-0" />
+                          <span>{errorMessage}</span>
                         </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-medium text-white md:text-slate-900 truncate">
-                            {st.name}
-                          </div>
-                          <div className="flex items-center space-x-1.5 mt-0.5">
-                            <span className="text-[10px] font-mono font-bold text-amber-400 md:text-amber-700 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-500/20">
-                              {isVisible ? formattedCode : '••••-••••'}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setVisibleCodeStudentId(isVisible ? null : st.id)}
-                              className="text-slate-400 hover:text-white md:hover:text-slate-700"
-                              title={isVisible ? 'Hide Code' : 'Show Code'}
-                            >
-                              {isVisible ? <IconEyeOff className="w-3.5 h-3.5" /> : <IconEye className="w-3.5 h-3.5" />}
-                            </button>
-                          </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs fw-700 text-gray-700 uppercase mb-1.5 tracking-wider">
+                          6-Digit Serial Group Code
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            placeholder="e.g. 784912 or 592810"
+                            value={groupCodeInput}
+                            onChange={(e) => {
+                              setGroupCodeInput(e.target.value);
+                              setErrorMessage('');
+                            }}
+                            required
+                            maxLength={12}
+                            className="w-full h-12 pl-10 pr-4 bg-nets-light border border-gray-300 rounded-sm focus:outline-none focus:border-[#0D1060] focus:bg-white text-sm font-mono font-bold tracking-widest text-gray-900 placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal"
+                          />
+                          <IconKey className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         </div>
                       </div>
 
-                      <div className="flex items-center space-x-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleCopyCode(st.id, formattedCode)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-medium transition flex items-center space-x-1 cursor-pointer ${
-                            isCopied
-                              ? 'bg-emerald-500 text-white shadow-sm'
-                              : 'bg-amber-400 hover:bg-amber-300 text-slate-950 border border-amber-500'
-                          }`}
-                          title="Copy Access Code"
-                        >
-                          {isCopied ? (
-                            <>
-                              <IconCheck className="w-3.5 h-3.5" />
-                              <span>Copied!</span>
-                            </>
-                          ) : (
-                            <>
-                              <IconCopy className="w-3.5 h-3.5" />
-                              <span>Copy</span>
-                            </>
-                          )}
-                        </button>
+                      <button
+                        type="submit"
+                        disabled={isLoading || !groupCodeInput.trim()}
+                        className="btn btn-red w-full disabled:opacity-50"
+                      >
+                        {isLoading ? (
+                          <>
+                            <IconLoader2 className="w-4 h-4 animate-spin shrink-0" />
+                            <span>Finding Group...</span>
+                          </>
+                        ) : (
+                          <>
+                            <IconSearch className="w-4 h-4 shrink-0" />
+                            <span>Find My Group</span>
+                          </>
+                        )}
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveGroup(null);
+                          setStudents([]);
+                          setNameSearch('');
+                        }}
+                        className="text-xs text-muted hover:text-navy transition flex items-center gap-1 cursor-pointer fw-600"
+                      >
+                        <IconArrowLeft className="w-3.5 h-3.5" />
+                        <span>Enter Different Code</span>
+                      </button>
+
+                      <span className="text-[11px] bg-amber-100 text-[#0D1060] px-2.5 py-0.5 rounded-sm font-mono fw-700 border border-amber-300">
+                        {activeGroup.code}
+                      </span>
+                    </div>
+
+                    <div className="bg-nets-light p-4 rounded-sm border border-gray-200 flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-sm bg-[#0D1060] text-[#FBBC04] flex items-center justify-center shrink-0">
+                        <IconSchool className="w-5 h-5" />
+                      </div>
+                      <div className="overflow-hidden">
+                        <h3 className="text-sm fw-700 text-gray-900 truncate">{activeGroup.name}</h3>
+                        <p className="text-xs text-muted truncate">
+                          {activeGroup.school_name || 'School'}
+                          {activeGroup.centre_name ? ` • ${activeGroup.centre_name}` : ''}
+                        </p>
                       </div>
                     </div>
-                  );
-                })}
 
-                {filteredStudents.length === 0 && (
-                  <div className="py-8 text-center text-slate-400 text-xs font-normal">
-                    {nameSearch
-                      ? `No student found matching "${nameSearch}".`
-                      : 'No students registered in this group yet.'}
+                    <div>
+                      <label className="block text-[11px] fw-700 text-gray-700 uppercase mb-1 tracking-wider">
+                        Search Your Name
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          placeholder="Type your name..."
+                          value={nameSearch}
+                          onChange={(e) => setNameSearch(e.target.value)}
+                          className="w-full pl-9 pr-8 py-2.5 bg-white border border-gray-300 rounded-sm focus:outline-none focus:border-[#0D1060] text-xs text-gray-900 placeholder:text-gray-400"
+                        />
+                        <IconSearch className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        {nameSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setNameSearch('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-800 cursor-pointer"
+                          >
+                            <IconX className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="max-h-[300px] overflow-y-auto space-y-2 pr-1">
+                      {filteredStudents.map((st) => {
+                        const isCopied = copiedStudentId === st.id;
+                        const isVisible = visibleCodeStudentId === st.id;
+                        const formattedCode = st.student_code || '8492-1048';
+
+                        return (
+                          <div
+                            key={st.id}
+                            className="p-3 bg-white rounded-sm border border-gray-200 flex items-center justify-between gap-2 hover:border-[#0D1060] transition"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-full bg-gray-100 border border-gray-200 overflow-hidden shrink-0">
+                                <Image
+                                  src={getCharacterAvatarUrl(st.avatar)}
+                                  alt={st.name}
+                                  width={36}
+                                  height={36}
+                                  className="object-cover w-full h-full"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs fw-600 text-gray-900 truncate">{st.name}</div>
+                                <div className="flex items-center gap-1.5 mt-0.5">
+                                  <span className="text-[11px] font-mono fw-700 text-[#0D1060] bg-amber-50 px-1.5 py-0.5 rounded-sm border border-amber-200">
+                                    {isVisible ? formattedCode : '••••-••••'}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setVisibleCodeStudentId(isVisible ? null : st.id)}
+                                    className="text-gray-400 hover:text-gray-700 cursor-pointer"
+                                    title={isVisible ? 'Hide Code' : 'Show Code'}
+                                  >
+                                    {isVisible ? (
+                                      <IconEyeOff className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <IconEye className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleCopyCode(st.id, formattedCode)}
+                              className={`px-3 py-1.5 rounded-sm text-xs fw-600 transition flex items-center gap-1 cursor-pointer shrink-0 ${
+                                isCopied
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-[#FBBC04] hover:bg-[#E5A800] text-[#0D1060]'
+                              }`}
+                            >
+                              {isCopied ? (
+                                <>
+                                  <IconCheck className="w-3.5 h-3.5" />
+                                  <span>Copied!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <IconCopy className="w-3.5 h-3.5" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+
+                      {filteredStudents.length === 0 && (
+                        <div className="py-8 text-center text-muted text-xs">
+                          {nameSearch
+                            ? `No student found matching "${nameSearch}".`
+                            : 'No students registered in this group yet.'}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-3 border-t border-gray-200 flex items-center justify-between text-xs">
+                      <span className="text-muted">Got your code?</span>
+                      <Link href="/" className="text-navy fw-700 hover:underline">
+                        Open Code Studio →
+                      </Link>
+                    </div>
                   </div>
                 )}
               </div>
+            </MotionRise>
+          </div>
+        </div>
+      </section>
 
-              {/* Bottom Sign In Callout */}
-              <div className="pt-3 border-t border-slate-200/40 flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-normal">Got your code?</span>
-                <Link
-                  href="/schools"
-                  className="text-amber-400 md:text-amber-700 font-medium hover:underline flex items-center space-x-1"
-                >
-                  <span>Go to Sign In →</span>
-                </Link>
-              </div>
+      {/* White Section: How It Works */}
+      <section className="section-py bg-white border-b border-gray-200 flex-1">
+        <div className="container-nets">
+          <MotionRise className="text-center max-w-2xl mx-auto mb-12">
+            <div className="overline justify-center" style={{ marginBottom: '0.75rem' }}>
+              3-Step Access
             </div>
-          )}
-        </MotionRise>
-      </div>
+            <h2 className="text-d4 fw-400 text-gray-900">How Student Login Works</h2>
+          </MotionRise>
 
-      {/* Footer copyright */}
-      <footer className="relative z-20 w-full py-4 text-center text-[10px] text-slate-400 border-t border-white/10 bg-slate-950/60 backdrop-blur-md">
-        © 2026 PuzzlePro Learning Platform. Operated by ResultsPro. All rights reserved.
-      </footer>
+          <MotionStagger className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[
+              {
+                step: '01',
+                title: 'Enter Class Group Code',
+                desc: 'Use the 6-digit group serial code shared by your coding instructor or school coordinator.',
+              },
+              {
+                step: '02',
+                title: 'Find & Copy Your Code',
+                desc: 'Search your name in the synced class roster and copy your personal 8-digit access code.',
+              },
+              {
+                step: '03',
+                title: 'Launch Coding Quests',
+                desc: 'Paste your 8-digit code into the PuzzlePRO Code Studio to resume your stars, XP, and worlds.',
+              },
+            ].map((item, idx) => (
+              <MotionRise key={item.step} delay={idx * 0.06} className="nets-card p-8 space-y-3">
+                <div className="text-4xl fw-300" style={{ color: 'rgba(13,16,96,0.18)' }}>
+                  {item.step}
+                </div>
+                <h3 className="text-lg fw-600 text-gray-900">{item.title}</h3>
+                <p className="text-sm text-muted leading-relaxed">{item.desc}</p>
+              </MotionRise>
+            ))}
+          </MotionStagger>
+        </div>
+      </section>
+
+      <SiteFooter />
     </main>
   );
 }

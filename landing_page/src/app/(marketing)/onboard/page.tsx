@@ -187,7 +187,13 @@ export default function OnboardPage() {
         </MotionRise>
 
         {/* Bottom Nav / Next Button Section (Inline) */}
-        <div className="w-full border-t border-gray-200 flex justify-end" style={{ marginTop: '2rem', paddingTop: '2rem' }}>
+        <div className="w-full border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4" style={{ marginTop: '2rem', paddingTop: '2rem' }}>
+          <p className="text-sm text-gray-500 font-medium">
+            Already have an account?{' '}
+            <Link href="/login" className="text-blue-600 hover:text-blue-700 font-bold underline-offset-4 hover:underline">
+              Sign in
+            </Link>
+          </p>
           <Link
             href={getNextLink()}
             className={`h-[2.85rem] rounded-full font-bold text-sm flex items-center gap-2.5 transition-all ${selectedRole ? 'bg-[#708bf4] hover:bg-[#5f7ce3] text-white shadow-md hover:-translate-y-0.5' : 'bg-[#708bf4]/50 text-white/80 pointer-events-none'}`}

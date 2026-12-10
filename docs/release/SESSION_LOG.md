@@ -76,8 +76,25 @@
 ## Session 2026-12-08 — Phase Four (`FT-003` Passed), Role Switcher Gating & Footer Fixes
 - **Interactive Browser Results:**
   - `FT-003` (`resultspro` login, `/support`, `/dashboard`, and `service_campuspro` sync): **PASSED**.
+  - `FT-004` (`classroompro` login eye toggle, session cookie persistence, dev role switcher, `/terms`, `/privacy`): **PASSED**.
+  - `FT-005` (`scholars_ng/web_app` `.nip.io` LAN routing, dev role switcher, `/terms`, `/privacy`): **PASSED**.
+  - `FT-006` (`scholars_ng/landing_page` `/#campuspro-tour`, `/support`, `/terms`, `/privacy`, `@resultsprong` social links): **PASSED**.
 - **Fixes Applied & Verified (`tsc --noEmit`):**
   - Gated floating `"Switch Roles"` switcher to local dev (`NODE_ENV === 'development'` on `localhost`, `127.0.0.1`, `*.localhost`, `*.local`, `*.nip.io`, `*.sslip.io`, or private LAN IPv4) across `classroompro`, `resultspro`, and `scholars_ng/web_app` (`955411ee`).
   - Updated `tenant-greenwoodhigh` test accounts in Neon (`public.users`) and `scholars_ng/web_app` login/forgot-password references from `*@greenwood.scholars.ng` to `*@scholars.ng` (`02e6409c`).
   - Audited and fixed footer links, aligned `@resultsprong` social links, and added missing `/support`, `/terms`, `/privacy` pages across `scholars_ng/landing_page`, `classroompro`, `tutorspro`, and `scholars_ng/web_app` (`53b98f3f`).
-- **Git:** Pushed all commits cleanly to `origin/dev` (`4134a305`).
+  - Added `RESULTSPRO EDU SUITE` subtitle across public navbars and auth screens (`94631406`).
+  - Added `redirect_url` + `/reset-password` pages to `scholars_ng/web_app` & `resultspro` and dynamic LAN `allowedDevOrigins` (`*.*.<ip>.nip.io`) in `scholars_ng/web_app/next.config.ts` (`0da7a82f`).
+- **Git:** Pushed to `origin/dev` (`e5f0299f`) and merged to `origin/main` (`c31623b9`).
+
+## Session 2026-12-10 — Resume Audit (`dev` HEAD `6a82858e`) & Batch 3 Pre-Flight
+- **Repository Sync:** Reviewed 13 new commits on `dev` (`586f0e44`..`6a82858e`) affecting `tutorspro`, `service_tutorspro`, and `scholars_ng/mobile_app`.
+- **Level 1 Re-Verification:**
+  - `service_tutorspro`: `go build ./... && go vet ./... && go test ./...` **PASS** (`db`, `handlers` incl. `lesson_assessment_test.go`).
+  - `tutorspro`: `npx tsc --noEmit && npm run lint` **PASS** (`0 errors, 270 warnings` via `tutorspro/eslint.config.mjs`).
+  - `scholars_ng/mobile_app`: Confirmed `pubspec.yaml` now declares `http`, `flutter_secure_storage`, `sqflite`, and `path_provider` with `api_client.dart`, `suite_services.dart`, and `session_context.dart` wired; `flutter analyze` could not run inside the sandbox (`operation not permitted: flutter`).
+- **Pre-Flight Code Inspection (Batch 3 `FT-007`–`FT-009`):**
+  - Logged `BUG-015` (`P1`): `tutorspro/src/store/useAuthStore.ts` + `SharedLoginPage.tsx` login cookie race (`void persistClientSession` before `router.push`).
+  - Logged `BUG-016` (`P1`): `tutorspro/src/app/parent/login/page.tsx` posts to `/auth/login` on `service_tutorspro` instead of `${USERS_API}/api/v1/auth/login` and links Forgot Password to `/contact` instead of `/forgot-password`.
+  - Noted `admin` (`/login` -> `/overview`) uses `localStorage.getItem('resultspro_admin_token')` client-side (`DashboardLayout`) without edge `middleware.ts` or `/api/auth/session`.
+- **Updated Docs:** `BUG_REGISTER.md`, `RELEASE_STATUS.md`, `AUTOMATED_TEST_REPORT.md`, `SESSION_LOG.md`.

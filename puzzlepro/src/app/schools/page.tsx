@@ -11,8 +11,7 @@ import {
   IconSparkles,
   IconPlayerPlay,
 } from "@tabler/icons-react";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SiteFooter } from "@/components/SiteFooter";
+import { PuzzleProDashboardLayout } from "@/components/layout/ModernDashboardLayout";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
 
 interface CodingCohort {
@@ -80,12 +79,19 @@ const INITIAL_COHORTS: CodingCohort[] = [
 
 export default function PuzzleProSchoolsConsole() {
   const [selectedCampus, setSelectedCampus] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [cohorts, setCohorts] = useState<CodingCohort[]>(INITIAL_COHORTS);
 
-  const filteredCohorts =
-    selectedCampus === "ALL"
-      ? cohorts
-      : cohorts.filter((c) => c.campus === selectedCampus);
+  const filteredCohorts = cohorts.filter((c) => {
+    const matchesCampus = selectedCampus === "ALL" || c.campus === selectedCampus;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      c.campus.toLowerCase().includes(q) ||
+      c.className.toLowerCase().includes(q) ||
+      c.assignedWorldTitle.toLowerCase().includes(q);
+    return matchesCampus && matchesSearch;
+  });
 
   const handleAssignWorld = (cohortId: string, worldId: number) => {
     const world = WORLDS.find((w) => w.id === worldId);
@@ -100,74 +106,99 @@ export default function PuzzleProSchoolsConsole() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <SiteHeader />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-8 py-12 space-y-8">
+    <PuzzleProDashboardLayout
+      portalName="School Console"
+      portalSubtitle="CampusPRO Synced"
+      userName="School Coordinator"
+      userEmail="Laurel Academy · Multi-Campus"
+      userAvatar="/images/character2.jpg"
+      activeMenuKey="schools"
+      searchValue={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchPlaceholder="Search campuses, class cohorts, or coding worlds..."
+      headerRight={
+        <Link
+          href="/"
+          className="px-4 py-2 rounded-xl bg-[#146ef5] hover:bg-[#105bd1] text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+        >
+          <IconPlayerPlay className="w-3.5 h-3.5" />
+          <span>Launch Code Studio</span>
+        </Link>
+      }
+    >
+      <div className="flex flex-col gap-5 py-2">
         {/* Zero-Duplication Architecture Header */}
-        <MotionRise className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0D1060] text-white text-[10px] font-black uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#146ef5] text-white text-[10px] font-black uppercase tracking-wider">
               <IconSparkles className="w-3.5 h-3.5" />
               PuzzlePRO Coding &amp; Robotics · Rosters Synced Read-Only from CampusPRO
             </span>
-            <h1 className="text-2xl md:text-4xl font-extrabold text-gray-900 tracking-tight">
+            <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
               School Coding World &amp; Curriculum Assignment Console
             </h1>
             <p className="text-sm text-gray-500 leading-relaxed">
-              To maintain a single System of Record across Laurel Academy, <strong>School Campuses, Classes, Student Enrolment, and Subscriptions</strong> are managed exclusively in <strong>CampusPRO</strong>. Use this console to assign Blockly Coding Adventure Worlds (1–6) to synced CampusPRO classes and track algorithmic mastery.
+              To maintain a single System of Record across Laurel Academy,{" "}
+              <strong>School Campuses, Classes, Student Enrolment, and Subscriptions</strong> are
+              managed exclusively in <strong>CampusPRO</strong>. Use this console to assign Blockly
+              Coding Adventure Worlds (1–6) to synced CampusPRO classes and track algorithmic
+              mastery.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3 shrink-0">
+          <div className="flex flex-wrap gap-2.5 shrink-0">
             <Link
               href="/"
-              className="px-5 py-3 rounded-2xl bg-[#0D1060] text-white text-xs font-extrabold flex items-center gap-2 hover:bg-[#151980] transition-colors"
+              className="px-4 py-2.5 rounded-2xl bg-[#146ef5] hover:bg-[#105bd1] text-white text-xs font-extrabold flex items-center gap-2 transition-colors shadow-xs"
             >
               <IconPlayerPlay className="w-4 h-4" />
-              Launch 636 Coding Adventures
+              <span>Launch 636 Coding Adventures</span>
             </Link>
           </div>
         </MotionRise>
 
         {/* Campus Filter & Summary Cards */}
-        <MotionStagger className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#1565C0] flex items-center justify-center mb-3">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#146ef5] flex items-center justify-center mb-4">
               <IconBuildingSkyscraper className="w-5 h-5" />
             </div>
             <div className="text-2xl font-extrabold text-gray-900">3 Campuses</div>
-            <div className="text-xs font-bold text-gray-500 mt-0.5">
-              Ikeja · Lekki · Abuja (CampusPRO Synced)
+            <div className="text-xs font-bold text-gray-800 mt-1">Synced Campus Network</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">
+              Ikeja · Lekki · Abuja (CampusPRO)
             </div>
           </MotionRise>
 
-          <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3">
+          <MotionRise delay={0.05} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-4">
               <IconUsers className="w-5 h-5" />
             </div>
             <div className="text-2xl font-extrabold text-gray-900">160 Coders</div>
-            <div className="text-xs font-bold text-gray-500 mt-0.5">
+            <div className="text-xs font-bold text-gray-800 mt-1">Enrolled Learners</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">
               Active across 4 synced class cohorts
             </div>
           </MotionRise>
 
-          <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mb-3">
+          <MotionRise delay={0.1} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mb-4">
               <IconWorld className="w-5 h-5" />
             </div>
             <div className="text-2xl font-extrabold text-gray-900">636 Levels</div>
-            <div className="text-xs font-bold text-gray-500 mt-0.5">
+            <div className="text-xs font-bold text-gray-800 mt-1">Curriculum Quests</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">
               6 Progressive Coding &amp; AI Worlds
             </div>
           </MotionRise>
 
-          <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-            <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center mb-3">
+          <MotionRise delay={0.15} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center mb-4">
               <IconTrophy className="w-5 h-5" />
             </div>
             <div className="text-2xl font-extrabold text-gray-900">84.2%</div>
-            <div className="text-xs font-bold text-gray-500 mt-0.5">
+            <div className="text-xs font-bold text-gray-800 mt-1">Mastery Rate</div>
+            <div className="text-[11px] text-gray-500 mt-0.5">
               Average Cohort Challenge Completion
             </div>
           </MotionRise>
@@ -180,7 +211,7 @@ export default function PuzzleProSchoolsConsole() {
               <h2 className="text-lg font-extrabold text-gray-900">
                 CampusPRO Class Cohorts &amp; Assigned Coding Worlds
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 mt-0.5">
                 Assign the active PuzzlePRO Coding Adventure World for each CampusPRO class.
               </p>
             </div>
@@ -190,9 +221,9 @@ export default function PuzzleProSchoolsConsole() {
                   key={camp}
                   type="button"
                   onClick={() => setSelectedCampus(camp)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     selectedCampus === camp
-                      ? "bg-[#0D1060] text-white"
+                      ? "bg-[#146ef5] text-white shadow-xs"
                       : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                   }`}
                 >
@@ -216,11 +247,11 @@ export default function PuzzleProSchoolsConsole() {
               </thead>
               <tbody className="divide-y divide-gray-100 text-sm">
                 {filteredCohorts.map((cohort) => (
-                  <tr key={cohort.id} className="hover:bg-gray-50/80">
+                  <tr key={cohort.id} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-4 px-6 font-bold text-[#0D1060]">{cohort.campus}</td>
                     <td className="py-4 px-6 font-extrabold text-gray-900">{cohort.className}</td>
                     <td className="py-4 px-6">
-                      <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#1565C0] text-xs font-extrabold">
+                      <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#146ef5] text-xs font-extrabold">
                         {cohort.studentsCount} Students
                       </span>
                     </td>
@@ -230,7 +261,7 @@ export default function PuzzleProSchoolsConsole() {
                         onChange={(e) =>
                           handleAssignWorld(cohort.id, Number(e.target.value))
                         }
-                        className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#0D1060]"
+                        className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#146ef5] cursor-pointer"
                       >
                         {WORLDS.map((w) => (
                           <option key={w.id} value={w.id}>
@@ -250,13 +281,18 @@ export default function PuzzleProSchoolsConsole() {
                     </td>
                   </tr>
                 ))}
+                {filteredCohorts.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-xs text-gray-400">
+                      No class cohorts match your current filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
         </MotionRise>
-      </main>
-
-      <SiteFooter />
-    </div>
+      </div>
+    </PuzzleProDashboardLayout>
   );
 }

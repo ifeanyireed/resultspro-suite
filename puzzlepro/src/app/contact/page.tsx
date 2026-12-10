@@ -6,18 +6,16 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
 import { sendContactForm } from '@/services/api';
-import { 
-  IconMail, 
-  IconPhone, 
-  IconMapPin, 
-  IconClock, 
-  IconSend, 
-  IconCheck, 
-  IconMessage, 
-  IconHelp, 
-  IconChevronDown, 
-  IconSchool, 
-  IconUsers 
+import {
+  IconMail,
+  IconPhone,
+  IconMapPin,
+  IconClock,
+  IconSend,
+  IconCheck,
+  IconChevronDown,
+  IconSchool,
+  IconUsers,
 } from '@tabler/icons-react';
 
 export default function ContactPage() {
@@ -53,7 +51,7 @@ export default function ContactPage() {
   const faqs = [
     {
       q: 'How do I register a school or classroom for PuzzlePro?',
-      a: 'You can visit our School Portal (/schools) or complete the onboarding wizard (/onboarding). Alternatively, call us at +234 803 542 8870 or email hello@resultspro.ng for bulk student licensing and custom school setup.',
+      a: 'You can visit our School Portal (/schools) or complete the onboarding wizard (/onboard). Alternatively, call us at +234 803 542 8870 or email hello@resultspro.ng for bulk student licensing and custom school setup.',
     },
     {
       q: 'Is PuzzlePro suitable for complete beginners with no prior coding experience?',
@@ -70,298 +68,308 @@ export default function ContactPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col overflow-y-auto w-screen select-text">
+    <main
+      className="public-page min-h-screen bg-light flex flex-col"
+      style={{ background: 'var(--color-nets-light)' }}
+    >
       <SiteHeader />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
-        
-        {/* HERO SECTION */}
-        <MotionRise>
-        <section className="text-center space-y-4 pt-4 sm:pt-8">
-          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 text-xs sm:text-sm font-bold uppercase tracking-wider shadow-xs">
-            <IconMessage className="w-4 h-4 text-amber-600" />
-            <span>We Are Here to Help</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl font-black font-varela tracking-tight text-slate-900 max-w-3xl mx-auto">
-            Get in Touch With PuzzlePro
-          </h1>
-
-          <p className="text-slate-600 text-sm sm:text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
-            Have questions about school licensing, curriculum integration, or need technical assistance with your family account? Send us a message or contact us directly.
-          </p>
-        </section>
-        </MotionRise>
-
-        {/* MAIN CONTACT GRID: DIRECT INFO & INTERACTIVE FORM */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* LEFT: DIRECT CONTACT DETAILS (5 COLS) */}
-          <MotionRise delay={0.05} className="lg:col-span-5 space-y-6">
-            
-            <div className="bg-white border border-slate-200/80 p-6 sm:p-8 rounded-3xl space-y-6 shadow-md">
-              <div className="space-y-2 border-b border-slate-200 pb-4">
-                <h2 className="text-xl font-bold font-varela text-slate-900 flex items-center space-x-2">
-                  <IconMail className="w-5 h-5 text-amber-600" />
-                  <span>Contact Information</span>
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Reach out to the ResultsPro / PuzzlePro support team.
-                </p>
-              </div>
-
-              <div className="space-y-5 text-sm">
-                
-                {/* Address */}
-                <div className="flex items-start space-x-4">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-                    <IconMapPin className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Office Address</h3>
-                    <p className="text-slate-600 text-xs mt-1 leading-relaxed">
-                      House 5, B Close, 206 Road, Festac Lagos, Nigeria
-                    </p>
-                  </div>
-                </div>
-
-                {/* Phone */}
-                <div className="flex items-start space-x-4">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-                    <IconPhone className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Phone / WhatsApp</h3>
-                    <a href="tel:+2348035428870" className="text-amber-600 font-semibold text-xs sm:text-sm mt-1 hover:underline block">
-                      +234 803 542 8870
-                    </a>
-                  </div>
-                </div>
-
-                {/* Email */}
-                <div className="flex items-start space-x-4">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-                    <IconMail className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Email Address</h3>
-                    <a href="mailto:hello@resultspro.ng" className="text-amber-600 font-semibold text-xs sm:text-sm mt-1 hover:underline block">
-                      hello@resultspro.ng
-                    </a>
-                  </div>
-                </div>
-
-                {/* Hours */}
-                <div className="flex items-start space-x-4">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-                    <IconClock className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider">Support Hours</h3>
-                    <p className="text-slate-600 text-xs mt-1">
-                      Monday – Friday (8:00 AM – 6:00 PM WAT)
-                    </p>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-            {/* QUICK LINK PORTALS CARD */}
-            <div className="bg-white border border-slate-200/80 p-6 rounded-3xl space-y-4 shadow-sm">
-              <h3 className="text-sm font-bold font-varela text-slate-900 uppercase tracking-wider">
-                Looking for Portal Access?
-              </h3>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <Link
-                  href="/schools"
-                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-400 text-slate-700 hover:text-slate-900 flex items-center space-x-2 transition font-medium"
-                >
-                  <IconSchool className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>School Portal</span>
-                </Link>
-                <Link
-                  href="/families"
-                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-400 text-slate-700 hover:text-slate-900 flex items-center space-x-2 transition font-medium"
-                >
-                  <IconUsers className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Family Portal</span>
-                </Link>
-              </div>
-            </div>
-
+      {/* Navy Hero Section */}
+      <section
+        className="bg-navy text-white relative overflow-hidden"
+        style={{
+          background: 'var(--color-nets-navy-dark)',
+          paddingTop: '10rem',
+          paddingBottom: '5.5rem',
+          marginTop: '-72px',
+        }}
+      >
+        <div aria-hidden className="absolute inset-0 z-0 opacity-20">
+          <img src="/photo02.jpeg" alt="" className="w-full h-full object-cover" />
+        </div>
+        <div
+          aria-hidden
+          className="absolute inset-0 z-0"
+          style={{
+            background:
+              'linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.84) 55%, rgba(13,16,96,0.65) 100%)',
+          }}
+        />
+        <div className="container-nets relative z-10 text-center">
+          <MotionRise className="max-w-3xl mx-auto space-y-5">
+            <div className="overline-dark justify-center">We Are Here to Help</div>
+            <h1
+              className="fw-300 text-white"
+              style={{ fontSize: 'clamp(2.5rem, 4.5vw, 4rem)', lineHeight: 1.08 }}
+            >
+              Let&apos;s Start a{' '}
+              <span style={{ fontWeight: 700, color: 'var(--color-nets-red)' }}>
+                Conversation.
+              </span>
+            </h1>
+            <p className="text-body-lg mx-auto" style={{ color: 'rgba(255,255,255,0.78)', maxWidth: '600px' }}>
+              Have questions about school licensing, curriculum integration, or need technical assistance with your family account? Send us a message or reach out directly.
+            </p>
           </MotionRise>
+        </div>
+      </section>
 
-          {/* RIGHT: INTERACTIVE CONTACT FORM (7 COLS) */}
-          <MotionRise delay={0.12} className="lg:col-span-7 bg-white border border-slate-200/80 p-6 sm:p-10 rounded-3xl shadow-md space-y-6">
-            
-            <div className="space-y-2 border-b border-slate-200 pb-4">
-              <h2 className="text-2xl font-bold font-varela text-slate-900">Send Us a Message</h2>
-              <p className="text-xs text-slate-500">
-                Fill in your details below and our team will get back to you within 24 hours.
-              </p>
-            </div>
-
-            {submitted ? (
-              <div className="py-12 text-center space-y-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-8 animate-fade-in-up">
-                <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
-                  <IconCheck className="w-10 h-10" />
+      {/* White Section: Contact Grid */}
+      <section className="section-py bg-white border-b border-gray-200">
+        <div className="container-nets">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            {/* Left: Contact Details & Portal Links */}
+            <MotionRise delay={0.05} className="lg:col-span-5 space-y-6">
+              <div className="nets-card p-6 sm:p-8 space-y-6">
+                <div className="space-y-1.5 border-b border-gray-200 pb-4">
+                  <div className="overline">Direct Support</div>
+                  <h2 className="text-2xl fw-600 text-gray-900">Contact Information</h2>
+                  <p className="text-xs text-muted">
+                    Reach out to the ResultsPro / PuzzlePRO support team.
+                  </p>
                 </div>
-                <h3 className="text-2xl font-bold font-varela text-slate-900">Message Sent Successfully!</h3>
-                <p className="text-slate-600 text-sm max-w-md mx-auto">
-                  Thank you for contacting PuzzlePro! A representative will review your message and reply to <strong className="text-amber-600">{formData.email}</strong> shortly.
-                </p>
-                <button
-                  onClick={() => {
-                    setSubmitted(false);
-                    setFormData({ name: '', email: '', phone: '', category: 'General Inquiry', message: '' });
-                  }}
-                  className="px-6 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold uppercase tracking-wider transition border border-slate-300"
-                >
-                  Send Another Message
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
-                {formError && (
-                  <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
-                    {formError}
+
+                <div className="space-y-5">
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-sm bg-nets-light border border-gray-200 flex items-center justify-center shrink-0">
+                      <IconMapPin className="w-5 h-5" style={{ color: 'var(--color-nets-navy)' }} />
+                    </div>
+                    <div>
+                      <h3 className="text-xs fw-700 uppercase tracking-wider text-gray-900">Office Address</h3>
+                      <p className="text-sm text-muted mt-1 leading-relaxed">
+                        House 5, B Close, 206 Road, Festac Lagos, Nigeria
+                      </p>
+                    </div>
                   </div>
-                )}
-                
-                {/* Category Selection */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                    Inquiry Type
-                  </label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:border-amber-500 focus:bg-white"
+
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-sm bg-nets-light border border-gray-200 flex items-center justify-center shrink-0">
+                      <IconPhone className="w-5 h-5" style={{ color: 'var(--color-nets-navy)' }} />
+                    </div>
+                    <div>
+                      <h3 className="text-xs fw-700 uppercase tracking-wider text-gray-900">Phone / WhatsApp</h3>
+                      <a href="tel:+2348035428870" className="text-sm fw-600 text-navy hover:underline mt-1 block">
+                        +234 803 542 8870
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-sm bg-nets-light border border-gray-200 flex items-center justify-center shrink-0">
+                      <IconMail className="w-5 h-5" style={{ color: 'var(--color-nets-navy)' }} />
+                    </div>
+                    <div>
+                      <h3 className="text-xs fw-700 uppercase tracking-wider text-gray-900">Email Address</h3>
+                      <a href="mailto:hello@resultspro.ng" className="text-sm fw-600 text-navy hover:underline mt-1 block">
+                        hello@resultspro.ng
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-sm bg-nets-light border border-gray-200 flex items-center justify-center shrink-0">
+                      <IconClock className="w-5 h-5" style={{ color: 'var(--color-nets-navy)' }} />
+                    </div>
+                    <div>
+                      <h3 className="text-xs fw-700 uppercase tracking-wider text-gray-900">Support Hours</h3>
+                      <p className="text-sm text-muted mt-1">
+                        Monday – Friday (8:00 AM – 6:00 PM WAT)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Portal Shortcuts */}
+              <div className="nets-card p-6 space-y-4">
+                <h3 className="text-xs fw-700 uppercase tracking-wider text-gray-900">
+                  Looking for Portal Access?
+                </h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <Link
+                    href="/schools"
+                    className="p-3.5 rounded-sm bg-nets-light border border-gray-200 hover:border-[#0D1060] text-gray-800 flex items-center gap-2.5 text-sm fw-600 transition"
                   >
-                    <option value="General Inquiry">General Inquiry</option>
-                    <option value="School Partnership & Licensing">School Partnership & Licensing</option>
-                    <option value="Family Account & Progress Support">Family Account & Progress Support</option>
-                    <option value="Technical Support">Technical Support</option>
-                  </select>
+                    <IconSchool className="w-4 h-4 text-navy shrink-0" />
+                    <span>School Portal</span>
+                  </Link>
+                  <Link
+                    href="/families"
+                    className="p-3.5 rounded-sm bg-nets-light border border-gray-200 hover:border-[#0D1060] text-gray-800 flex items-center gap-2.5 text-sm fw-600 transition"
+                  >
+                    <IconUsers className="w-4 h-4 text-navy shrink-0" />
+                    <span>Family Portal</span>
+                  </Link>
                 </div>
+              </div>
+            </MotionRise>
 
-                {/* Name & Email Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Right: Interactive Contact Form */}
+            <MotionRise delay={0.1} className="lg:col-span-7 nets-card p-6 sm:p-10 space-y-6">
+              <div className="space-y-1.5 border-b border-gray-200 pb-4">
+                <div className="overline">Message Us</div>
+                <h2 className="text-2xl fw-600 text-gray-900">Send Us a Message</h2>
+                <p className="text-xs text-muted">
+                  Fill in your details below and our team will get back to you within 24 hours.
+                </p>
+              </div>
+
+              {submitted ? (
+                <div className="py-10 px-6 text-center space-y-4 bg-emerald-50 border border-emerald-200 rounded-sm">
+                  <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center">
+                    <IconCheck className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-2xl fw-600 text-gray-900">Message Sent Successfully!</h3>
+                  <p className="text-sm text-muted max-w-md mx-auto">
+                    Thank you for contacting PuzzlePRO. A representative will review your message and reply to{' '}
+                    <strong className="text-navy">{formData.email}</strong> shortly.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmitted(false);
+                      setFormData({
+                        name: '',
+                        email: '',
+                        phone: '',
+                        category: 'General Inquiry',
+                        message: '',
+                      });
+                    }}
+                    className="btn btn-navy btn-sm"
+                  >
+                    Send Another Message
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  {formError && (
+                    <div className="p-4 rounded-sm bg-red-50 border border-red-200 text-red-700 text-xs fw-600">
+                      {formError}
+                    </div>
+                  )}
+
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                      Full Name *
+                    <label className="block text-xs fw-700 uppercase tracking-wider text-gray-700 mb-2">
+                      Inquiry Type
+                    </label>
+                    <select
+                      value={formData.category}
+                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                      className="w-full h-12 bg-nets-light border border-gray-300 rounded-sm px-4 text-sm text-gray-900 focus:outline-none focus:border-[#0D1060] focus:bg-white"
+                    >
+                      <option value="General Inquiry">General Inquiry</option>
+                      <option value="School Partnership & Licensing">School Partnership &amp; Licensing</option>
+                      <option value="Family Account & Progress Support">Family Account &amp; Progress Support</option>
+                      <option value="Technical Support">Technical Support</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs fw-700 uppercase tracking-wider text-gray-700 mb-2">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Sarah Johnson"
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        className="w-full h-12 bg-nets-light border border-gray-300 rounded-sm px-4 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#0D1060] focus:bg-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs fw-700 uppercase tracking-wider text-gray-700 mb-2">
+                        Email Address *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="you@example.com"
+                        value={formData.email}
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        className="w-full h-12 bg-nets-light border border-gray-300 rounded-sm px-4 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#0D1060] focus:bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs fw-700 uppercase tracking-wider text-gray-700 mb-2">
+                      Phone / WhatsApp Number (Optional)
                     </label>
                     <input
-                      type="text"
-                      required
-                      placeholder="e.g. Sarah Johnson"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white"
+                      type="tel"
+                      placeholder="e.g. +234 803 542 8870"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      className="w-full h-12 bg-nets-light border border-gray-300 rounded-sm px-4 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#0D1060] focus:bg-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                      Email Address *
+                    <label className="block text-xs fw-700 uppercase tracking-wider text-gray-700 mb-2">
+                      Message *
                     </label>
-                    <input
-                      type="email"
+                    <textarea
                       required
-                      placeholder="you@example.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white"
+                      rows={5}
+                      placeholder="Tell us how we can help you..."
+                      value={formData.message}
+                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                      className="w-full bg-nets-light border border-gray-300 rounded-sm p-4 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#0D1060] focus:bg-white resize-none"
                     />
                   </div>
-                </div>
 
-                {/* Phone */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                    Phone / WhatsApp Number (Optional)
-                  </label>
-                  <input
-                    type="tel"
-                    placeholder="e.g. +234 803 542 8870"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white"
-                  />
-                </div>
+                  <button type="submit" disabled={loading} className="btn btn-red w-full">
+                    <IconSend className="w-4 h-4" />
+                    <span>{loading ? 'Sending Message...' : 'Submit Message'}</span>
+                  </button>
+                </form>
+              )}
+            </MotionRise>
+          </div>
+        </div>
+      </section>
 
-                {/* Message */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                    Message *
-                  </label>
-                  <textarea
-                    required
-                    rows={5}
-                    placeholder="Tell us how we can help you..."
-                    value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white"
-                  />
-                </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full btn-glossy-3d btn-glossy-amber py-3.5 text-xs sm:text-sm font-black uppercase tracking-wider shadow-md flex items-center justify-center space-x-2 border border-amber-400"
-                >
-                  <IconSend className="w-4 h-4" />
-                  <span>{loading ? 'Sending Message...' : 'Submit Message'}</span>
-                </button>
-
-              </form>
-            )}
-
-          </MotionRise>
-
-        </section>
-
-        {/* FREQUENTLY ASKED QUESTIONS ACCORDION */}
-        <section className="space-y-8 pt-6">
-          <MotionRise className="text-center space-y-2">
-            <div className="inline-flex items-center space-x-2 text-amber-600 text-xs font-bold uppercase tracking-wider">
-              <IconHelp className="w-4 h-4" />
-              <span>FAQ</span>
+      {/* Light Gray Section: FAQ Accordion */}
+      <section className="section-py bg-light border-b border-gray-200">
+        <div className="container-nets">
+          <MotionRise className="text-center max-w-2xl mx-auto mb-12">
+            <div className="overline justify-center" style={{ marginBottom: '0.75rem' }}>
+              FAQ
             </div>
-            <h2 className="text-2xl sm:text-4xl font-black font-varela text-slate-900 tracking-tight">
-              Frequently Asked Questions
-            </h2>
+            <h2 className="text-d4 fw-400 text-gray-900">Frequently Asked Questions</h2>
           </MotionRise>
 
           <MotionStagger className="max-w-3xl mx-auto space-y-4">
             {faqs.map((faq, i) => (
-              <MotionRise
-                key={i}
-                delay={i * 0.05}
-                className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs transition"
-              >
+              <MotionRise key={i} delay={i * 0.05} className="nets-card overflow-hidden">
                 <button
+                  type="button"
                   onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  className="w-full p-5 text-left font-bold font-varela text-slate-900 text-base flex items-center justify-between gap-4 focus:outline-none"
+                  className="w-full p-5 sm:p-6 text-left fw-600 text-gray-900 text-base flex items-center justify-between gap-4 cursor-pointer focus:outline-none"
                 >
                   <span>{faq.q}</span>
-                  <IconChevronDown className={`w-5 h-5 text-amber-600 transition-transform ${openFaq === i ? 'rotate-180' : ''}`} />
+                  <IconChevronDown
+                    className={`w-5 h-5 text-navy shrink-0 transition-transform ${
+                      openFaq === i ? 'rotate-180' : ''
+                    }`}
+                  />
                 </button>
                 {openFaq === i && (
-                  <div className="p-5 pt-0 text-slate-600 text-sm leading-relaxed border-t border-slate-100">
+                  <div className="px-5 sm:px-6 pb-5 pt-3 text-muted text-sm leading-relaxed border-t border-gray-100">
                     {faq.a}
                   </div>
                 )}
               </MotionRise>
             ))}
           </MotionStagger>
-        </section>
-
-      </main>
+        </div>
+      </section>
 
       <SiteFooter />
-    </div>
+    </main>
   );
 }

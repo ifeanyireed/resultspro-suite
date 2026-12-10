@@ -36,6 +36,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { ModernDashboardLayout } from '@/components/layout/ModernDashboardLayout';
+import { HeaderUserProfile } from '@/components/layout/HeaderUserProfile';
 
 export default function TutorLayout({
   children,
@@ -130,9 +131,9 @@ export default function TutorLayout({
               <h4 className="font-normal text-lg leading-tight mb-1 relative z-10">{mounted ? (user?.name || 'Loading...') : 'Loading...'}</h4>
               <p className="text-[10px] text-gray-300 mb-6 relative z-10">{mounted ? (user?.email || 'Loading...') : 'Loading...'}</p>
               
-              <button className="w-full bg-[#146ef5] hover:bg-[#105bd1] transition-colors text-white text-xs font-semibold py-3 rounded-full relative z-10 shadow-md">
+              <Link href="/tutor/profile" className="block text-center w-full bg-[#146ef5] hover:bg-[#105bd1] transition-colors text-white text-xs font-semibold py-3 rounded-full relative z-10 shadow-md">
                 View Profile
-              </button>
+              </Link>
             </div>
           </div>
         </>
@@ -153,15 +154,7 @@ export default function TutorLayout({
                 <BellIcon className="w-5 h-5" />
                 <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
               </button>
-              <div className="flex items-center gap-3 ml-2 border-l border-gray-200 pl-6">
-                <div className="w-10 h-10 bg-indigo-100 rounded-full overflow-hidden flex items-center justify-center border-2 border-white shadow-sm font-bold text-indigo-600">
-                  T
-                </div>
-                <div className="hidden md:block">
-                  <p className="text-sm font-bold text-gray-900 leading-tight">Tutor User</p>
-                  <p className="text-xs text-gray-500">tutor@example.com</p>
-                </div>
-              </div>
+              <HeaderUserProfile fallbackName="Tutor User" fallbackEmail="tutor@tutorspro.ng" />
             </div>
         </>
       }

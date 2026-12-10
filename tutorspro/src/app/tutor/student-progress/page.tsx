@@ -1,144 +1,152 @@
 "use client";
 
-import api from '@/lib/api';
-import { IconUsers as Users, IconSearch as Search, IconFilter as Filter, IconChevronRight as ChevronRight, IconBrain as Brain, IconCircleCheck as CheckCircle2, IconClock as Clock, IconTrendingUp as TrendingUp, IconMessage as MessageSquare, IconChartBar as BarChart3, IconLoader2 as Loader2 } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
-import { toast } from 'react-hot-toast';
-import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
+import React, { useEffect, useState } from "react";
+import api from "@/lib/api";
+import { getStoredAccessToken } from "@/lib/auth/clientSession";
+import { MotionRise } from "@/components/ScrollRiseProvider";
+import LessonAssessmentForm from "@/components/LessonAssessmentForm";
+import {
+  UsersIcon,
+  MagnifyingGlassIcon,
+  AcademicCapIcon,
+  ChevronRightIcon,
+} from "@heroicons/react/24/outline";
+
+interface AssessmentSummary {
+  id: string;
+  student_id: string;
+  subject: string;
+  learning_objective: string;
+  weighted_score: number;
+  performance_level: string;
+  created_at?: string;
+}
 
 export default function TutorStudentProgress() {
-  const [mounted, setMounted] = useState(false);
-  const [students, setStudents] = useState<any[]>([]);
+  const [assessments, setAssessments] = useState<AssessmentSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showAssessForm, setShowAssessForm] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-    fetchProgressData();
-  }, []);
-
-  const fetchProgressData = async () => {
+  const fetchAssessments = async () => {
+    if (!getStoredAccessToken()) {
+      setLoading(false);
+      return;
+    }
     try {
-      const res = await api.get('/tutor/student-progress');
-      setStudents(res.data || []);
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to load student progress');
+      const res = await api.get("/lessons/assessments");
+      const list = Array.isArray(res.data?.assessments) ? res.data.assessments : [];
+      setAssessments(list);
+    } catch {
+      console.warn("Unable to load student progress assessments");
+      setAssessments([]);
     } finally {
       setLoading(false);
     }
   };
 
-  if (!mounted) return null;
+  useEffect(() => {
+    fetchAssessments();
+  }, []);
+
+  const filtered = assessments.filter(
+    (a) =>
+      a.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      a.learning_objective.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      a.student_id.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const avgScore =
+    assessments.length > 0
+      ? Math.round((assessments.reduce((s, a) => s + a.weighted_score, 0) / assessments.length) * 10) / 10
+      : 0;
 
   return (
-    <main className="min-h-screen bg-gray-50 pb-24">
-            
-      <div className="max-w-7xl mx-auto px-4 md:px-8 pt-12">
-        <MotionRise className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
-          <div>
-            <h1 className="text-3xl md:text-5xl font-display font-black text-gray-900 mb-2">
-              Student <span className="text-blue">Analytics</span>
-            </h1>
-            <p className="text-gray-600">Track performance, mastery levels, and engagement across all your students.</p>
+    <MotionRise>
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 mt-2 gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Student Analytics</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Track 5-dimension mastery scores, learning objectives, and intervention needs.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full md:w-64">
+            <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Filter by subject or topic..."
+              className="w-full bg-white border border-gray-200 rounded-full py-2.5 pl-10 pr-4 text-sm text-gray-900 focus:border-blue-500 outline-none shadow-sm"
+            />
           </div>
-          
-          <div className="flex gap-4 w-full md:w-auto">
-             <div className="relative flex-1 md:flex-none">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input type="text" placeholder="Search students..." className="w-full md:w-64 bg-white border border-gray-200 rounded-2xl py-3 pl-12 pr-4 text-sm text-gray-900 focus:outline-none focus:border-blue transition-all shadow-sm" />
-             </div>
-             <button className="p-3 rounded-2xl bg-white border border-gray-200 text-gray-600 hover:text-gray-900 transition-all shadow-sm">
-                <Filter className="w-5 h-5" />
-             </button>
-          </div>
-        </MotionRise>
-
-        {loading ? (
-           <div className="flex flex-col items-center justify-center py-24 opacity-50">
-             <Loader2 className="w-12 h-12 text-blue animate-spin mb-4" />
-             <p className="text-gray-900 font-bold">Loading student analytics...</p>
-           </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-             {/* Summary Sidebar */}
-             <MotionRise delay={0.1} className="space-y-6">
-                {[
-                  { label: 'Avg Mastery', value: '84%', icon: Brain, color: 'text-blue', bg: 'bg-blue/10' },
-                  { label: 'Avg Attendance', value: '96%', icon: Clock, color: 'text-blue', bg: 'bg-blue/10' },
-                  { label: 'Completion', value: '88%', icon: CheckCircle2, color: 'text-navy', bg: 'bg-green/20' },
-                ].map((stat, i) => (
-                  <div key={i} className="p-6 rounded-[32px] bg-white border border-gray-100 shadow-sm">
-                     <div className={`w-10 h-10 rounded-xl ${stat.bg} ${stat.color} flex items-center justify-center mb-4`}>
-                        <stat.icon className="w-5 h-5" />
-                     </div>
-                     <div className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-1">{stat.label}</div>
-                     <div className="text-2xl font-display font-bold text-gray-900">{stat.value}</div>
-                  </div>
-                ))}
-                
-                <section className="p-8 rounded-[40px] bg-white border border-gray-100 shadow-sm mt-6">
-                   <TrendingUp className="w-8 h-8 text-blue mb-4" />
-                   <h3 className="text-lg font-bold text-gray-900 mb-2">Teaching Insight</h3>
-                   <p className="text-xs text-gray-600 leading-relaxed">Your students&apos; scores in Mathematics have increased by 12% since you started using interactive flashcards.</p>
-                </section>
-             </MotionRise>
-
-             {/* Student List */}
-             <MotionStagger className="lg:col-span-3 space-y-4">
-                {students.map((student) => (
-                  <div key={student.id} className="p-6 md:p-8 rounded-[40px] bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all group">
-                     <div className="flex flex-col md:flex-row justify-between gap-8">
-                        <div className="flex gap-6">
-                           <div className="w-16 h-16 rounded-2xl bg-navy flex items-center justify-center text-white text-xl font-black shadow-md shrink-0">
-                              {student.name?.[0] || 'S'}
-                           </div>
-                           <div>
-                              <h3 className="text-xl font-display font-bold text-gray-900 mb-1 group-hover:text-blue transition-colors">{student.name}</h3>
-                              <div className="flex flex-wrap gap-3 mb-4">
-                                 <span className="px-3 py-0.5 rounded-full bg-gray-100 border border-gray-200 text-[10px] font-bold text-gray-600 uppercase tracking-widest">{student.grade}</span>
-                                 <span className="px-3 py-0.5 rounded-full bg-blue/10 border border-blue/20 text-[10px] font-bold text-blue uppercase tracking-widest">{student.subject}</span>
-                              </div>
-                              <div className="flex items-center gap-4 text-[10px] text-gray-500 font-bold uppercase tracking-tighter">
-                                 <span>Last session: {student.lastSession}</span>
-                                 <span className="w-1 h-1 rounded-full bg-gray-300" />
-                                 <span>Attendance: {student.attendance}</span>
-                              </div>
-                           </div>
-                        </div>
-
-                        <div className="flex items-center gap-8 md:justify-end flex-1">
-                           <div className="flex-1 max-w-[120px]">
-                              <div className="flex justify-between text-[10px] font-black uppercase tracking-widest mb-1">
-                                 <span className="text-gray-500">Mastery</span>
-                                 <span className="text-gray-900">{student.mastery}%</span>
-                              </div>
-                              <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                                 <div className="h-full bg-green rounded-full" style={{ width: `${student.mastery}%` }} />
-                              </div>
-                           </div>
-                           <div className="flex gap-2">
-                              <button className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-500 hover:text-gray-900 transition-all">
-                                 <MessageSquare size={18} />
-                              </button>
-                              <button className="px-5 py-3 rounded-xl bg-gray-100 border border-gray-200 text-gray-900 font-bold text-xs hover:bg-gray-200 transition-all flex items-center gap-2">
-                                 DETAILS <ChevronRight size={14} />
-                              </button>
-                           </div>
-                        </div>
-                     </div>
-                  </div>
-                ))}
-                {students.length === 0 && (
-                   <div className="p-10 text-center rounded-[40px] bg-white border-2 border-dashed border-gray-200">
-                     <Users className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                     <p className="text-gray-900 font-bold">No students found</p>
-                     <p className="text-sm text-gray-500">You don&apos;t have any students assigned yet.</p>
-                   </div>
-                )}
-             </MotionStagger>
-          </div>
-        )}
+          <button
+            type="button"
+            onClick={() => setShowAssessForm((v) => !v)}
+            className="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            {showAssessForm ? "Close Rubric" : "New Assessment"}
+            <ChevronRightIcon className="w-4 h-4" />
+          </button>
+        </div>
       </div>
-    </main>
+
+      {showAssessForm && (
+        <div className="mb-6">
+          <LessonAssessmentForm
+            onSubmitted={() => {
+              setShowAssessForm(false);
+              fetchAssessments();
+            }}
+          />
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+        <div className="lg:col-span-4 space-y-4">
+          {loading ? (
+            <div className="bg-white rounded-[1.5rem] p-12 border border-gray-100 shadow-sm flex justify-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="p-12 rounded-[1.5rem] bg-white border border-dashed border-gray-200 text-center space-y-2">
+              <UsersIcon className="w-8 h-8 text-gray-300 mx-auto" />
+              <p className="text-gray-900 font-bold">No student assessments yet</p>
+              <p className="text-sm text-gray-500">
+                Click &ldquo;New Assessment&rdquo; to record a 5-dimension student progress report.
+              </p>
+            </div>
+          ) : (
+            filtered.map((a) => (
+              <div key={a.id} className="p-5 rounded-[1.5rem] bg-white border border-gray-100 shadow-sm flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-sm font-bold text-gray-900">{a.subject}</div>
+                  <div className="text-xs text-gray-500">{a.learning_objective}</div>
+                  <div className="text-[11px] text-gray-400 mt-1">Student: {a.student_id}</div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-lg font-bold text-gray-900">{a.weighted_score}%</div>
+                  <div className="text-[11px] font-semibold text-blue-600">{a.performance_level}</div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="lg:col-span-3 space-y-6">
+          <div className="p-6 md:p-8 rounded-[1.5rem] bg-[#0B1021] text-white shadow-sm space-y-3">
+            <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
+              <AcademicCapIcon className="w-5 h-5 text-blue-300" />
+            </div>
+            <h3 className="text-lg font-bold">Average Student Mastery</h3>
+            <div className="text-4xl font-bold">{avgScore}%</div>
+            <p className="text-xs text-slate-400">
+              Calculated across {assessments.length} submitted 5-dimension lesson rubrics.
+            </p>
+          </div>
+        </div>
+      </div>
+    </MotionRise>
   );
 }

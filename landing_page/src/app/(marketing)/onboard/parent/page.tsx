@@ -61,7 +61,7 @@ export default function ParentOnboarding() {
     scratchCardPin: '',
   });
 
-  // OTP Simulator States
+  // Phone OTP verification state
   const [otpVerified, setOtpVerified] = useState(false);
 
   // Student Search Simulation States
@@ -468,6 +468,7 @@ export default function ParentOnboarding() {
                   })}
                   isVerified={otpVerified}
                   onVerifiedChange={setOtpVerified}
+                  otpRole="parent"
                 />
                 
                 {/* Spacer between form and bottom nav */}

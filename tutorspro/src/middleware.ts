@@ -6,7 +6,7 @@ import {
 } from '@/lib/auth/jwt';
 
 const PROTECTED_PREFIXES = ['/tutor', '/student', '/parent'];
-const PUBLIC_PATHS = ['/login', '/signup', '/parent/login', '/tutors', '/about', '/contact', '/faq', '/pricing', '/how-it-works', '/schools', '/onboard'];
+const PUBLIC_PATHS = ['/login', '/signup', '/parent/login', '/tutors', '/about', '/contact', '/faq', '/pricing', '/how-it-works', '/schools', '/onboard', '/apply'];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

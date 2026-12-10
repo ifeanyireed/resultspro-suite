@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 
@@ -17,12 +18,20 @@ import '../../../student/presentation/pages/my_learning_page.dart';
 import '../../../student/presentation/pages/assignments_page.dart';
 import '../../../student/presentation/pages/exam_center_page.dart';
 import '../../../student/presentation/pages/my_results_page.dart';
-import '../../../student/presentation/pages/coding_academy_page.dart';
-import '../../../student/presentation/pages/ai_lab_page.dart';
-import '../../../student/presentation/pages/projects_portfolio_page.dart';
-import '../../../student/presentation/pages/competitions_page.dart';
-import '../../../student/presentation/pages/leaderboards_page.dart';
-import '../../../student/presentation/pages/achievements_page.dart';
+import '../../../student/presentation/pages/timetable_page.dart';
+import '../../../student/presentation/pages/campus_services_page.dart';
+import '../../../student/presentation/pages/offline_packs_page.dart';
+import '../../../student/presentation/pages/flashcards_page.dart';
+import '../../../student/presentation/pages/quizzes_page.dart';
+import '../../../student/presentation/pages/topic_mastery_page.dart';
+import '../../../student/presentation/pages/scratch_card_page.dart';
+
+import '../../../tutors/presentation/pages/tutor_marketplace_page.dart';
+import '../../../tutors/presentation/pages/tutor_sessions_page.dart';
+import '../../../tutors/presentation/pages/tutor_availability_page.dart';
+import '../../../tutors/presentation/pages/tutor_earnings_page.dart';
+import '../../../tutors/presentation/pages/tutor_onboarding_page.dart';
+import '../../../tutors/presentation/pages/school_tutor_roster_page.dart';
 
 import '../../../teacher/presentation/pages/class_management_page.dart';
 import '../../../teacher/presentation/pages/attendance_register_page.dart';
@@ -30,6 +39,7 @@ import '../../../teacher/presentation/pages/assignment_manager_page.dart';
 import '../../../teacher/presentation/pages/assessment_manager_page.dart';
 import '../../../teacher/presentation/pages/results_manager_page.dart';
 import '../../../teacher/presentation/pages/resource_library_page.dart';
+import '../../../teacher/presentation/pages/ai_marksheet_ocr_page.dart';
 
 import '../../../admin/presentation/pages/student_management_page.dart';
 import '../../../admin/presentation/pages/staff_management_page.dart';
@@ -53,7 +63,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF1FA),
+      backgroundColor: const Color(0xFFF8F9FC),
       body: IndexedStack(
         index: _selectedIndex,
         children: [
@@ -61,7 +71,7 @@ class _DashboardPageState extends State<DashboardPage> {
           _getTab2(),
           _getTab3(),
           _getTab4(),
-          const CommunityPage(),
+          _getTab5(),
         ],
       ),
       bottomNavigationBar: Container(
@@ -92,6 +102,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _getTab2() {
     if (widget.role == 'Parent') return const FeeManagementPage(isTab: true);
     if (widget.role == 'Teacher') return const ClassManagementPage();
+    if (widget.role == 'Tutor') return const TutorSessionsPage(isTab: true);
     if (widget.role == 'School Admin') return const StudentManagementPage();
     return const MyLearningPage(isTab: true);
   }
@@ -99,15 +110,26 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _getTab3() {
     if (widget.role == 'Parent') return const TransportTrackingPage(isTab: true);
     if (widget.role == 'Teacher') return const AttendanceRegisterPage();
+    if (widget.role == 'Tutor') return const TutorAvailabilityPage(isTab: true);
     if (widget.role == 'School Admin') return const StaffManagementPage();
-    return const Center(child: Text('Timetable', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)));
+    return const TimetablePage(isTab: true);
   }
 
   Widget _getTab4() {
-    if (widget.role == 'Parent') return const ParentMessagingPage(isTab: true);
-    if (widget.role == 'Teacher') return const ParentMessagingPage(isTab: true);
-    if (widget.role == 'School Admin') return const CommunicationCenterPage();
+    if (widget.role == 'Parent') return const TutorMarketplacePage(isTab: true);
+    if (widget.role == 'Teacher') return const ResultsManagerPage();
+    if (widget.role == 'Tutor') return const TutorEarningsPage(isTab: true);
+    if (widget.role == 'School Admin') return const ReportsAnalyticsPage();
     return const AssignmentsPage(isTab: true);
+  }
+
+  Widget _getTab5() {
+    if (widget.role == 'Student') return const TutorMarketplacePage(isTab: true);
+    if (widget.role == 'Parent' || widget.role == 'Teacher' || widget.role == 'Tutor') {
+      return const ParentMessagingPage(isTab: true);
+    }
+    if (widget.role == 'School Admin') return const CommunicationCenterPage();
+    return const CommunityPage();
   }
 
   List<BottomNavigationBarItem> _getBottomNavItems() {
@@ -116,8 +138,8 @@ class _DashboardPageState extends State<DashboardPage> {
         BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home'),
         BottomNavigationBarItem(icon: Icon(Icons.payments_outlined), label: 'Fees'),
         BottomNavigationBarItem(icon: Icon(Icons.directions_bus_outlined), label: 'Transport'),
+        BottomNavigationBarItem(icon: Icon(Icons.cast_for_education_outlined), label: 'Tutors'),
         BottomNavigationBarItem(icon: Icon(Icons.message_outlined), label: 'Messages'),
-        BottomNavigationBarItem(icon: Icon(Icons.people_outline), label: 'Community'),
       ];
     }
     if (widget.role == 'Teacher') {
@@ -125,8 +147,17 @@ class _DashboardPageState extends State<DashboardPage> {
         BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home'),
         BottomNavigationBarItem(icon: Icon(Icons.class_outlined), label: 'Classes'),
         BottomNavigationBarItem(icon: Icon(Icons.how_to_reg_outlined), label: 'Attendance'),
+        BottomNavigationBarItem(icon: Icon(Icons.grade_outlined), label: 'Results'),
         BottomNavigationBarItem(icon: Icon(Icons.message_outlined), label: 'Messages'),
-        BottomNavigationBarItem(icon: Icon(Icons.people_outline), label: 'Community'),
+      ];
+    }
+    if (widget.role == 'Tutor') {
+      return const [
+        BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home'),
+        BottomNavigationBarItem(icon: Icon(Icons.video_call_outlined), label: 'Sessions'),
+        BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), label: 'Calendar'),
+        BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined), label: 'Earnings'),
+        BottomNavigationBarItem(icon: Icon(Icons.message_outlined), label: 'Messages'),
       ];
     }
     if (widget.role == 'School Admin') {
@@ -134,16 +165,16 @@ class _DashboardPageState extends State<DashboardPage> {
         BottomNavigationBarItem(icon: Icon(Icons.dashboard_outlined), label: 'Pulse'),
         BottomNavigationBarItem(icon: Icon(Icons.people_outline), label: 'Students'),
         BottomNavigationBarItem(icon: Icon(Icons.badge_outlined), label: 'Staff'),
-        BottomNavigationBarItem(icon: Icon(Icons.campaign_outlined), label: 'Comm'),
-        BottomNavigationBarItem(icon: Icon(Icons.people_outline), label: 'Community'),
+        BottomNavigationBarItem(icon: Icon(Icons.analytics_outlined), label: 'Analytics'),
+        BottomNavigationBarItem(icon: Icon(Icons.campaign_outlined), label: 'Comms'),
       ];
     }
     return const [
       BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Home'),
-      BottomNavigationBarItem(icon: Icon(Icons.menu_book_outlined), label: 'Lessons'),
+      BottomNavigationBarItem(icon: Icon(Icons.menu_book_outlined), label: 'Learn'),
       BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), label: 'Timetable'),
-      BottomNavigationBarItem(icon: Icon(Icons.assignment_outlined), label: 'Homework'),
-      BottomNavigationBarItem(icon: Icon(Icons.people_outline), label: 'Community'),
+      BottomNavigationBarItem(icon: Icon(Icons.assignment_outlined), label: 'Tasks'),
+      BottomNavigationBarItem(icon: Icon(Icons.cast_for_education_outlined), label: 'Tutors'),
     ];
   }
 
@@ -151,6 +182,7 @@ class _DashboardPageState extends State<DashboardPage> {
     String welcomeName = 'James';
     if (widget.role == 'Parent') welcomeName = 'Mr. Smith';
     if (widget.role == 'Teacher') welcomeName = 'Mrs. Grace';
+    if (widget.role == 'Tutor') welcomeName = 'Dr. Okafor';
     if (widget.role == 'School Admin') welcomeName = 'Administrator';
 
     return SafeArea(
@@ -377,6 +409,8 @@ class _DashboardPageState extends State<DashboardPage> {
                       children: [
                         _buildQuickActionButton(context, 'Events', Icons.event_note_outlined, Colors.indigo, const EventsManagementPage()),
                         const SizedBox(width: 12),
+                        _buildQuickActionButton(context, 'Tutors', Icons.cast_for_education_outlined, Colors.deepPurple, const SchoolTutorRosterPage()),
+                        const SizedBox(width: 12),
                         _buildQuickActionButton(context, 'Analytics', Icons.analytics_outlined, Colors.teal, const ReportsAnalyticsPage()),
                         const SizedBox(width: 12),
                         _buildQuickActionButton(context, 'Billing', Icons.receipt_long_outlined, Colors.blueGrey, const SubscriptionBillingPage()),
@@ -430,6 +464,8 @@ class _DashboardPageState extends State<DashboardPage> {
                             const SizedBox(width: 12),
                             _buildQuickActionButton(context, 'Results', Icons.grade_outlined, Colors.orange, const ResultsManagerPage()),
                             const SizedBox(width: 12),
+                            _buildQuickActionButton(context, 'OCR Audit', Icons.document_scanner_outlined, Colors.indigo, const AiMarksheetOcrPage()),
+                            const SizedBox(width: 12),
                             _buildQuickActionButton(context, 'Library', Icons.library_books_outlined, Colors.purple, const ResourceLibraryPage()),
                           ],
                         ),
@@ -466,6 +502,35 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                 ),
               ),
+            ] else if (widget.role == 'Tutor') ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Tutor Workspace', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: 100,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          children: [
+                            _buildQuickActionButton(context, 'Sessions', Icons.video_call_outlined, Colors.blue, const TutorSessionsPage()),
+                            const SizedBox(width: 12),
+                            _buildQuickActionButton(context, 'Calendar', Icons.calendar_month_outlined, Colors.green, const TutorAvailabilityPage()),
+                            const SizedBox(width: 12),
+                            _buildQuickActionButton(context, 'Earnings', Icons.account_balance_wallet_outlined, Colors.teal, const TutorEarningsPage()),
+                            const SizedBox(width: 12),
+                            _buildQuickActionButton(context, 'Onboard', Icons.verified_user_outlined, Colors.indigo, const TutorOnboardingPage()),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ] else ...[
               // Student Quick Actions
               SliverToBoxAdapter(
@@ -482,21 +547,31 @@ class _DashboardPageState extends State<DashboardPage> {
                           scrollDirection: Axis.horizontal,
                           physics: const BouncingScrollPhysics(),
                           children: [
-                            _buildQuickActionButton(context, 'Exams', Icons.quiz_outlined, Colors.purple, const ExamCenterPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Results', Icons.auto_graph, Colors.green, const MyResultsPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Coding', Icons.code, Colors.blue, const CodingAcademyPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'AI Lab', Icons.psychology, Colors.deepPurple, const AiLabPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Projects', Icons.folder_special, Colors.orange, const ProjectsPortfolioPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Contests', Icons.emoji_events, Colors.amber, const CompetitionsPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Ranks', Icons.leaderboard, Colors.redAccent, const LeaderboardsPage()),
-                            const SizedBox(width: 12),
-                            _buildQuickActionButton(context, 'Badges', Icons.stars, Colors.teal, const AchievementsPage()),
+                            if (SessionContext.instance.hasModule('EXAMSPRO')) ...[
+                              _buildQuickActionButton(context, 'Exams', Icons.quiz_outlined, Colors.deepOrange, const ExamCenterPage()),
+                              const SizedBox(width: 12),
+                            ],
+                            if (SessionContext.instance.hasModule('RESULTSPRO')) ...[
+                              _buildQuickActionButton(context, 'Results', Icons.auto_graph, Colors.green, const MyResultsPage()),
+                              const SizedBox(width: 12),
+                              _buildQuickActionButton(context, 'PIN Check', Icons.pin_outlined, Colors.teal, const ScratchCardPage()),
+                              const SizedBox(width: 12),
+                            ],
+                            if (SessionContext.instance.hasModule('CLASSROOMPRO')) ...[
+                              _buildQuickActionButton(context, 'Packs', Icons.download_for_offline_outlined, Colors.blue, const OfflinePacksPage()),
+                              const SizedBox(width: 12),
+                              _buildQuickActionButton(context, 'Cards', Icons.style_outlined, Colors.indigo, const FlashcardsPage()),
+                              const SizedBox(width: 12),
+                              _buildQuickActionButton(context, 'Quizzes', Icons.quiz_outlined, Colors.purple, const QuizzesPage()),
+                              const SizedBox(width: 12),
+                              _buildQuickActionButton(context, 'Mastery', Icons.insights_outlined, Colors.orange, const TopicMasteryPage()),
+                              const SizedBox(width: 12),
+                            ],
+                            if (SessionContext.instance.hasModule('TUTORSPRO')) ...[
+                              _buildQuickActionButton(context, 'Tutors', Icons.cast_for_education_outlined, Colors.deepPurple, const TutorMarketplacePage()),
+                              const SizedBox(width: 12),
+                            ],
+                            _buildQuickActionButton(context, 'Campus', Icons.apartment_outlined, Colors.blueGrey, const CampusServicesPage()),
                           ],
                         ),
                       ),
@@ -587,6 +662,8 @@ class _DashboardPageState extends State<DashboardPage> {
         return 'assets/images/monster_love.png';
       case 'Teacher':
         return 'assets/images/monster_winner.png';
+      case 'Tutor':
+        return 'assets/images/monster_winner.png';
       case 'School Admin':
         return 'assets/images/monster_meditating.png';
       default:
@@ -600,6 +677,8 @@ class _DashboardPageState extends State<DashboardPage> {
         return 'Your children are doing great this week!\nCheck their latest results and attendance.';
       case 'Teacher':
         return 'You have 4 classes today.\nDon\'t forget to upload the biology results.';
+      case 'Tutor':
+        return 'You have 2 tutoring sessions today.\nCheck your calendar and payout balance.';
       case 'School Admin':
         return 'School operations are running smoothly.\nThere are 2 new teacher applications to review.';
       default:
@@ -622,6 +701,13 @@ class _DashboardPageState extends State<DashboardPage> {
           {'title': 'Classes', 'value': '4/6', 'icon': Icons.class_outlined, 'desc': 'Today'},
           {'title': 'Students', 'value': '124', 'icon': Icons.people_outline, 'desc': 'Total'},
           {'title': 'Pending', 'value': '12', 'icon': Icons.assignment_late_outlined, 'desc': 'Tasks'},
+        ];
+        break;
+      case 'Tutor':
+        stats = [
+          {'title': 'Sessions', 'value': '2', 'icon': Icons.video_call_outlined, 'desc': 'Today'},
+          {'title': 'Hours', 'value': '27', 'icon': Icons.schedule_outlined, 'desc': 'This month'},
+          {'title': 'Balance', 'value': '₦148k', 'icon': Icons.account_balance_wallet_outlined, 'desc': 'Available'},
         ];
         break;
       case 'School Admin':

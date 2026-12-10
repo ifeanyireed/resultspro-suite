@@ -52,6 +52,7 @@ import {
 } from '@tabler/icons-react';
 import { getCharacterAvatarUrl, getCdnUrl } from '@/utils/cdn';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
+import { PuzzleProDashboardLayout, DashboardMenuItem } from '@/components/layout/ModernDashboardLayout';
 
 const AVATAR_OPTIONS = Array.from(
   { length: 20 },
@@ -480,7 +481,7 @@ export default function AdminControlsPage() {
   // ==========================================
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen font-sans flex items-center justify-end p-6 sm:p-12 md:p-20 relative overflow-hidden">
+      <div className="dashboard-page min-h-screen font-sans flex items-center justify-end p-6 sm:p-12 md:p-20 relative overflow-y-auto overflow-x-hidden">
         <video
           autoPlay
           loop
@@ -785,131 +786,145 @@ export default function AdminControlsPage() {
   const subStartIndex = (subPage - 1) * itemsPerPage;
   const paginatedSubs = filteredSubs.slice(subStartIndex, subStartIndex + itemsPerPage);
 
+  const adminMenuItems: DashboardMenuItem[] = [
+    {
+      key: 'organisations',
+      label: 'Schools & Families',
+      icon: <IconBuildingSkyscraper className="w-5 h-5" />,
+      onClick: () => handleTabChange('organisations'),
+    },
+    {
+      key: 'users',
+      label: 'User & Worlds',
+      icon: <IconUsers className="w-5 h-5" />,
+      onClick: () => handleTabChange('users'),
+    },
+    {
+      key: 'subscriptions',
+      label: 'Subscriptions',
+      icon: <IconCreditCard className="w-5 h-5" />,
+      onClick: () => handleTabChange('subscriptions'),
+    },
+    {
+      key: 'schools',
+      label: 'School Console',
+      icon: <IconSchool className="w-5 h-5" />,
+      href: '/schools',
+    },
+    {
+      key: 'families',
+      label: 'Family Portal',
+      icon: <IconCrown className="w-5 h-5" />,
+      href: '/families',
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-100 font-sans text-slate-900 flex flex-col relative overflow-x-hidden">
+    <PuzzleProDashboardLayout
+      portalName="Admin Controls"
+      portalSubtitle="Platform Administration"
+      userName="Platform Admin"
+      userEmail="admin@puzzlepro.com"
+      userAvatar="/images/character1.jpg"
+      menuItems={adminMenuItems}
+      activeMenuKey={activeTab}
+      searchValue={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchPlaceholder="Search schools, students, 8-digit codes, or plans..."
+      onLogout={handleLogout}
+      headerRight={
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="px-3.5 py-2 rounded-xl bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer border border-gray-200 shadow-xs active:scale-95"
+        >
+          <IconLogout className="w-3.5 h-3.5" />
+          <span>Sign Out</span>
+        </button>
+      }
+    >
       {/* Top Animated Loading Progress Bar */}
       {isLoadingModule && (
-        <div className="h-1 bg-amber-200/60 overflow-hidden absolute top-0 left-0 right-0 z-50">
-          <div className="h-full bg-amber-500 animate-top-bar" />
+        <div className="h-1 bg-blue-200/60 overflow-hidden fixed top-0 left-0 right-0 z-50">
+          <div className="h-full bg-[#146ef5] animate-top-bar" />
         </div>
       )}
 
-      {/* Top Admin Header Bar */}
-      <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between shadow-xs z-10">
-        <div className="flex items-center space-x-3">
-          <Image src={getCdnUrl('/monkey1.svg')} alt="PuzzlePro Logo" width={44} height={44} className="object-contain drop-shadow-sm shrink-0 transition-transform hover:scale-105" />
-          <div>
-            <h1 className="text-base font-medium text-slate-900 tracking-tight">
-              PuzzlePro
-            </h1>
-            <p className="text-[11px] text-slate-500 font-normal">Controls Dashboard</p>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-3">
-          <span className="text-xs font-normal text-slate-600 hidden sm:inline">Admin User</span>
-          <button
-            onClick={handleLogout}
-            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-normal flex items-center space-x-1.5 transition cursor-pointer border border-slate-200 shadow-xs active:scale-95"
-          >
-            <IconLogout className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </header>
-
       {/* Main Admin Dashboard Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+      <div className="flex flex-col gap-5 py-2">
+        {/* Controls Header Banner */}
+        <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#146ef5] text-white text-[10px] font-black uppercase tracking-wider">
+              <IconShieldCheck className="w-3.5 h-3.5" />
+              PuzzlePRO Platform Controls
+            </span>
+            <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
+              Organisations, Access Codes &amp; Subscriptions
+            </h1>
+            <p className="text-sm text-gray-500">
+              Manage schools, family accounts, 8-digit student login codes, world assignments, ad monetization toggles, and enterprise plans.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            {[
+              { key: 'organisations' as const, label: 'Schools & Families' },
+              { key: 'users' as const, label: 'User & World Assignment' },
+              { key: 'subscriptions' as const, label: 'Subscriptions' },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => handleTabChange(tab.key)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  activeTab === tab.key
+                    ? 'bg-[#146ef5] text-white shadow-xs'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </MotionRise>
+
         {/* Metric Summary Cards */}
-        <MotionStagger className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <MotionRise className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex items-center justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <MotionStagger className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Schools & Families</p>
-              <h3 className="text-2xl font-medium text-slate-900 mt-1">{organisations.length} Active</h3>
-              <p className="text-[11px] font-normal text-emerald-600 mt-0.5">
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Schools &amp; Families</p>
+              <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{organisations.length} Active</h3>
+              <p className="text-xs font-medium text-emerald-600 mt-0.5">
                 {organisations.filter((o) => o.googleAdsEnabled).length} Monetized via Ads
               </p>
             </div>
-            <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 transition-transform duration-200 hover:scale-110">
+            <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-[#146ef5]">
               <IconBuildingSkyscraper className="w-6 h-6" />
             </div>
           </MotionRise>
 
-          <MotionRise delay={0.05} className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex items-center justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+          <MotionRise delay={0.05} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Enrolled Students</p>
-              <h3 className="text-2xl font-medium text-slate-900 mt-1">{usersList.length} Students</h3>
-              <p className="text-[11px] font-normal text-blue-600 mt-0.5">8-Digit Access Codes Active</p>
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Enrolled Students</p>
+              <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{usersList.length} Students</h3>
+              <p className="text-xs font-medium text-[#146ef5] mt-0.5">8-Digit Access Codes Active</p>
             </div>
-            <div className="w-12 h-12 rounded-full bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 transition-transform duration-200 hover:scale-110">
+            <div className="w-12 h-12 rounded-2xl bg-purple-50 flex items-center justify-center text-purple-600">
               <IconUsers className="w-6 h-6" />
             </div>
           </MotionRise>
 
-          <MotionRise delay={0.1} className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex items-center justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+          <MotionRise delay={0.1} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Paid Subscriptions</p>
-              <h3 className="text-2xl font-medium text-slate-900 mt-1">{subscriptionsList.length} Accounts</h3>
-              <p className="text-[11px] font-normal text-amber-600 mt-0.5">Active Enterprise Plans</p>
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Paid Subscriptions</p>
+              <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{subscriptionsList.length} Accounts</h3>
+              <p className="text-xs font-medium text-amber-600 mt-0.5">Active Enterprise Plans</p>
             </div>
-            <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 transition-transform duration-200 hover:scale-110">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600">
               <IconCreditCard className="w-6 h-6" />
             </div>
           </MotionRise>
         </MotionStagger>
-
-        {/* 3 Core Modules Navigation Tabs */}
-        <MotionRise delay={0.08} className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center space-x-6 w-full sm:w-auto px-2">
-            <button
-              onClick={() => handleTabChange('organisations')}
-              className={`py-1.5 text-xs transition-all duration-200 flex items-center space-x-2 cursor-pointer border-b-2 ${
-                activeTab === 'organisations'
-                  ? 'text-amber-600 border-amber-500 font-medium scale-[1.02]'
-                  : 'text-slate-500 hover:text-slate-800 border-transparent font-normal'
-              }`}
-            >
-              <IconBuildingSkyscraper className="w-4 h-4" />
-              <span>Schools & Families</span>
-            </button>
-
-            <button
-              onClick={() => handleTabChange('users')}
-              className={`py-1.5 text-xs transition-all duration-200 flex items-center space-x-2 cursor-pointer border-b-2 ${
-                activeTab === 'users'
-                  ? 'text-amber-600 border-amber-500 font-medium scale-[1.02]'
-                  : 'text-slate-500 hover:text-slate-800 border-transparent font-normal'
-              }`}
-            >
-              <IconUsers className="w-4 h-4" />
-              <span>User & World Assignment</span>
-            </button>
-
-            <button
-              onClick={() => handleTabChange('subscriptions')}
-              className={`py-1.5 text-xs transition-all duration-200 flex items-center space-x-2 cursor-pointer border-b-2 ${
-                activeTab === 'subscriptions'
-                  ? 'text-amber-600 border-amber-500 font-medium scale-[1.02]'
-                  : 'text-slate-500 hover:text-slate-800 border-transparent font-normal'
-              }`}
-            >
-              <IconCreditCard className="w-4 h-4" />
-              <span>Subscription Management</span>
-            </button>
-          </div>
-
-          {/* Global Search Bar */}
-          <div className="relative w-full sm:w-64">
-            <IconSearch className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search module..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-normal text-slate-800 outline-none focus:ring-2 focus:ring-amber-500 transition-all duration-200"
-            />
-          </div>
-        </MotionRise>
 
         {/* MODULE 1: SCHOOLS & FAMILIES */}
         {activeTab === 'organisations' && (
@@ -1471,7 +1486,7 @@ export default function AdminControlsPage() {
             </div>
           </MotionRise>
         )}
-      </main>
+      </div>
 
       {/* MODAL 1: iFrame Embed Code Viewer Modal */}
       {embedModalOrg && (
@@ -1901,6 +1916,6 @@ export default function AdminControlsPage() {
           </div>
         </div>
       )}
-    </div>
+    </PuzzleProDashboardLayout>
   );
 }
