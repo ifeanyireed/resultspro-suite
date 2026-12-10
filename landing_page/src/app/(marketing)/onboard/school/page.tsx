@@ -53,6 +53,7 @@ export default function SchoolOnboarding() {
   });
 
   const [isLinkingExistingSchool, setIsLinkingExistingSchool] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
 
   const handleLinkExistingSchoolEntity = async () => {
     if (!formData.existingTenantSlug.trim()) return;
@@ -282,7 +283,10 @@ export default function SchoolOnboarding() {
                     email: newData.email ?? formData.email,
                     phone: newData.phone ?? formData.phone,
                   })}
-                  requireOtp={false}
+                  requireOtp={true}
+                  isVerified={phoneVerified}
+                  onVerifiedChange={setPhoneVerified}
+                  otpRole="school"
                   requirePassword={false}
                   showName={false}
                   customTopElement={
@@ -399,7 +403,7 @@ export default function SchoolOnboarding() {
                   </button>
                   <button
                     onClick={nextStep}
-                    disabled={!formData.schoolName || !formData.email}
+                    disabled={!formData.schoolName || !formData.email || !formData.phone || !phoneVerified}
                     className="bg-[#146ef5] hover:bg-[#146ef5]/90 text-white transition-all font-black uppercase tracking-widest text-xs flex items-center gap-2 shadow-md hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed" 
                     style={{ padding: '0.75rem 1.5rem', borderRadius: '9999px' }}
                   >

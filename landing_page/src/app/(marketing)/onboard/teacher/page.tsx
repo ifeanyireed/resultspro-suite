@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MotionRise } from '../../../../components/ScrollRiseProvider';
-import { IconKey as Key, IconUser as User, IconBook as BookOpen, IconArrowRight as ArrowRight, IconArrowLeft as ArrowLeft, IconCircleCheck as CheckCircle2, IconUpload as Upload, IconAlertCircle as AlertCircle, IconLayoutGrid as LayoutGrid, IconEye as Eye, IconEyeOff as EyeOff, IconPhone as Phone, IconCompass as Compass, IconCheck as Check, IconRotate as RotateCw, IconScissors as Scissors, IconMail as Mail, IconShieldCheck as ShieldCheck, IconSend as Send, IconSparkles as Sparkles, IconChevronDown as ChevronDown, IconSchool as School, IconPlus as Plus, IconCamera as Camera, IconX as X, IconCalculator as Calculator, IconFlask as FlaskConical, IconGlobe as Globe, IconBook as BookText } from '@tabler/icons-react';
+import { IconKey as Key, IconUser as User, IconBook as BookOpen, IconArrowRight as ArrowRight, IconArrowLeft as ArrowLeft, IconCircleCheck as CheckCircle2, IconUpload as Upload, IconAlertCircle as AlertCircle, IconLayoutGrid as LayoutGrid, IconEye as Eye, IconEyeOff as EyeOff, IconCompass as Compass, IconCheck as Check, IconRotate as RotateCw, IconScissors as Scissors, IconMail as Mail, IconShieldCheck as ShieldCheck, IconSend as Send, IconSparkles as Sparkles, IconChevronDown as ChevronDown, IconSchool as School, IconPlus as Plus, IconCamera as Camera, IconX as X, IconCalculator as Calculator, IconFlask as FlaskConical, IconGlobe as Globe, IconBook as BookText } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { ResultsProRegistryForm } from '../../../../components/onboarding/ResultsProRegistryForm';
+import { PhoneOtpField } from '../../../../components/onboarding/PhoneOtpField';
 import { ResultsProStepIndicator } from '../../../../components/onboarding/ResultsProStepIndicator';
 import {
   lookupTeacherOnCampusPro,
@@ -66,6 +67,7 @@ export default function TeacherOnboarding() {
   });
 
   const [isLinkingEntity, setIsLinkingEntity] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
 
   const handleLinkSchoolEntity = async () => {
     if (!formData.existingSchoolCode.trim()) return;
@@ -189,7 +191,8 @@ export default function TeacherOnboarding() {
   };
 
   const isStep3Valid =
-    formData.phone.length >= 10 &&
+    formData.phone.replace(/\D/g, '').length >= 10 &&
+    phoneVerified &&
     formData.gender !== '' &&
     formData.specialization !== '';
 
@@ -509,22 +512,18 @@ export default function TeacherOnboarding() {
                     <div className={cardStyle} style={{ boxShadow: '0 30px 60px rgba(0,0,0,0.02)', borderRadius: '4px', padding: '2.5rem', margin: '0 auto', maxWidth: '800px', width: '100%', backgroundColor: '#ffffff' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
 
-                        {/* Phone Number */}
-                        <div>
-                          <label className={labelStyle}>Contact Phone Number</label>
-                          <div className="relative">
-                            <div className="absolute inset-y-0 left-0 flex items-center pointer-events-none z-10" style={{ paddingLeft: '1rem' }}>
-                              <Phone className="w-4 h-4 text-slate-400" />
-                            </div>
-                            <input
-                              type="tel"
-                              placeholder="+234 803 123 4567"
-                              value={formData.phone}
-                              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                              style={{ padding: '0.75rem 1.25rem', paddingLeft: '2.75rem', border: '1px solid #e2e8f0', borderRadius: '4px', outline: 'none', fontSize: '0.875rem', width: '100%', background: 'white' }}
-                            />
-                          </div>
-                        </div>
+                        {/* Phone Number with Termii OTP Verification */}
+                        <PhoneOtpField
+                          phone={formData.phone}
+                          onPhoneChange={(phone) => setFormData({ ...formData, phone })}
+                          isVerified={phoneVerified}
+                          onVerifiedChange={setPhoneVerified}
+                          requireOtp={true}
+                          email={formData.email}
+                          role="teacher"
+                          label="Contact Phone Number"
+                          placeholder="+234 803 123 4567"
+                        />
 
                         {/* Gender Selection */}
                         <div>
