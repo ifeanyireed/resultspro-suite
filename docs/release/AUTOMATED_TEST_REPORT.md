@@ -1,6 +1,6 @@
 # Scholars.ng / ResultsPRO Suite — Automated Test Report (Level 1)
 
-**Last Updated:** 2026-12-06  
+**Last Updated:** 2026-12-10  
 **Scope:** Batch 1 — Build, Vet, Unit Tests (6 in-scope Go services) & TypeScript/Lint Checks (6 core frontends).  
 **Note:** `examspro` (`service_examspro`) and `coursespro` (`service_coursespro`) are excluded from the CampusPRO integration matrix.
 
@@ -69,3 +69,13 @@
 | `admin` | `npx tsc --noEmit && npm run build` | **PASS** | 73/73 pages compiled & generated (`VERIFY_ADMIN_OK`). |
 | `tutorspro` | `npx tsc --noEmit && npm run build` | **PASS** | 52/52 pages compiled & generated (`VERIFY_TUTORSPRO_OK`). |
 | Live Render HTTP Probe | `curl -m 30 .../health` | **BLOCKED (Sandbox)** | Outbound network `curl` requires interactive permission in this environment; live API/browser verification deferred to Phase Four interactive testing with developer. |
+
+---
+
+## 6. Batch 4 — Post-Sync Re-Verification (`dev` HEAD `6a82858e`) (2026-12-10)
+
+| Application / Service | Verification Command | Result | Details / Evidence |
+| :--- | :--- | :--- | :--- |
+| `service_tutorspro` | `go build ./... && go vet ./... && go test ./...` | **PASS** | `service_tutorspro/db` and `service_tutorspro/handlers` (including new `lesson_assessment_test.go`) passed. |
+| `tutorspro` | `npx tsc --noEmit && npm run lint` | **PASS** | `eslint` exited 0 with `0 errors, 270 warnings` (`tutorspro/eslint.config.mjs`). |
+| `scholars_ng/mobile_app` | `flutter analyze` | **BLOCKED (Sandbox)** | `flutter` binary could not execute inside sandbox (`operation not permitted: flutter`). `pubspec.yaml` now includes `http: ^1.2.2`, `flutter_secure_storage`, `sqflite`, `path_provider`. |

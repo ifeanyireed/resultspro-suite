@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { IconMessageCircle2, IconX, IconSend } from '@tabler/icons-react';
 
 interface ChatMessage {
@@ -11,6 +12,8 @@ interface ChatMessage {
 }
 
 export default function FloatingChat() {
+  const pathname = usePathname();
+  const isOnboarding = pathname?.startsWith('/onboard') || pathname?.startsWith('/login');
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -114,6 +117,8 @@ export default function FloatingChat() {
       alert("Failed to send message.");
     }
   };
+
+  if (isOnboarding) return null;
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">

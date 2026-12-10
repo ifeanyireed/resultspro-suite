@@ -16,6 +16,8 @@
   
   --font-display: 'Dropa';
   --font-body: 'Dropa';
+  --font-sans: 'Dropa';
+  --font-mono: 'Dropa';
   
   --color-background: var(--background);
   --color-foreground: var(--foreground);
