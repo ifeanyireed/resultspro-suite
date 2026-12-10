@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"strings"
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
@@ -20,8 +21,12 @@ var (
 	CookieDomain          string
 	CookieSecure          bool
 	CookieSameSite        string
-	AccessTokenCookieName string
+	AccessTokenCookieName  string
 	RefreshTokenCookieName string
+	TermiiAPIKey           string
+	TermiiBaseURL          string
+	TermiiSenderID         string
+	TermiiChannel          string
 )
 
 func InitConfig() {
@@ -63,6 +68,21 @@ func InitConfig() {
 
 	CDNURL = os.Getenv("CDN_URL")
 	CDNSecret = os.Getenv("CDN_SECRET")
+
+	TermiiAPIKey = strings.TrimSpace(os.Getenv("TERMII_API_KEY"))
+	TermiiBaseURL = strings.TrimRight(strings.TrimSpace(os.Getenv("TERMII_BASE_URL")), "/")
+	TermiiBaseURL = strings.TrimSuffix(TermiiBaseURL, "/api")
+	if TermiiBaseURL == "" {
+		TermiiBaseURL = "https://api.ng.termii.com"
+	}
+	TermiiSenderID = strings.TrimSpace(os.Getenv("TERMII_SENDER_ID"))
+	if TermiiSenderID == "" {
+		TermiiSenderID = "ResultsPRO"
+	}
+	TermiiChannel = strings.TrimSpace(os.Getenv("TERMII_CHANNEL"))
+	if TermiiChannel == "" {
+		TermiiChannel = "dnd"
+	}
 
 	GoogleOAuthConfig = &oauth2.Config{
 		ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),

@@ -113,7 +113,7 @@ async function campusFetch(
 }
 
 async function usersFetch(path: string, options: RequestInit = {}): Promise<any> {
-  const base = USERS_API_BASE.replace(/\/+$/, '');
+  const base = USERS_API_BASE.replace(/\/+$/, '').replace(/\/api(\/v1)?$/, '');
   const token =
     typeof window !== 'undefined'
       ? localStorage.getItem('accessToken') ||
@@ -136,6 +136,47 @@ async function usersFetch(path: string, options: RequestInit = {}): Promise<any>
     throw new Error(data?.error || data?.message || `Users service request failed (${res.status})`);
   }
   return data;
+}
+
+export async function sendPhoneVerificationOtp(
+  phone: string,
+  context?: { email?: string; role?: string; purpose?: string }
+): Promise<{
+  success: boolean;
+  message: string;
+  phone: string;
+  sender_id: string;
+  expires_in: number;
+  message_id?: string;
+}> {
+  return usersFetch('/api/v1/auth/send-phone-otp', {
+    method: 'POST',
+    body: JSON.stringify({
+      phone: phone.trim(),
+      email: context?.email?.trim() || undefined,
+      role: context?.role || undefined,
+      purpose: context?.purpose || 'onboarding',
+    }),
+  });
+}
+
+export async function verifyPhoneVerificationOtp(
+  phone: string,
+  code: string
+): Promise<{
+  success: boolean;
+  verified: boolean;
+  phone: string;
+  verification_token: string;
+  message: string;
+}> {
+  return usersFetch('/api/v1/auth/verify-phone-otp', {
+    method: 'POST',
+    body: JSON.stringify({
+      phone: phone.trim(),
+      code: code.trim(),
+    }),
+  });
 }
 
 /**

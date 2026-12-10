@@ -72,6 +72,7 @@ export default function AgentOnboarding() {
 
   // Track if custom slug has been manually edited
   const [isSlugManual, setIsSlugManual] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
 
   // File Upload State
   const [docFile, setDocFile] = useState<File | null>(null);
@@ -113,7 +114,8 @@ export default function AgentOnboarding() {
   const isRegistrationValid =
     formData.fullName.trim().length >= 3 &&
     formData.email.includes('@') &&
-    formData.phone.trim().length >= 10 &&
+    formData.phone.replace(/\D/g, '').length >= 10 &&
+    phoneVerified &&
     formData.address.trim().length >= 10;
 
   // Screen 2: KYC Validation & Submission Handshake
@@ -276,7 +278,10 @@ export default function AgentOnboarding() {
                     state: newData.state ?? formData.state,
                     lga: newData.lga ?? formData.lga
                   })}
-                  requireOtp={false}
+                  requireOtp={true}
+                  isVerified={phoneVerified}
+                  onVerifiedChange={setPhoneVerified}
+                  otpRole="agent"
                   requirePassword={false}
                   showAddress={true}
                   showStateLga={true}
@@ -598,6 +603,7 @@ export default function AgentOnboarding() {
                         lga: newData.lga ?? formData.lga
                       })}
                       requireOtp={false}
+                      readOnlyFields={['phone']}
                       requirePassword={false}
                       showAddress={false}
                       showStateLga={false}
