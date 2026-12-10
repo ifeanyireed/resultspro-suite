@@ -10,7 +10,6 @@
 /// 3. Interrupted downloads are tracked via `download_state` and `checksum_sha256` so partial packages
 ///    recover cleanly without corrupting existing offline lessons.
 
-import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
