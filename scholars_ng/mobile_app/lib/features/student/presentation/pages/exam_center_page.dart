@@ -1,14 +1,42 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 
-class ExamCenterPage extends StatelessWidget {
+class ExamCenterPage extends StatefulWidget {
   const ExamCenterPage({super.key});
+
+  @override
+  State<ExamCenterPage> createState() => _ExamCenterPageState();
+}
+
+class _ExamCenterPageState extends State<ExamCenterPage> {
+  int _coinBalance = 120;
+
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      _loadExamsData();
+    }
+  }
+
+  Future<void> _loadExamsData() async {
+    try {
+      final coins = await SuiteServices.instance.exams.getCoinBalance();
+      final bal = coins['balance'] ?? coins['coin_balance'];
+      if (bal is num && mounted) {
+        setState(() => _coinBalance = bal.toInt());
+      }
+      await SuiteServices.instance.exams.listExams();
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF1FA),
+      backgroundColor: const Color(0xFFF8F9FC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -18,6 +46,22 @@ class ExamCenterPage extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text('Exam Center', style: TextStyle(color: AppColors.darkBlue, fontSize: 18, fontWeight: FontWeight.w900)),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Chip(
+              backgroundColor: AppColors.gold.withOpacity(0.2),
+              label: Text(
+                '$_coinBalance Coins',
+                style: const TextStyle(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),

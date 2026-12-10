@@ -22,7 +22,7 @@ export const PopupProvider = ({ children }: { children: ReactNode }) => {
   const [closedIds, setClosedIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && process.env.NEXT_PUBLIC_ENABLE_POPUPS === 'true') {
       fetchPopups();
     } else {
       setPopups([]);

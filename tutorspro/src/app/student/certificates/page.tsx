@@ -1,23 +1,57 @@
 "use client";
 
-import { IconTrophy as Trophy, IconDownload as Download, IconExternalLink as ExternalLink, IconAward as Award, IconShieldCheck as ShieldCheck, IconCalendar as Calendar, IconSearch as Search, IconChevronRight as ChevronRight, IconLoader2 as Loader2 } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
-import { RoleGate } from '@/components/RoleGate';
-import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
-import api from '@/lib/api';
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import api from "@/lib/api";
+import { getStoredAccessToken } from "@/lib/auth/clientSession";
+import { RoleGate } from "@/components/RoleGate";
+import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
+import {
+  AcademicCapIcon,
+  ShieldCheckIcon,
+  CalendarIcon,
+  TrophyIcon,
+  MagnifyingGlassIcon,
+  PrinterIcon,
+} from "@heroicons/react/24/outline";
+
+interface CertificateItem {
+  id: string;
+  title: string;
+  subject: string;
+  score: number;
+  level: string;
+  date: string;
+}
 
 export default function StudentCertificates() {
-  const [certificates, setCertificates] = useState<any[]>([]);
+  const [certificates, setCertificates] = useState<CertificateItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     const fetchCertificates = async () => {
+      if (!getStoredAccessToken()) {
+        setLoading(false);
+        return;
+      }
       try {
-        const res = await api.get('/student/certificates');
-        setCertificates(res.data || []);
-      } catch (err) {
-        console.error("Failed to fetch certificates");
+        const res = await api.get("/lessons/assessments");
+        const list = Array.isArray(res.data?.assessments) ? res.data.assessments : [];
+        const earned = list
+          .filter((a: { weighted_score?: number }) => (a.weighted_score || 0) >= 75)
+          .map((a: { id: string; subject: string; learning_objective: string; weighted_score: number; performance_level: string; created_at?: string }) => ({
+            id: a.id,
+            title: a.learning_objective || `${a.subject} Mastery`,
+            subject: a.subject,
+            score: a.weighted_score,
+            level: a.performance_level,
+            date: a.created_at ? new Date(a.created_at).toLocaleDateString() : "Completed",
+          }));
+        setCertificates(earned);
+      } catch {
+        console.warn("Unable to load certificates");
+        setCertificates([]);
       } finally {
         setLoading(false);
       }
@@ -25,118 +59,105 @@ export default function StudentCertificates() {
     fetchCertificates();
   }, []);
 
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-gray-50 flex items-center justify-center">
-         <Loader2 className="w-12 h-12 text-blue animate-spin" />
-      </main>
-    );
-  }
-
-  const filteredCerts = certificates.filter(cert => 
-    cert.title.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredCerts = certificates.filter(
+    (cert) =>
+      cert.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      cert.subject.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
-    <RoleGate allowedRoles={['STUDENT', 'PARENT', 'SUPERADMIN']}>
-      <main className="min-h-screen bg-gray-50 pb-24">
-                
-        <div className="max-w-7xl mx-auto px-4 md:px-8 pt-12">
-          <MotionRise className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
-            <div>
-              <h1 className="text-3xl md:text-5xl font-display font-black text-gray-900 mb-2">
-                My <span className="text-blue">Certificates</span>
-              </h1>
-              <p className="text-gray-600">Digital proof of your academic achievements and milestones.</p>
-            </div>
-            <div className="flex gap-4 w-full md:w-auto">
-              <div className="relative flex-1 md:flex-none">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input 
-                  type="text" 
-                  placeholder="Search certificates..." 
-                  className="w-full md:w-64 bg-white border border-gray-200 rounded-2xl py-3 pl-12 pr-4 text-sm text-gray-900 focus:outline-none focus:border-blue transition-all shadow-sm" 
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
-          </MotionRise>
+    <RoleGate allowedRoles={["STUDENT", "PARENT", "SUPERADMIN"]}>
+      <MotionRise>
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 mt-2 gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 tracking-tight">My Certificates</h1>
+            <p className="text-sm text-gray-500 mt-1">
+              Verified mastery milestones earned from your assessed TutorsPRO lessons (75%+ mastery).
+            </p>
+          </div>
+          <div className="relative w-full md:w-72">
+            <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search certificates..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-white border border-gray-200 rounded-full py-2.5 pl-10 pr-4 text-sm text-gray-900 focus:outline-none focus:border-blue-500 shadow-sm"
+            />
+          </div>
+        </div>
 
-          <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {filteredCerts.length > 0 ? filteredCerts.map((cert) => (
-              <div key={cert.id} className="group relative">
-                 <div className="relative p-8 rounded-[40px] bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col h-full">
-                    <div className="flex justify-between items-start mb-8">
-                      <div className="w-16 h-16 rounded-2xl bg-green/20 text-navy flex items-center justify-center">
-                        <Award className="w-8 h-8" />
-                      </div>
-                      <div className="px-3 py-1 rounded-full bg-green/20 text-[10px] font-bold text-navy uppercase tracking-widest flex items-center gap-1">
-                        <ShieldCheck className="w-3 h-3" /> VERIFIED
-                      </div>
+        {loading ? (
+          <div className="bg-white rounded-[1.5rem] p-12 border border-gray-100 shadow-sm flex items-center justify-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+          </div>
+        ) : (
+          <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredCerts.map((cert) => (
+              <div
+                key={cert.id}
+                className="p-6 md:p-8 rounded-[1.5rem] bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex justify-between items-start mb-6">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                      <AcademicCapIcon className="w-6 h-6" />
                     </div>
+                    <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1">
+                      <ShieldCheckIcon className="w-3.5 h-3.5" /> Verified
+                    </span>
+                  </div>
 
-                    <div className="flex-1">
-                      <h3 className="text-xl font-display font-bold text-gray-900 mb-2 group-hover:text-blue transition-colors leading-tight">{cert.title}</h3>
-                      <p className="text-xs text-gray-500 mb-6">{cert.issuedBy}</p>
-                      
-                      <div className="space-y-4 mb-8">
-                         <div className="flex items-center gap-3 text-sm text-gray-600">
-                           <Calendar className="w-4 h-4 text-gray-400" />
-                           <span>Issued on {cert.date}</span>
-                         </div>
-                         <div className="flex items-center gap-3 text-sm text-gray-600">
-                           <Trophy className="w-4 h-4 text-gray-400" />
-                           <span>Grade Achievement: <span className="text-gray-900 font-bold">{cert.grade}</span></span>
-                         </div>
-                      </div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">{cert.subject}</div>
+                  <h3 className="text-lg font-bold text-gray-900 mb-4 leading-snug">{cert.title}</h3>
+
+                  <div className="space-y-2.5 text-sm text-gray-600 mb-6">
+                    <div className="flex items-center gap-2">
+                      <CalendarIcon className="w-4 h-4 text-gray-400" />
+                      <span>Earned {cert.date}</span>
                     </div>
-
-                    <div className="pt-6 border-t border-gray-100 flex gap-3">
-                      <button className="flex-1 py-3 rounded-xl bg-gray-100 border border-gray-200 text-gray-700 text-xs font-bold hover:bg-gray-200 transition-all flex items-center justify-center gap-2">
-                         <Download className="w-4 h-4" /> PDF
-                      </button>
-                      <button className="flex-1 py-3 rounded-xl bg-green text-navy text-xs font-bold hover:scale-[1.02] transition-all flex items-center justify-center gap-2">
-                         <ExternalLink className="w-4 h-4" /> SHARE
-                      </button>
+                    <div className="flex items-center gap-2">
+                      <TrophyIcon className="w-4 h-4 text-gray-400" />
+                      <span>
+                        Score: <strong className="text-gray-900">{cert.score}%</strong> ({cert.level})
+                      </span>
                     </div>
-                 </div>
-              </div>
-            )) : (
-              <div className="col-span-full py-20 text-center bg-white rounded-[40px] border border-dashed border-gray-200">
-                 <p className="text-gray-500 font-bold uppercase tracking-widest text-xs">No certificates found</p>
-              </div>
-            )}
+                  </div>
+                </div>
 
-            {/* Locked / Upcoming Certificate */}
-            <div className="p-8 rounded-[40px] bg-white border-2 border-dashed border-gray-200 flex flex-col items-center justify-center text-center group cursor-help">
-               <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-6">
-                 <Award className="w-8 h-8 text-gray-400" />
-               </div>
-               <h4 className="text-lg font-bold text-gray-900 mb-2">Next Milestone</h4>
-               <p className="text-xs text-gray-500 max-w-[200px] mb-6">Complete the &quot;Chemistry of Life&quot; series to unlock your next certificate.</p>
-               <button className="text-xs font-bold text-blue flex items-center gap-2 group-hover:underline">
-                 View Requirements <ChevronRight className="w-3 h-3" />
-               </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="w-full py-2.5 rounded-full bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <PrinterIcon className="w-4 h-4" /> Print Certificate
+                </button>
+              </div>
+            ))}
+
+            {/* Dark Next Milestone Card */}
+            <div className="p-6 md:p-8 rounded-[1.5rem] bg-[#0B1021] text-white shadow-sm relative overflow-hidden flex flex-col justify-between">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full filter blur-[2rem]" />
+              <div className="relative z-10">
+                <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-white mb-6">
+                  <AcademicCapIcon className="w-6 h-6" />
+                </div>
+                <h4 className="text-lg font-bold text-white mb-2">Next Mastery Milestone</h4>
+                <p className="text-xs text-slate-400 mb-6">
+                  Score 75% or higher on your 5-dimension lesson assessments to unlock verified subject mastery certificates.
+                </p>
+              </div>
+              <Link
+                href="/student/progress"
+                className="relative z-10 inline-flex items-center justify-center py-2.5 px-5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+              >
+                View Progress Reports
+              </Link>
             </div>
           </MotionStagger>
-          {/* ... verification notice ... */}
-          <MotionRise delay={0.1} className="mt-16 p-8 rounded-[40px] bg-white border border-gray-100 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
-             <div className="flex items-center gap-6">
-                <div className="w-16 h-16 rounded-full bg-green/20 flex items-center justify-center text-navy">
-                  <ShieldCheck className="w-8 h-8" />
-                </div>
-                <div>
-                   <h4 className="text-xl font-display font-bold text-gray-900 mb-1">Authenticity Guaranteed</h4>
-                   <p className="text-sm text-gray-600 max-w-lg">All TutorsPRO certificates are digitally signed and verifiable via our public blockchain ledger to prevent fraud.</p>
-                </div>
-             </div>
-             <button className="px-8 py-4 rounded-2xl border border-gray-200 text-gray-900 font-bold hover:bg-gray-50 transition-all">
-                Verify a Certificate
-             </button>
-          </MotionRise>
-        </div>
-      </main>
+        )}
+      </MotionRise>
     </RoleGate>
   );
 }

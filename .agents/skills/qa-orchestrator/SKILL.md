@@ -98,7 +98,7 @@ Flag mock data accidentally used in production, placeholder buttons, dead links,
 
 ## 6. PHASE THREE — AUTOMATED TESTING
 
-Run available automated checks per project: dependency/config checks, TypeScript, linting, production builds, unit tests, API integration tests, DB integration tests, auth/authorization tests, tenant isolation tests, regression tests.
+Run available automated checks per project: dependency/config checks (`flutter pub get` / `flutter analyze` / `flutter test` for `scholars_ng/mobile_app`), TypeScript, linting, production builds, unit tests, API integration tests, DB integration tests, auth/authorization tests, tenant isolation tests, regression tests.
 
 For every tested HTTP endpoint record: endpoint & HTTP method, test scenario, test data, expected response, actual response, HTTP status, DB side effects, pass/fail status. Never expose auth tokens in reports.
 
@@ -115,6 +115,11 @@ The developer must participate in real frontend testing. Do not skip this phase 
 4. Ask the developer to report what happened (and inspect console/network where available).
 5. Correlate frontend action with backend logs and database changes.
 6. Record the outcome. Never pretend to see the developer's screen.
+
+### Mobile App (Flutter) Testing Procedure (`scholars_ng/mobile_app`)
+1. Run `flutter pub get` and `flutter analyze` on `scholars_ng/mobile_app` before launching on an iOS/Android simulator or physical device.
+2. Guide the developer through each role (`Student`, `Parent`, `Teacher`, `Tutor`, `School Admin`) across `MOD-00`–`MOD-06` (`SCR-001`–`SCR-601`), verifying tenant/module gating, offline `MobileSyncEngine`/`SqliteOfflineStore` pack sync, and `AppColors` brand parity.
+3. Correlate mobile API calls (`service_users`, `service_campuspro`, `service_classroompro`, `service_resultspro`, `service_tutorspro`, `service_examspro`) with backend logs and Neon Postgres state.
 
 ### Production Test Safety
 Never delete real school records, change genuine student results, publish test results to real students, send unsolicited emails/notifications, trigger real payment transactions, modify live subscriptions, or perform destructive migrations.
@@ -139,6 +144,7 @@ Test the ecosystem as a whole with end-to-end scenarios adapted to actual implem
 - **SCENARIO D — CLASSROOM PRO**
 - **SCENARIO E — TUTORS PRO**
 - **SCENARIO F — PUZZLE PRO**
+- **SCENARIO G — MOBILE APP (`scholars_ng/mobile_app`: `MB-01`–`MB-05`, CampusPRO, ClassroomPRO Offline Sync, ResultsPRO, TutorsPRO & Student ExamsPRO)**
 
 Test failed operations, repeated submissions, invalid data and permission boundaries.
 

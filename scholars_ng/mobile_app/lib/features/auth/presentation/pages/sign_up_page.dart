@@ -1,5 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 import '../../../home/presentation/pages/dashboard_page.dart';
@@ -12,8 +15,60 @@ class SignUpPage extends StatefulWidget {
 }
 
 class _SignUpPageState extends State<SignUpPage> {
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _agreeToTerms = false;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSignUp() async {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill in name, email, and password.')),
+      );
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      final resp = await SuiteServices.instance.users.signup({
+        'full_name': name,
+        'email': email,
+        'phone': _phoneController.text.trim(),
+        'password': password,
+      });
+      SessionContext.instance.hydrateFromAuthResponse(resp);
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DashboardPage(role: SessionContext.instance.role.label),
+        ),
+        (route) => false,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Sign up failed: $e')));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,17 +154,18 @@ class _SignUpPageState extends State<SignUpPage> {
                   
                   const SizedBox(height: 48),
                   
-                  _buildTextField(hint: 'Full Name', icon: Icons.person_outline),
+                  _buildTextField(hint: 'Full Name', icon: Icons.person_outline, controller: _nameController),
                   const SizedBox(height: 20),
-                  _buildTextField(hint: 'Email Address', icon: Icons.email_outlined, keyboardType: TextInputType.emailAddress),
+                  _buildTextField(hint: 'Email Address', icon: Icons.email_outlined, keyboardType: TextInputType.emailAddress, controller: _emailController),
                   const SizedBox(height: 20),
-                  _buildTextField(hint: 'Phone Number', icon: Icons.phone_android_outlined, keyboardType: TextInputType.phone),
+                  _buildTextField(hint: 'Phone Number', icon: Icons.phone_android_outlined, keyboardType: TextInputType.phone, controller: _phoneController),
                   const SizedBox(height: 20),
                   _buildTextField(
                     hint: 'Password',
                     icon: Icons.lock_outline,
                     isPassword: true,
                     obscureText: _obscurePassword,
+                    controller: _passwordController,
                     onTogglePassword: () => setState(() => _obscurePassword = !_obscurePassword),
                   ),
                   
@@ -153,15 +209,7 @@ class _SignUpPageState extends State<SignUpPage> {
                       width: double.infinity,
                       height: 64,
                       child: ElevatedButton(
-                        onPressed: _agreeToTerms ? () {
-                          Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const DashboardPage(),
-                            ),
-                            (route) => false,
-                          );
-                        } : null,
+                        onPressed: (_agreeToTerms && !_submitting) ? _handleSignUp : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.skyBlue,
                           foregroundColor: Colors.white,
@@ -171,10 +219,16 @@ class _SignUpPageState extends State<SignUpPage> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                         ),
-                        child: const Text(
-                          'SIGN UP',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.5),
-                        ),
+                        child: _submitting
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Text(
+                                'SIGN UP',
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                              ),
                       ),
                     ),
                   ),
@@ -221,6 +275,7 @@ class _SignUpPageState extends State<SignUpPage> {
     bool obscureText = false,
     VoidCallback? onTogglePassword,
     TextInputType? keyboardType,
+    TextEditingController? controller,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -235,6 +290,7 @@ class _SignUpPageState extends State<SignUpPage> {
         ],
       ),
       child: TextField(
+        controller: controller,
         obscureText: obscureText,
         keyboardType: keyboardType,
         style: const TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.bold),

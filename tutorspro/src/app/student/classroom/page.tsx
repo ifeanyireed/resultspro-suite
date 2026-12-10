@@ -1,208 +1,255 @@
 "use client";
 
-import { IconVideo as Video, IconMicrophone as Mic, IconMessage as MessageSquare, IconHandStop as Hand, IconLayout as Layout, IconSettings as Settings, IconLogout as LogOut, IconUsers as Users, IconShare as Share, IconMaximize as Maximize, IconPlayerPlay as Play, IconSquare as Square, IconLoader2 as Loader2 } from '@tabler/icons-react';
-import { useState, useEffect } from 'react';
-import { useAuthStore } from '../../../store/useAuthStore';
-import { RoleGate } from '../../../components/RoleGate';
-import { MotionRise } from '@/components/ScrollRiseProvider';
-import api from '../../../lib/api';
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import {
+  IconVideo as Video,
+  IconVideoOff as VideoOff,
+  IconMicrophone as Mic,
+  IconMicrophoneOff as MicOff,
+  IconMessage as MessageSquare,
+  IconHandStop as Hand,
+  IconLayout as Layout,
+  IconLogout as LogOut,
+  IconShare as Share,
+  IconMaximize as Maximize,
+} from "@tabler/icons-react";
+import { useAuthStore } from "@/store/useAuthStore";
+import { getStoredAccessToken } from "@/lib/auth/clientSession";
+import { RoleGate } from "@/components/RoleGate";
+import { MotionRise } from "@/components/ScrollRiseProvider";
+import api from "@/lib/api";
+
+interface ClassroomParticipant {
+  name: string;
+  role: string;
+  status: string;
+}
+
+interface ClassroomData {
+  subject?: string;
+  status?: string;
+  tutor?: { name?: string };
+  participants?: ClassroomParticipant[];
+}
 
 export default function Classroom() {
   const { user } = useAuthStore();
-  const [activeTab, setActiveCategory] = useState('Chat');
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"Chat" | "People">("Chat");
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
+  const [handRaised, setHandRaised] = useState(false);
+  const [data, setData] = useState<ClassroomData | null>(null);
+  const [messageInput, setMessageInput] = useState("");
+  const [messages, setMessages] = useState<{ sender: string; text: string; self?: boolean }[]>([
+    { sender: "Tutor", text: "Welcome to your live session. Let's review today's learning objective." },
+  ]);
 
   useEffect(() => {
     const fetchClassroom = async () => {
+      if (!getStoredAccessToken()) return;
       try {
-        const res = await api.get('/student/classroom/active');
-        setData(res.data);
-      } catch (err) {
-        console.error("Failed to fetch classroom data");
-      } finally {
-        setLoading(false);
+        const res = await api.get("/bookings");
+        const list = Array.isArray(res.data?.bookings) ? res.data.bookings : [];
+        const active = list[0];
+        if (active) {
+          setData({
+            subject: active.subject,
+            status: active.status,
+            tutor: { name: "Assigned Tutor" },
+            participants: [
+              { name: user?.full_name || user?.name || "Student", role: "STUDENT", status: "Active" },
+              { name: "Assigned Tutor", role: "TUTOR", status: "Active" },
+            ],
+          });
+        }
+      } catch {
+        console.warn("Unable to load active classroom session");
       }
     };
     fetchClassroom();
-  }, []);
+  }, [user?.full_name, user?.name]);
 
-  if (loading) {
-    return (
-      <main className="h-screen bg-[#050B14] flex items-center justify-center">
-         <Loader2 className="w-12 h-12 text-red-500 animate-spin" />
-      </main>
-    );
-  }
+  const handleSend = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!messageInput.trim()) return;
+    setMessages((prev) => [...prev, { sender: "You", text: messageInput.trim(), self: true }]);
+    setMessageInput("");
+  };
 
   return (
-    <RoleGate allowedRoles={['STUDENT', 'TUTOR', 'SUPERADMIN']}>
-      <main className="h-screen bg-[#050B14] flex flex-col overflow-hidden text-white">
-        {/* Top Header */}
-        <header className="h-16 px-6 flex items-center justify-between border-b border-white/5 bg-navy/20">
-           <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-blue/20 flex items-center justify-center text-blue font-bold">
-                 {data?.subject?.[0] || 'C'}
+    <RoleGate allowedRoles={["STUDENT", "TUTOR", "SUPERADMIN"]}>
+      <MotionRise className="flex flex-col gap-4">
+        {/* Top Classroom Bar */}
+        <div className="bg-white rounded-[1.5rem] px-6 py-4 border border-gray-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+              {data?.subject?.[0] || "C"}
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-gray-900">{data?.subject || "Interactive Live Classroom"}</h1>
+              <div className="text-xs text-gray-500">
+                Instructor: {data?.tutor?.name || "TutorsPRO Specialist"}
               </div>
-              <div>
-                 <h1 className="text-sm font-bold">{data?.subject}</h1>
-                 <div className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Tutor: {data?.tutor?.name}</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              {data?.status || "READY"}
+            </span>
+            <Link
+              href="/student/dashboard"
+              className="px-4 py-2 rounded-full bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <LogOut className="w-4 h-4" /> Leave
+            </Link>
+          </div>
+        </div>
+
+        {/* 7-Column Classroom Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+          {/* Left: Whiteboard + Controls */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <div className="min-h-[420px] rounded-[1.5rem] bg-white border border-gray-100 shadow-sm relative overflow-hidden flex flex-col items-center justify-center p-8 text-center">
+              <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+                <Layout className="w-8 h-8" />
               </div>
-           </div>
-           <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-bold">
-                 <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                 {data?.status} • {Math.floor(data?.elapsed_ms / 60000)}:15
+              <h2 className="text-xl font-bold text-gray-900 mb-2">Collaborative Whiteboard &amp; Lesson Canvas</h2>
+              <p className="text-sm text-gray-500 max-w-md">
+                Work through equations, annotate worksheets, launch live knowledge checks, and save shared notes directly to your lesson history.
+              </p>
+              <div className="mt-6 flex items-center gap-2">
+                <button
+                  type="button"
+                  className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-600 hover:text-gray-900"
+                  aria-label="Fullscreen"
+                >
+                  <Maximize className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  className="p-2.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-600 hover:text-gray-900"
+                  aria-label="Share"
+                >
+                  <Share className="w-4 h-4" />
+                </button>
               </div>
-              <button className="p-2 rounded-xl bg-white/5 text-gray-400 hover:text-white transition-all">
-                 <Settings className="w-4 h-4" />
-              </button>
-              <button className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold flex items-center gap-2 hover:bg-red-700 transition-all">
-                 <LogOut className="w-4 h-4" /> Leave
-              </button>
-           </div>
-        </header>
+            </div>
 
-        {/* Main Classroom Content */}
-        <MotionRise className="flex-1 flex overflow-hidden">
-           {/* Left Side: Video & Whiteboard */}
-           <div className="flex-1 flex flex-col p-4 gap-4 overflow-hidden">
-              {/* Whiteboard / Content Area */}
-              <div className="flex-1 rounded-[32px] bg-navy/40 border border-white/5 relative overflow-hidden flex flex-col items-center justify-center group">
-                 <div className="absolute inset-0 bg-[url('/grid.png')] opacity-5 pointer-events-none" />
-                 <div className="text-center relative z-10 p-12">
-                    <div className="w-20 h-20 rounded-3xl bg-green/10 flex items-center justify-center text-green mx-auto mb-6">
-                       <Layout className="w-10 h-10" />
-                    </div>
-                    <h2 className="text-2xl font-display font-bold text-white mb-2">Collaborative Whiteboard</h2>
-                    <p className="text-sm text-gray-500">Tutor is currently preparing the next slide...</p>
-                 </div>
-                 
-                 {/* Controls for content */}
-                 <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 p-2 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button className="p-3 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition-all"><Maximize className="w-5 h-5" /></button>
-                    <div className="w-px h-6 bg-white/10" />
-                    <button className="p-3 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition-all"><Share className="w-5 h-5" /></button>
-                 </div>
+            {/* Media Controls Strip */}
+            <div className="bg-white rounded-[1.5rem] px-6 py-4 border border-gray-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center">
+                  {(user?.full_name || user?.name || "S")[0]}
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-gray-900">{user?.full_name || user?.name || "Student"}</div>
+                  <div className="text-xs text-emerald-600 font-medium">Connection: Good</div>
+                </div>
               </div>
 
-              {/* Local Video & Controls Strip */}
-              <div className="h-24 flex items-center justify-between px-8 rounded-3xl bg-white/[0.02] border border-white/5">
-                 <div className="flex items-center gap-6">
-                    <div className="relative">
-                       <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green to-blue overflow-hidden border-2 border-green shadow-[0_0_15px_rgba(0,200,83,0.3)]">
-                          {user?.avatar_url ? (
-                            <img src={user.avatar_url} className="w-full h-full object-cover" alt="You" />
-                          ) : (
-                            <div className="absolute inset-0 flex items-center justify-center text-navy font-black text-xl">
-                               {user?.full_name?.[0] || 'U'}
-                            </div>
-                          )}
-                       </div>
-                       <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-green border-2 border-navy flex items-center justify-center">
-                          <Mic className="w-2.5 h-2.5 text-navy" />
-                       </div>
-                    </div>
-                    <div>
-                       <div className="text-xs font-bold text-white">{user?.full_name}</div>
-                       <div className="text-[10px] text-gray-500">Network: Excellent</div>
-                    </div>
-                 </div>
-
-                 <div className="flex items-center gap-3">
-                    <button className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:bg-white/10 hover:text-white transition-all">
-                       <Mic className="w-5 h-5" />
-                    </button>
-                    <button className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:bg-white/10 hover:text-white transition-all">
-                       <Video className="w-5 h-5" />
-                    </button>
-                    <button className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:bg-white/10 hover:text-white transition-all">
-                       <Hand className="w-5 h-5" />
-                    </button>
-                    <div className="w-px h-8 bg-white/10 mx-2" />
-                    <button className="px-6 h-12 rounded-2xl bg-green text-navy font-black text-xs hover:shadow-[0_0_20px_rgba(251,188,4,0.3)] transition-all">
-                       SCREEN SHARE
-                    </button>
-                 </div>
-
-                 <div className="hidden lg:flex items-center gap-4">
-                    <div className="flex -space-x-3">
-                       {data?.participants?.slice(0, 3).map((p: any, i: number) => (
-                          <div key={i} className="w-8 h-8 rounded-full border-2 border-navy bg-gray-800 flex items-center justify-center text-[10px] font-bold">
-                             {p.name[0]}
-                          </div>
-                       ))}
-                    </div>
-                    {data?.participants?.length > 3 && (
-                      <span className="text-[10px] text-gray-500 font-bold">+{data.participants.length - 3} Others</span>
-                    )}
-                 </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMicOn((v) => !v)}
+                  className={`p-3 rounded-full border transition-colors cursor-pointer ${
+                    micOn ? "bg-gray-50 border-gray-200 text-gray-700" : "bg-red-50 border-red-200 text-red-600"
+                  }`}
+                  aria-label="Toggle microphone"
+                >
+                  {micOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCamOn((v) => !v)}
+                  className={`p-3 rounded-full border transition-colors cursor-pointer ${
+                    camOn ? "bg-gray-50 border-gray-200 text-gray-700" : "bg-red-50 border-red-200 text-red-600"
+                  }`}
+                  aria-label="Toggle camera"
+                >
+                  {camOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHandRaised((v) => !v)}
+                  className={`p-3 rounded-full border transition-colors cursor-pointer ${
+                    handRaised ? "bg-amber-50 border-amber-300 text-amber-600" : "bg-gray-50 border-gray-200 text-gray-700"
+                  }`}
+                  aria-label="Raise hand"
+                >
+                  <Hand className="w-5 h-5" />
+                </button>
               </div>
-           </div>
+            </div>
+          </div>
 
-           {/* Right Side: Chat & Participants */}
-           <div className="w-80 border-l border-white/5 bg-navy/10 flex flex-col">
-              <div className="flex p-4 gap-2">
-                 {['Chat', 'People'].map(tab => (
-                    <button 
-                      key={tab}
-                      onClick={() => setActiveCategory(tab)}
-                      className={`flex-1 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all ${
-                         activeTab === tab ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-white'
+          {/* Right: Chat & People */}
+          <div className="lg:col-span-2 bg-white rounded-[1.5rem] border border-gray-100 shadow-sm flex flex-col min-h-[480px]">
+            <div className="flex p-3 gap-2 border-b border-gray-100">
+              {(["Chat", "People"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActiveTab(tab)}
+                  className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                    activeTab === tab ? "bg-blue-50 text-blue-600" : "text-gray-500 hover:text-gray-900"
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {activeTab === "Chat" ? (
+                messages.map((m, i) => (
+                  <div key={i} className={`flex flex-col gap-1 ${m.self ? "items-end" : "items-start"}`}>
+                    <span className="text-[11px] font-semibold text-gray-400">{m.sender}</span>
+                    <div
+                      className={`px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed max-w-[90%] ${
+                        m.self ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-800"
                       }`}
                     >
-                       {tab}
-                    </button>
-                 ))}
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                 {activeTab === 'Chat' ? (
-                    <>
-                      <div className="flex flex-col gap-1 max-w-[85%]">
-                         <div className="text-[10px] text-gray-500 font-bold ml-1">{data?.tutor?.name}</div>
-                         <div className="p-3 rounded-2xl rounded-tl-none bg-blue/10 border border-blue/20 text-xs leading-relaxed">
-                            Please look at the board, we are starting the exercise.
-                         </div>
-                      </div>
-                      <div className="flex flex-col gap-1 max-w-[85%] self-end items-end">
-                         <div className="text-[10px] text-gray-500 font-bold mr-1">You</div>
-                         <div className="p-3 rounded-2xl rounded-tr-none bg-green/10 border border-green/20 text-xs leading-relaxed">
-                            Got it, {data?.tutor?.name?.split(' ')[0]}. Ready!
-                         </div>
-                      </div>
-                    </>
-                 ) : (
-                    <div className="space-y-3">
-                       {data?.participants?.map((p: any, i: number) => (
-                          <div key={i} className="flex items-center justify-between p-3 rounded-2xl bg-white/[0.02] border border-white/5">
-                             <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[10px] font-bold">
-                                   {p.name[0]}
-                                </div>
-                                <div>
-                                   <div className="text-[10px] font-bold text-white">{p.name}</div>
-                                   <div className="text-[8px] text-gray-500 uppercase tracking-tighter">{p.role}</div>
-                                </div>
-                             </div>
-                             <div className={`w-1.5 h-1.5 rounded-full ${p.status === 'Active' ? 'bg-green' : 'bg-gray-600'}`} />
-                          </div>
-                       ))}
+                      {m.text}
                     </div>
-                 )}
-              </div>
+                  </div>
+                ))
+              ) : (
+                <div className="space-y-2.5">
+                  {(data?.participants || [{ name: "You", role: "STUDENT", status: "Active" }]).map((p, i) => (
+                    <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-100">
+                      <div>
+                        <div className="text-xs font-bold text-gray-900">{p.name}</div>
+                        <div className="text-[10px] text-gray-500 uppercase">{p.role}</div>
+                      </div>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
-              <div className="p-4">
-                 <div className="relative">
-                    <input type="text" placeholder="Type a message..." className="w-full pl-4 pr-10 py-3 rounded-xl bg-white/5 border border-white/10 text-xs outline-none focus:border-green transition-all" />
-                    <button className="absolute right-3 top-1/2 -translate-y-1/2 text-green">
-                       <MessageSquare className="w-4 h-4" />
-                    </button>
-                 </div>
-              </div>
-           </div>
-        </MotionRise>
-      </main>
+            {activeTab === "Chat" && (
+              <form onSubmit={handleSend} className="p-3 border-t border-gray-100">
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={messageInput}
+                    onChange={(e) => setMessageInput(e.target.value)}
+                    placeholder="Type a message..."
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-900 outline-none focus:border-blue-500"
+                  />
+                  <button type="submit" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-600 cursor-pointer">
+                    <MessageSquare className="w-4 h-4" />
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </MotionRise>
     </RoleGate>
   );
 }

@@ -1,14 +1,29 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 
-class ClassManagementPage extends StatelessWidget {
+class ClassManagementPage extends StatefulWidget {
   const ClassManagementPage({super.key});
+
+  @override
+  State<ClassManagementPage> createState() => _ClassManagementPageState();
+}
+
+class _ClassManagementPageState extends State<ClassManagementPage> {
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      SuiteServices.instance.campus.getClasses().catchError((_) => <String, dynamic>{});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF1FA),
+      backgroundColor: const Color(0xFFF8F9FC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,

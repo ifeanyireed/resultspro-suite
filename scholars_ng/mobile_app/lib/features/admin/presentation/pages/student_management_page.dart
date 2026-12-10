@@ -1,14 +1,69 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
 
-class StudentManagementPage extends StatelessWidget {
+class StudentManagementPage extends StatefulWidget {
   const StudentManagementPage({super.key});
+
+  @override
+  State<StudentManagementPage> createState() => _StudentManagementPageState();
+}
+
+class _StudentManagementPageState extends State<StudentManagementPage> {
+  final TextEditingController _searchController = TextEditingController();
+  bool _loading = false;
+  List<Map<String, String>> _students = List.generate(
+    8,
+    (index) => {
+      'name': 'Student Name ${index + 1}',
+      'grade': 'Grade ${8 - (index % 3)}',
+      'id': 'ID: STU20240${index + 10}',
+    },
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      _loadStudents();
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadStudents([String? query]) async {
+    setState(() => _loading = true);
+    try {
+      final resp = await SuiteServices.instance.campus.getStudents(search: query);
+      final raw = resp['students'] ?? resp['data'];
+      if (raw is List && mounted) {
+        setState(() {
+          _students = raw.map((item) {
+            final m = item as Map<String, dynamic>;
+            return {
+              'name': (m['full_name'] ?? m['name'] ?? 'Student').toString(),
+              'grade': (m['class_name'] ?? m['grade'] ?? 'Class').toString(),
+              'id': 'ID: ${m['admission_no'] ?? m['id'] ?? ''}',
+            };
+          }).toList();
+        });
+      }
+    } catch (_) {
+      // Retain sample list when offline or unauthenticated
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF1FA),
+      backgroundColor: const Color(0xFFF8F9FC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -43,8 +98,10 @@ class StudentManagementPage extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-              child: const TextField(
-                decoration: InputDecoration(
+              child: TextField(
+                controller: _searchController,
+                onSubmitted: _loadStudents,
+                decoration: const InputDecoration(
                   hintText: 'Search students...',
                   border: InputBorder.none,
                   icon: Icon(Icons.search, size: 20),
@@ -53,14 +110,16 @@ class StudentManagementPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          if (_loading) const LinearProgressIndicator(),
           // Student List
           Expanded(
             child: ListView.builder(
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              itemCount: 10,
+              itemCount: _students.length,
               itemBuilder: (context, index) {
-                return _buildStudentTile('Student Name ${index + 1}', 'Grade ${8 - (index % 3)}', 'ID: STU20240${index + 10}');
+                final s = _students[index];
+                return _buildStudentTile(s['name']!, s['grade']!, s['id']!);
               },
             ),
           ),
@@ -90,7 +149,7 @@ class StudentManagementPage extends StatelessWidget {
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 4))]),
       child: Row(
         children: [
-          const CircleAvatar(backgroundColor: Color(0xFFEBF1FA), child: Icon(Icons.person, color: AppColors.darkBlue)),
+          const CircleAvatar(backgroundColor: Color(0xFFF8F9FC), child: Icon(Icons.person, color: AppColors.darkBlue)),
           const SizedBox(width: 16),
           Expanded(
             child: Column(

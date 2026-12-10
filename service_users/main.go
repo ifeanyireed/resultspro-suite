@@ -100,6 +100,10 @@ func main() {
 	// Account Management
 	mux.HandleFunc("/auth/test-email", handlers.HandleTestEmail)
 	mux.HandleFunc("/api/v1/auth/test-email", handlers.HandleTestEmail)
+	mux.HandleFunc("/auth/send-phone-otp", handlers.HandleSendPhoneOTP)
+	mux.HandleFunc("/api/v1/auth/send-phone-otp", handlers.HandleSendPhoneOTP)
+	mux.HandleFunc("/auth/verify-phone-otp", handlers.HandleVerifyPhoneOTP)
+	mux.HandleFunc("/api/v1/auth/verify-phone-otp", handlers.HandleVerifyPhoneOTP)
 	mux.HandleFunc("/auth/verify-email", handlers.HandleVerifyEmail)
 	mux.HandleFunc("/auth/resend-verification", handlers.HandleResendVerification)
 	mux.HandleFunc("/api/v1/auth/resend-verification", handlers.HandleResendVerification)

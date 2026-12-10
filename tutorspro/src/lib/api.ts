@@ -1,8 +1,8 @@
 import axios from 'axios';
 import { toast } from './toast';
 import {
-  clearClientSession,
   getStoredAccessToken,
+  getStoredRefreshToken,
   refreshFromServiceUsers,
 } from './auth/clientSession';
 import { getUsersApiBase } from './auth/config';
@@ -61,7 +61,8 @@ api.interceptors.response.use(
       originalRequest &&
       !originalRequest._retry &&
       !String(originalRequest.url || '').includes('/auth/refresh') &&
-      !String(originalRequest.url || '').includes('/auth/login')
+      !String(originalRequest.url || '').includes('/auth/login') &&
+      Boolean(getStoredRefreshToken())
     ) {
       originalRequest._retry = true;
       const refreshed = await refreshFromServiceUsers();
@@ -70,7 +71,6 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${refreshed.access_token}`;
         return api(originalRequest);
       }
-      await clearClientSession();
     }
     return Promise.reject(error);
   }

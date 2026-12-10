@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class TransportTrackingPage extends StatefulWidget {
@@ -19,9 +21,17 @@ class _TransportTrackingPageState extends State<TransportTrackingPage> {
   final LatLng _schoolLocation = const LatLng(40.7300, -73.9950);
 
   @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      SuiteServices.instance.campus.getTransportRoutes().catchError((_) => <String, dynamic>{});
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF1FA),
+      backgroundColor: const Color(0xFFF8F9FC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,

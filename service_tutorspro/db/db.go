@@ -48,6 +48,9 @@ func InitDB() {
 		&models.Booking{},
 		&models.TutorReview{},
 		&models.TutorPayoutRequest{},
+		&models.LessonAssessment{},
+		&models.TutorQualityRecord{},
+		&models.StudentExperienceFeedback{},
 	)
 
 	log.Println("TutorsPRO connected to MySQL with GORM successfully")

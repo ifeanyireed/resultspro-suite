@@ -34,7 +34,7 @@ Standalone apps (`resultspro`, `classroompro`, `tutorspro`, `puzzlepro`) MUST NO
 - **CampusPRO (`scholars_ng/web_app` `/admin/campus-os/*`, `/teacher/campus-os`, `/parent/campus-os`, `/student/campus-os`)**: Owns campus setup, sessions/terms, classes/arms, subjects, staff/allocations (`StaffManager.tsx`), students/admissions (`StudentManager.tsx`), parent-ward linking (`ParentManager.tsx`), messaging/circulars, attendance, bursary, timetable, hostel, library, transport. *(All duplicated setup/messaging/admin screens removed from `classroompro`, `resultspro`, `tutorspro`, `puzzlepro`.)*
 - **ClassroomPRO (`classroompro`)**: Owns notes, AI storybooks, YouTube video lessons, SRS flashcards, quizzes, Study Packs, offline sync.
 - **ResultsPRO (`resultspro`)**: Owns marksheets/OCR, broadsheets, report cards, scratch cards, AI Result Audit/Remarks/Copilot.
-- **TutorsPRO (`tutorspro`)**: Retains only 1-on-1 tutor discovery, bookings/calendar, live video/whiteboard, payouts.
+- **TutorsPRO (`tutorspro`)**: Retains only 1-on-1 tutor discovery, bookings/calendar, live video/whiteboard, lesson workspace & assessment tools, parent/admin progress reporting, and payouts (see [`tutorspro-lesson-assessment.md`](./tutorspro-lesson-assessment.md)).
 - **PuzzlePRO (`puzzlepro`)**: Retains Blockly studio, 636 coding adventures (Worlds 1–6), cohort world assignment, STEM XP leaderboards; supports white-label iframe embed (`/embed?org_token=<TOKEN>`) with domain whitelist + Student Access Code login.
 - **20 Integration Screens (`scholars_ng_20_Integration_Screens.md`)**: Maps cross-product dashboard/analytics widgets across ClassroomPRO (#1, #2, #11, #16, #20), ExamPRO (#3, #4, #12, #17, #20), ResultsPRO (#5, #6, #13, #19), TutorsPRO (#7, #8, #14, #18, #20), and Scholars.ng (#9, #10, #15, #20).
 
@@ -55,5 +55,5 @@ Canonical source lives in `landing_page/src/app/(marketing)/onboard/*` and `land
 - **`admin` (`:3005`, 73 routes)**: Platform super-admin, agent oversight, school verification, Blog CMS, CampusOS ops.
 - **`landing_page` (`:3000`)**: `resultspro.ng` gateway, agent portal (`/agent/*`), global admin (`/admin/*`), blog, contact.
 - **`scholars_ng/landing_page` (9 routes)**: Apex marketing for Scholars.ng, `/smart-school`, `/api/webinar-register`.
-- **`scholars_ng/mobile_app` (Flutter, 55 screens)**: Modular UI + `MobileSyncEngine`/`SqliteOfflineStore` (Core, Parent, Student, Teacher, Admissions, School Admin, Super Admin). Currently not wired to live APIs.
+- **`scholars_ng/mobile_app` (Flutter)**: Standardized multi-app companion (`MOD-00`–`MOD-05`, see [`mobile-app-architecture.md`](./mobile-app-architecture.md)) covering `service_users`, CampusPRO, ClassroomPRO (`MobileSyncEngine`/`SqliteOfflineStore`), ResultsPRO, and TutorsPRO across Student, Parent, Teacher, Independent Tutor, and School Admin roles.
 - **`coursespro` (`:3006`)** & **`examspro`**: Standalone Next.js apps excluded from CampusPRO integration.

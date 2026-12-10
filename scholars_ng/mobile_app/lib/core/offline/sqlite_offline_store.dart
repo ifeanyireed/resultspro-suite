@@ -10,8 +10,9 @@
 /// 3. Interrupted downloads are tracked via `download_state` and `checksum_sha256` so partial packages
 ///    recover cleanly without corrupting existing offline lessons.
 
-import 'dart:convert';
 import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart';
 
 enum MobileSyncState {
   downloaded('Downloaded'),
@@ -193,12 +194,37 @@ class PendingSyncOpModel {
 /// Manages SQLite record persistence and local file storage for downloaded Cloudinary images
 class SqliteOfflineStore {
   final String appDocumentsDirectory;
+  Database? _db;
   final Map<String, Map<String, dynamic>> _packagesTable = {};
   final Map<String, LocalLessonModel> _lessonsTable = {};
   final Map<String, String> _assetFilePaths = {};
   final Map<String, PendingSyncOpModel> _syncQueueTable = {};
 
   SqliteOfflineStore({required this.appDocumentsDirectory});
+
+  /// Opens the SQLite database using `path_provider` and `sqflite` and applies
+  /// [ClassroomProSqliteSchema.createTableStatements].
+  static Future<SqliteOfflineStore> open() async {
+    final dir = await getApplicationDocumentsDirectory();
+    final store = SqliteOfflineStore(appDocumentsDirectory: dir.path);
+    await store.initDatabase();
+    return store;
+  }
+
+  Future<void> initDatabase() async {
+    final dbPath = '$appDocumentsDirectory/classroompro_offline.db';
+    _db = await openDatabase(
+      dbPath,
+      version: ClassroomProSqliteSchema.schemaVersion,
+      onCreate: (db, version) async {
+        for (final stmt in ClassroomProSqliteSchema.createTableStatements) {
+          await db.execute(stmt);
+        }
+      },
+    );
+  }
+
+  Database? get database => _db;
 
   /// Stores an image file on the device filesystem and records only its path in SQLite
   Future<String> cacheAssetToFileSystem({

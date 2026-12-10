@@ -1,14 +1,28 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
 
-class ReportsAnalyticsPage extends StatelessWidget {
+class ReportsAnalyticsPage extends StatefulWidget {
   const ReportsAnalyticsPage({super.key});
+
+  @override
+  State<ReportsAnalyticsPage> createState() => _ReportsAnalyticsPageState();
+}
+
+class _ReportsAnalyticsPageState extends State<ReportsAnalyticsPage> {
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      SuiteServices.instance.results.getBroadsheets().catchError((_) => <String, dynamic>{});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEBF1FA),
+      backgroundColor: const Color(0xFFF8F9FC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,

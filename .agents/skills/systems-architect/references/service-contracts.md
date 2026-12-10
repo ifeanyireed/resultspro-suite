@@ -86,7 +86,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 
 ## 6. `service_tutorspro` (Go Gin, `:8080`)
 
-**Role**: Tutor marketplace, calendar slots, bookings, reviews, payouts.
+**Role**: Tutor marketplace, calendar slots, bookings, reviews, payouts, and the **Lesson Quality & Student Progress Assessment System** (Lesson Management, Virtual Classroom, 5-dimension Student Rubric, decoupled 6-dimension Tutor Quality, Student Experience, 6-stage Skill Mastery, and LQA records — see [`tutorspro-lesson-assessment.md`](./tutorspro-lesson-assessment.md)).
 - **Key Endpoints**: `POST /api/v1/tutor/onboarding`, plus `/api/public/*`, `/api/auth/me`, `/api/tutor/*`, `/api/student/*`, `/api/parent/*`, `/api/school/*`, `/api/platform-admin/*`, `/api/super-admin/*`.
 
 ---
