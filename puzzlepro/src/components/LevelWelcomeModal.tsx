@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconTarget as Target, IconBolt as Zap, IconPlayerPlay as Play, IconX as X, IconAward as Award } from '@tabler/icons-react';
 import { soundManager } from '@/utils/sound';
+import { getCdnUrl } from '@/utils/cdn';
 
 export interface LevelInfo {
   id: number;
@@ -32,10 +33,10 @@ interface LevelWelcomeModalProps {
 }
 
 const CONFETTI_SVGS = [
-  '/confetti1.svg',
-  '/confetti2.svg',
-  '/confetti3.svg',
-  '/confetti4.svg',
+  getCdnUrl('/confetti1.svg'),
+  getCdnUrl('/confetti2.svg'),
+  getCdnUrl('/confetti3.svg'),
+  getCdnUrl('/confetti4.svg'),
 ];
 
 const CONFETTI_PARTICLES = Array.from({ length: 18 }, (_, i) => ({
@@ -126,7 +127,7 @@ export const LevelWelcomeModal: React.FC<LevelWelcomeModalProps> = ({
           {/* Background Wooden Frame SVG */}
           <div className="absolute inset-0 z-0">
             <Image
-              src="/badge_banner.svg"
+              src={getCdnUrl('/badge_banner.svg')}
               alt="Badge Banner Background"
               fill
               className="object-contain"
@@ -190,7 +191,7 @@ export const LevelWelcomeModal: React.FC<LevelWelcomeModalProps> = ({
                 className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full transition cursor-pointer flex-shrink-0 drop-shadow-2xl z-30"
                 title="Start Level"
               >
-                <Image src="/Quest.svg" alt="Start Level Quest Button" fill className="object-contain" priority />
+                <Image src={getCdnUrl('/Quest.svg')} alt="Start Level Quest Button" fill className="object-contain" priority />
               </motion.button>
             </div>
 

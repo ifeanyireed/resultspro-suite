@@ -6,22 +6,22 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronUp,
-  IconArrowsLeftRight,
-  IconCircleCheck,
-  IconSearch,
-  IconMenu2,
-  IconX,
-  IconPlayerPlay,
-  IconKey,
-  IconHelpCircle,
-  IconLogout,
-  IconSchool,
-  IconUsers,
-  IconShieldCheck,
-  IconCode,
+  IconChevronLeft as TablerChevronLeft,
+  IconChevronRight as TablerChevronRight,
+  IconChevronUp as TablerChevronUp,
+  IconArrowsLeftRight as TablerArrowsLeftRight,
+  IconCircleCheck as TablerCircleCheck,
+  IconSearch as TablerSearch,
+  IconMenu2 as TablerMenu2,
+  IconX as TablerX,
+  IconBell as TablerBell,
+  IconKey as TablerKey,
+  IconHelpCircle as TablerHelpCircle,
+  IconLogout as TablerLogout,
+  IconSchool as TablerSchool,
+  IconUsers as TablerUsers,
+  IconShieldCheck as TablerShieldCheck,
+  IconCode as TablerCode,
 } from '@tabler/icons-react';
 import { getCdnUrl, getCharacterAvatarUrl } from '@/utils/cdn';
 
@@ -83,7 +83,7 @@ export const PUZZLEPRO_PORTAL_PROFILES: PortalProfile[] = [
     fullName: 'Student Explorer',
     subtitle: '636 Interactive Coding Quests',
     avatar: '/images/character8.jpg',
-    slug: '/',
+    slug: '/studio',
     accentColor: '#8b5cf6',
   },
 ];
@@ -153,44 +153,42 @@ export function ModernDashboardLayout({
 
   return (
     <SidebarContext.Provider value={{ isCollapsed, toggleSidebar, setCollapsed: setIsCollapsed }}>
-      <div className="dashboard-page min-h-screen bg-[#f9fafc] font-sans text-gray-900 flex relative">
-        {/* Desktop Sticky Sidebar */}
-        <div
-          className={`hidden lg:block relative shrink-0 transition-all duration-300 ease-in-out ${
-            isCollapsed ? 'w-[84px]' : 'w-[280px]'
-          }`}
+      <div className="dashboard-page min-h-screen bg-[#f9fafc] font-sans text-gray-900 flex relative transition-all duration-300">
+        {/* Desktop Sticky Sidebar (matching tutorspro) */}
+        <aside
+          className={`hidden lg:flex ${
+            isCollapsed ? 'w-[80px]' : 'w-[280px]'
+          } bg-white border-r border-gray-100 flex-col justify-between py-4 shrink-0 h-screen sticky top-0 z-[60] transition-all duration-300 overflow-y-auto`}
         >
-          <aside className="w-full bg-white border-r border-gray-100 flex flex-col justify-between py-4 h-screen sticky top-0 overflow-y-auto overflow-x-hidden transition-all duration-300 ease-in-out">
-            {sidebarContent}
-          </aside>
+          {sidebarContent}
+        </aside>
 
-          {/* Floating Collapse / Expand Button */}
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            aria-label={isCollapsed ? 'Expand sidebar menu' : 'Collapse sidebar menu'}
-            title={isCollapsed ? 'Expand menu' : 'Collapse menu'}
-            style={{
-              position: 'fixed',
-              top: '28px',
-              left: isCollapsed ? '68px' : '264px',
-              zIndex: 50,
-              transition:
-                'left 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.15s ease, background-color 0.15s ease',
-            }}
-            className="w-8 h-8 rounded-full bg-white border border-gray-200 shadow-lg hover:shadow-xl hover:border-[#146ef5] text-gray-600 hover:text-[#146ef5] flex items-center justify-center cursor-pointer active:scale-95"
-          >
-            {isCollapsed ? (
-              <IconChevronRight className="w-4 h-4 stroke-[2.5]" />
-            ) : (
-              <IconChevronLeft className="w-4 h-4 stroke-[2.5]" />
-            )}
-          </button>
-        </div>
+        {/* Desktop Sidebar Collapse Toggle */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={isCollapsed ? 'Expand sidebar menu' : 'Collapse sidebar menu'}
+          title={isCollapsed ? 'Expand menu' : 'Collapse menu'}
+          style={{
+            position: 'fixed',
+            top: '28px',
+            left: isCollapsed ? '66px' : '266px',
+            zIndex: 65,
+            transition:
+              'left 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.15s ease, background-color 0.15s ease',
+          }}
+          className="hidden lg:flex w-7 h-7 rounded-full bg-white border border-gray-200 shadow-sm hover:shadow-md hover:border-[#146ef5] text-gray-500 hover:text-[#146ef5] items-center justify-center cursor-pointer active:scale-95"
+        >
+          {isCollapsed ? (
+            <TablerChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+          ) : (
+            <TablerChevronLeft className="w-3.5 h-3.5 stroke-[2.5]" />
+          )}
+        </button>
 
         {/* Mobile Drawer Sidebar */}
         {mobileOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="lg:hidden fixed inset-0 z-[70] flex">
             <div
               className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
               onClick={onCloseMobile}
@@ -202,50 +200,50 @@ export function ModernDashboardLayout({
                 aria-label="Close navigation menu"
                 className="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center cursor-pointer"
               >
-                <IconX className="w-4 h-4" />
+                <TablerX className="w-4 h-4" />
               </button>
               {sidebarContent}
             </aside>
           </div>
         )}
 
-        {/* Main Content Area */}
+        {/* Main Content Area (matching tutorspro) */}
         <main className="flex-1 flex flex-col min-h-screen min-w-0">
           {headerContent && (
-            <header className="h-24 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 sticky top-0 bg-[#f9fafc]/95 backdrop-blur-sm z-10">
+            <header className="h-24 px-6 flex items-center justify-between shrink-0 sticky top-0 bg-[#f9fafc] z-10">
               {headerContent}
             </header>
           )}
 
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="flex-1 px-4 sm:px-6 pb-20 min-w-0 max-w-full"
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="flex-1 px-6 pb-6 min-w-0"
           >
             {children}
           </motion.div>
         </main>
 
-        {/* Floating Portal Switcher (Local Dev Only) */}
+        {/* Floating Portal Switcher (Local Dev Only — matching tutorspro) */}
         {isLocalDev && (
-          <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end">
+          <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
             {switcherOpen && (
-              <div className="mb-3 w-[330px] bg-white rounded-3xl shadow-2xl border border-gray-200/90 overflow-hidden">
+              <div className="mb-3 w-[340px] bg-white rounded-3xl shadow-2xl border border-gray-200/90 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200">
                 <div className="px-5 py-4 bg-gradient-to-r from-[#0D1060] to-[#1A1FA8] text-white flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconArrowsLeftRight className="w-4 h-4 text-white" />
+                    <TablerArrowsLeftRight className="w-4 h-4 text-white" />
                     <span className="text-xs font-bold uppercase tracking-widest">
-                      Switch Portal View
+                      Switch Role Profile
                     </span>
                   </div>
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/15 text-white/90">
-                    {PUZZLEPRO_PORTAL_PROFILES.length} Portals
+                    {PUZZLEPRO_PORTAL_PROFILES.length} Profiles
                   </span>
                 </div>
 
-                <div className="p-2.5 max-h-[360px] overflow-y-auto space-y-1.5">
+                <div className="p-2.5 max-h-[380px] overflow-y-auto space-y-1.5">
                   {PUZZLEPRO_PORTAL_PROFILES.map((prof) => {
                     const isCurrent = activeProfile.id === prof.id;
                     return (
@@ -281,7 +279,7 @@ export function ModernDashboardLayout({
                             </span>
                             {isCurrent && (
                               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                                <IconCircleCheck className="w-3 h-3" /> Active
+                                <TablerCircleCheck className="w-3 h-3" /> Active
                               </span>
                             )}
                           </div>
@@ -318,7 +316,7 @@ export function ModernDashboardLayout({
 
               <div className="text-left mr-1">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[#146ef5] leading-none mb-1 flex items-center gap-1">
-                  <span>Switch Portals</span>
+                  <span>Switch Roles</span>
                   <span className="text-gray-300">·</span>
                   <span>{activeProfile.portalName}</span>
                 </div>
@@ -328,7 +326,7 @@ export function ModernDashboardLayout({
               </div>
 
               <div className="w-7 h-7 rounded-full bg-gray-100 group-hover:bg-[#146ef5] group-hover:text-white text-gray-600 flex items-center justify-center transition-colors">
-                <IconChevronUp
+                <TablerChevronUp
                   className={`w-4 h-4 stroke-[2.5] transition-transform duration-200 ${
                     switcherOpen ? 'rotate-180' : ''
                   }`}
@@ -391,9 +389,9 @@ function SidebarContentInner({
   const pathname = usePathname();
 
   const defaultPortalLinks: DashboardMenuItem[] = [
-    { key: 'schools', label: 'School Console', icon: <IconSchool className="w-5 h-5" />, href: '/schools' },
-    { key: 'families', label: 'Family Portal', icon: <IconUsers className="w-5 h-5" />, href: '/families' },
-    { key: 'controls', label: 'Admin Controls', icon: <IconShieldCheck className="w-5 h-5" />, href: '/controls' },
+    { key: 'schools', label: 'School Console', icon: <TablerSchool className="w-6 h-6" />, href: '/schools' },
+    { key: 'families', label: 'Family Portal', icon: <TablerUsers className="w-6 h-6" />, href: '/families' },
+    { key: 'controls', label: 'Admin Controls', icon: <TablerShieldCheck className="w-6 h-6" />, href: '/controls' },
   ];
 
   const itemsToRender = menuItems.length > 0 ? menuItems : defaultPortalLinks;
@@ -401,23 +399,24 @@ function SidebarContentInner({
   return (
     <div className="flex flex-col justify-between h-full">
       <div>
-        {/* Brand Logo */}
-        <div className={`${isCollapsed ? 'px-3 flex justify-center' : 'px-6'} mb-6 pt-1 transition-all`}>
+        {/* Brand Logo (matching tutorspro px-8 mb-6) */}
+        <div className={`${isCollapsed ? 'px-3 flex justify-center' : 'px-8'} mb-6 shrink-0 transition-all`}>
           <Link
             href="/"
-            title="PuzzlePRO Code Studio"
+            title="PuzzlePRO Home"
             className="flex items-center gap-3 text-decoration-none"
           >
             <Image
               src={getCdnUrl('/monkey1.svg')}
               alt="PuzzlePRO"
-              width={40}
-              height={40}
-              className="w-10 h-10 object-contain shrink-0"
+              width={48}
+              height={48}
+              className="w-12 h-12 object-contain shrink-0"
+              priority
             />
             {!isCollapsed && (
               <div className="flex flex-col leading-tight">
-                <span className="text-lg font-extrabold text-[#0D1060] tracking-tight">
+                <span className="text-xl font-extrabold text-[#0D1060] tracking-tight">
                   PuzzlePRO
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#146ef5]">
@@ -428,11 +427,11 @@ function SidebarContentInner({
           </Link>
         </div>
 
-        {/* MENU Section */}
-        <div className={`${isCollapsed ? 'px-2' : 'px-5'} space-y-1 transition-all`}>
+        {/* Primary Menu Section (matching tutorspro px-6 space-y-1, text-lg, left indicator bar) */}
+        <div className={`${isCollapsed ? 'px-2' : 'px-6'} space-y-1 transition-all`}>
           {!isCollapsed && (
-            <p className="px-3 text-[11px] font-semibold text-gray-400 tracking-wider uppercase mb-2.5">
-              MENU
+            <p className="px-2 text-xs font-semibold text-gray-400 tracking-wider uppercase mb-3">
+              PUZZLEPRO ({portalName.toUpperCase()})
             </p>
           )}
           {itemsToRender.map((item) => {
@@ -441,11 +440,11 @@ function SidebarContentInner({
               : Boolean(item.href && pathname === item.href);
 
             const className = `w-full flex items-center ${
-              isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-4 py-2.5'
-            } text-sm rounded-xl font-medium relative transition-colors cursor-pointer ${
+              isCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-4 py-2'
+            } text-lg rounded-xl font-normal relative transition-colors cursor-pointer ${
               active
-                ? 'text-[#146ef5] bg-blue-50/70 font-semibold before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-7 before:bg-[#146ef5] before:rounded-full'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                ? 'text-[#146ef5] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-1 before:h-8 before:bg-[#146ef5] before:rounded-full'
+                : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
             }`;
 
             if (item.onClick) {
@@ -481,79 +480,77 @@ function SidebarContentInner({
           })}
         </div>
 
-        {/* GENERAL Section */}
-        <div
-          className={`${
-            isCollapsed ? 'px-2 mt-6 pt-4 border-t border-gray-100' : 'px-5 mt-8 pt-6 border-t border-gray-100'
-          } space-y-1 transition-all`}
-        >
+        {/* SYSTEM Section (matching tutorspro px-6 mt-8 space-y-1 + border-t) */}
+        <div className={`${isCollapsed ? 'px-2 mt-6' : 'px-6 mt-8'} space-y-1 transition-all`}>
           {!isCollapsed && (
-            <p className="px-3 text-[11px] font-semibold text-gray-400 tracking-wider uppercase mb-2.5">
-              GENERAL
+            <p className="px-2 text-xs font-semibold text-gray-400 tracking-wider uppercase mb-3">
+              SYSTEM
             </p>
           )}
 
-          <Link
-            href="/"
-            onClick={onNavigateMobile}
-            title={isCollapsed ? 'Code Studio' : undefined}
-            className={`flex items-center ${
-              isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-4 py-2.5'
-            } text-sm rounded-xl font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors`}
-          >
-            <IconCode className="w-5 h-5 shrink-0" />
-            {!isCollapsed && <span className="truncate">Code Studio</span>}
-          </Link>
-
-          <Link
-            href="/codes"
-            onClick={onNavigateMobile}
-            title={isCollapsed ? 'Student Access Codes' : undefined}
-            className={`flex items-center ${
-              isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-4 py-2.5'
-            } text-sm rounded-xl font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors`}
-          >
-            <IconKey className="w-5 h-5 shrink-0" />
-            {!isCollapsed && <span className="truncate">Student Codes</span>}
-          </Link>
-
-          <Link
-            href="/contact"
-            onClick={onNavigateMobile}
-            title={isCollapsed ? 'Help & Support' : undefined}
-            className={`flex items-center ${
-              isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-4 py-2.5'
-            } text-sm rounded-xl font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors`}
-          >
-            <IconHelpCircle className="w-5 h-5 shrink-0" />
-            {!isCollapsed && <span className="truncate">Help &amp; Support</span>}
-          </Link>
-
-          {onLogout && (
-            <button
-              type="button"
-              onClick={() => {
-                onLogout();
-                onNavigateMobile();
-              }}
-              title={isCollapsed ? 'Sign Out' : undefined}
-              className={`flex w-full items-center ${
-                isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-4 py-2.5'
-              } text-sm text-gray-600 hover:text-red-600 hover:bg-red-50/70 rounded-xl font-medium transition-colors cursor-pointer`}
+          <div className="pt-4 mt-4 border-t border-gray-100 space-y-1">
+            <Link
+              href="/studio"
+              onClick={onNavigateMobile}
+              title={isCollapsed ? 'Code Studio' : undefined}
+              className={`flex items-center ${
+                isCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-4 py-2'
+              } text-lg rounded-xl font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors`}
             >
-              <IconLogout className="w-5 h-5 shrink-0" />
-              {!isCollapsed && <span className="truncate">Sign Out</span>}
-            </button>
-          )}
+              <TablerCode className="w-6 h-6 shrink-0" />
+              {!isCollapsed && <span className="truncate">Code Studio</span>}
+            </Link>
+
+            <Link
+              href="/codes"
+              onClick={onNavigateMobile}
+              title={isCollapsed ? 'Student Codes' : undefined}
+              className={`flex items-center ${
+                isCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-4 py-2'
+              } text-lg rounded-xl font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors`}
+            >
+              <TablerKey className="w-6 h-6 shrink-0" />
+              {!isCollapsed && <span className="truncate">Student Codes</span>}
+            </Link>
+
+            <Link
+              href="/contact"
+              onClick={onNavigateMobile}
+              title={isCollapsed ? 'Support' : undefined}
+              className={`flex items-center ${
+                isCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-4 py-2'
+              } text-lg rounded-xl font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors`}
+            >
+              <TablerHelpCircle className="w-6 h-6 shrink-0" />
+              {!isCollapsed && <span className="truncate">Support</span>}
+            </Link>
+
+            {onLogout && (
+              <button
+                type="button"
+                onClick={() => {
+                  onLogout();
+                  onNavigateMobile();
+                }}
+                title={isCollapsed ? 'Logout' : undefined}
+                className={`flex w-full text-left items-center ${
+                  isCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-4 py-2'
+                } text-lg text-gray-500 hover:text-gray-900 hover:bg-gray-50 rounded-xl font-normal transition-colors cursor-pointer`}
+              >
+                <TablerLogout className="w-6 h-6 shrink-0" />
+                {!isCollapsed && <span className="truncate">Logout</span>}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Bottom Profile Card */}
-      <div className={`${isCollapsed ? 'px-2 flex justify-center' : 'px-5'} mt-8`}>
+      {/* Bottom Profile Card (matching tutorspro rounded-[1.5rem] p-6) */}
+      <div className={`${isCollapsed ? 'px-2 flex justify-center' : 'px-6'} mt-8`}>
         {isCollapsed ? (
           <div
             title={`${userName} · ${portalName}`}
-            className="w-11 h-11 rounded-full overflow-hidden border-2 border-[#146ef5] shadow-md shrink-0"
+            className="w-10 h-10 rounded-full overflow-hidden border-2 border-[#146ef5] shadow-md shrink-0"
           >
             <img
               src={getCharacterAvatarUrl(userAvatar)}
@@ -563,32 +560,31 @@ function SidebarContentInner({
           </div>
         ) : (
           <div
-            className="rounded-[1.5rem] p-5 text-white relative overflow-hidden shadow-lg bg-cover bg-center"
-            style={{ backgroundImage: "url('/photo02.jpeg')" }}
+            className="rounded-[1.5rem] p-6 text-white relative overflow-hidden shadow-lg bg-cover bg-center"
+            style={{ backgroundImage: `url('${getCdnUrl('/photo02.jpeg')}')` }}
           >
-            <div className="absolute inset-0 bg-[#0D1060]/80 mix-blend-multiply" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0D1060]/95 to-transparent" />
+            <div className="absolute inset-0 bg-[#0D1060]/70 mix-blend-multiply" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0D1060]/90 to-transparent" />
 
-            <div className="w-10 h-10 rounded-full flex items-center justify-center mb-3 relative z-10 shadow-sm border-2 border-white/50 overflow-hidden bg-white/20">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center mb-4 relative z-10 shadow-sm border-2 border-white/50 overflow-hidden bg-white/20 backdrop-blur-sm">
               <img
                 src={getCharacterAvatarUrl(userAvatar)}
                 alt={userName}
                 className="w-full h-full object-cover"
               />
             </div>
-            <h4 className="font-semibold text-base leading-tight mb-0.5 relative z-10 truncate">
+            <h4 className="font-normal text-lg leading-tight mb-1 relative z-10 truncate">
               {userName}
             </h4>
-            <p className="text-[11px] text-gray-300 mb-4 relative z-10 truncate">
+            <p className="text-[10px] text-gray-300 mb-6 relative z-10 truncate">
               {userEmail || portalSubtitle}
             </p>
 
             <Link
-              href="/"
-              className="w-full bg-[#146ef5] hover:bg-[#105bd1] transition-colors text-white text-xs font-semibold py-2.5 rounded-full relative z-10 shadow-md flex items-center justify-center gap-1.5"
+              href="/studio"
+              className="block text-center w-full bg-[#146ef5] hover:bg-[#105bd1] transition-colors text-white text-xs font-semibold py-3 rounded-full relative z-10 shadow-md"
             >
-              <IconPlayerPlay className="w-3.5 h-3.5" />
-              <span>Launch Code Studio</span>
+              Launch Code Studio
             </Link>
           </div>
         )}
@@ -608,7 +604,7 @@ export function PuzzleProDashboardLayout({
   activeMenuKey,
   searchValue,
   onSearchChange,
-  searchPlaceholder = 'Search cohorts, worlds, or student codes...',
+  searchPlaceholder = 'Search...',
   headerRight,
   onLogout,
 }: PuzzleProDashboardLayoutProps) {
@@ -638,39 +634,45 @@ export function PuzzleProDashboardLayout({
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden w-10 h-10 rounded-xl bg-white border border-gray-200 text-gray-700 flex items-center justify-center shrink-0 shadow-xs cursor-pointer"
+              className="lg:hidden w-10 h-10 rounded-xl bg-white border border-gray-200 text-gray-700 flex items-center justify-center shrink-0 shadow-sm cursor-pointer"
             >
-              <IconMenu2 className="w-5 h-5" />
+              <TablerMenu2 className="w-5 h-5" />
             </button>
 
-            <div className="relative w-full max-w-md">
-              <IconSearch className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <div className="relative w-full max-w-md md:w-96">
+              <TablerSearch className="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchValue ?? ''}
                 onChange={(e) => onSearchChange?.(e.target.value)}
                 readOnly={!onSearchChange}
                 placeholder={searchPlaceholder}
-                className="w-full bg-white border border-gray-200/80 focus:border-[#146ef5] outline-none rounded-xl py-2.5 pl-11 pr-14 text-sm text-gray-700 shadow-sm transition-colors placeholder:text-gray-400"
+                className="w-full bg-white border border-white focus:border-gray-200 outline-none rounded-xl py-3 pl-12 pr-12 text-sm text-gray-700 shadow-sm transition-colors placeholder:text-gray-400"
               />
-              <div className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 items-center gap-1 bg-gray-100 rounded px-1.5 py-0.5 border border-gray-200">
-                <span className="text-[10px] font-medium text-gray-500">⌘</span>
-                <span className="text-[10px] font-medium text-gray-500">F</span>
-              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-4 shrink-0">
             {headerRight}
-            <div className="hidden sm:flex items-center gap-2.5 pl-2 pr-3 py-1.5 bg-white border border-gray-200/80 rounded-full shadow-xs">
-              <img
-                src={getCharacterAvatarUrl(userAvatar)}
-                alt={userName}
-                className="w-7 h-7 rounded-full object-cover"
-              />
-              <div className="leading-tight">
-                <div className="text-xs font-bold text-gray-900">{userName}</div>
-                <div className="text-[10px] font-medium text-[#146ef5]">{portalName}</div>
+            <Link
+              href="/codes"
+              aria-label="Student Access Codes"
+              className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-500 shadow-sm hover:text-gray-900 transition-colors relative"
+            >
+              <TablerBell className="w-5 h-5" />
+              <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
+            </Link>
+            <div className="flex items-center gap-3 ml-2 border-l border-gray-200 pl-6">
+              <div className="w-10 h-10 bg-indigo-100 rounded-full overflow-hidden flex items-center justify-center border-2 border-white shadow-sm shrink-0">
+                <img
+                  src={getCharacterAvatarUrl(userAvatar)}
+                  alt={userName}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="hidden md:block">
+                <p className="text-sm font-bold text-gray-900 leading-tight">{userName}</p>
+                <p className="text-xs text-gray-500">{userEmail || portalName}</p>
               </div>
             </div>
           </div>

@@ -83,11 +83,11 @@ export const AdventureMapModal: React.FC<AdventureMapModalProps> = ({
                   }}
                   className="relative w-10 h-10 xs:w-12 xs:h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 flex-shrink-0 transition transform hover:scale-110 active:scale-95 cursor-pointer z-20"
                 >
-                  <Image src="/Back.svg" alt="Back to Adventures" fill className="object-contain" />
+                  <Image src={getCdnUrl('/Back.svg')} alt="Back to Adventures" fill className="object-contain" />
                 </button>
               ) : (
                 <div className="w-10 h-10 sm:w-12 sm:h-12 relative flex-shrink-0">
-                  <Image src="/Map.svg" alt="Map Icon" fill className="object-contain" />
+                  <Image src={getCdnUrl('/Map.svg')} alt="Map Icon" fill className="object-contain" />
                 </div>
               )}
 
@@ -347,7 +347,7 @@ export const AdventureMapModal: React.FC<AdventureMapModalProps> = ({
                           transition={{ duration: 0.9, ease: 'easeInOut' }}
                         >
                           <Image
-                            src="/locked.svg"
+                            src={getCdnUrl('/locked.svg')}
                             alt="Locked Level"
                             fill
                             className="object-contain drop-shadow-xl"
@@ -394,42 +394,42 @@ export const AdventureMapModal: React.FC<AdventureMapModalProps> = ({
             <div className="flex items-center flex-wrap gap-1.5 sm:gap-2.5 text-[10px] font-bold text-amber-200">
               <div className="flex items-center space-x-1.5 bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-600/30">
                 <div className="w-4 h-4 relative shrink-0">
-                  <Image src="/maze_start.svg" alt="Start Pipe" fill className="object-contain" />
+                  <Image src={getCdnUrl('/maze_start.svg')} alt="Start Pipe" fill className="object-contain" />
                 </div>
                 <span>Start Pipe</span>
               </div>
 
               <div className="flex items-center space-x-1.5 bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-600/30">
                 <div className="w-4 h-4 relative shrink-0">
-                  <Image src="/maze_finish.svg" alt="Goal Finish" fill className="object-contain" />
+                  <Image src={getCdnUrl('/maze_finish.svg')} alt="Goal Finish" fill className="object-contain" />
                 </div>
                 <span>Goal Finish</span>
               </div>
 
               <div className="flex items-center space-x-1.5 bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-600/30">
                 <div className="w-4 h-4 relative shrink-0">
-                  <Image src="/coin.svg" alt="Gold Coin" fill className="object-contain" />
+                  <Image src={getCdnUrl('/coin.svg')} alt="Gold Coin" fill className="object-contain" />
                 </div>
                 <span>Gold Coin</span>
               </div>
 
               <div className="flex items-center space-x-1.5 bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-600/30">
                 <div className="w-4 h-4 relative shrink-0">
-                  <Image src="/maze_star.svg" alt="Advance 3" fill className="object-contain" />
+                  <Image src={getCdnUrl('/maze_star.svg')} alt="Advance 3" fill className="object-contain" />
                 </div>
                 <span>Advance 3</span>
               </div>
 
               <div className="flex items-center space-x-1.5 bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-600/30">
                 <div className="w-4 h-4 relative shrink-0">
-                  <Image src="/maze_dander.svg" alt="Go Back" fill className="object-contain" />
+                  <Image src={getCdnUrl('/maze_dander.svg')} alt="Go Back" fill className="object-contain" />
                 </div>
                 <span>Go Back</span>
               </div>
 
               <div className="flex items-center space-x-1.5 bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-600/30">
                 <div className="w-4 h-4 relative shrink-0">
-                  <Image src="/maze_pit.svg" alt="Reset to Start" fill className="object-contain" />
+                  <Image src={getCdnUrl('/maze_pit.svg')} alt="Reset to Start" fill className="object-contain" />
                 </div>
                 <span>Reset to Start</span>
               </div>

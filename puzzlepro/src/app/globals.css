@@ -117,9 +117,14 @@
 
   html:has(.dashboard-page),
   html:has(.dashboard-page) body {
+    --font-sans: 'Dropa';
+    --font-inter: 'Dropa';
+    --font-display: 'Dropa';
+    --font-body: 'Dropa';
+    --font-mono: 'Dropa';
     background-color: #f9fafc;
     color: #111827;
-    font-family: 'Inter', var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Dropa';
     letter-spacing: normal;
     overflow-x: hidden;
     overflow-y: auto;
@@ -131,6 +136,15 @@
     user-select: text;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  html:has(.dashboard-page) h1,
+  html:has(.dashboard-page) h2,
+  html:has(.dashboard-page) h3,
+  html:has(.dashboard-page) h4,
+  html:has(.dashboard-page) h5,
+  html:has(.dashboard-page) h6 {
+    font-family: 'Dropa';
   }
 
   html:has(.onboard-page),
@@ -159,6 +173,20 @@
     font-family: 'Dropa', sans-serif;
     font-weight: 700;
   }
+}
+
+.dashboard-page {
+  --font-sans: 'Dropa';
+  --font-inter: 'Dropa';
+  --font-display: 'Dropa';
+  --font-body: 'Dropa';
+  --font-mono: 'Dropa';
+  font-family: 'Dropa';
+}
+
+.dashboard-page .font-sans,
+.dashboard-page .font-mono {
+  font-family: 'Dropa';
 }
 
 .onboard-page {

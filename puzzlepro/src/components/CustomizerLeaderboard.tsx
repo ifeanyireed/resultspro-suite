@@ -102,7 +102,7 @@ export const CustomizerLeaderboard: React.FC<CustomizerLeaderboardProps> = ({
         <div className="flex items-center space-x-3 sm:space-x-4">
           {/* Scaled Up Standalone Finish Icon */}
           <div className="w-12 h-12 sm:w-14 sm:h-14 relative flex-shrink-0">
-            <Image src="/maze_finish.svg" alt="Finish Icon" fill className="object-contain" />
+            <Image src={getCdnUrl('/maze_finish.svg')} alt="Finish Icon" fill className="object-contain" />
           </div>
 
           {/* Title and Subtitle Column */}

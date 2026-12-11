@@ -45,6 +45,7 @@ import { soundManager } from '../utils/sound';
 import { animateBlockSnap, animateButtonPress } from '../utils/gsapAnimations';
 import { PureCSSBlock } from './PureCSSBlock';
 import { PureCSSLoopBlock, isLoopBlockType } from './PureCSSLoopBlock';
+import { getCdnUrl } from '../utils/cdn';
 
 export interface CodeBlock {
   instanceId: string;
@@ -111,7 +112,7 @@ export const ALL_SCRATCH_PALETTE: Array<Omit<CodeBlock, 'instanceId'>> = [
   { type: 'stop_sounds', label: 'stop all sounds', category: 'sound', blockClass: 'block-sound', icon: <IconBell className="w-3.5 h-3.5" /> },
 
   // EVENTS (Yellow/Amber)
-  { type: 'when_flag_clicked', label: 'when play clicked', category: 'events', blockClass: 'block-events', icon: <div className="w-6.5 h-6.5 relative flex items-center justify-center shrink-0 filter drop-shadow scale-110"><Image src="/play.svg" alt="play" fill className="object-contain" /></div> },
+  { type: 'when_flag_clicked', label: 'when play clicked', category: 'events', blockClass: 'block-events', icon: <div className="w-6.5 h-6.5 relative flex items-center justify-center shrink-0 filter drop-shadow scale-110"><Image src={getCdnUrl('/play.svg')} alt="play" fill className="object-contain" /></div> },
   { type: 'when_space_pressed', label: 'when key pressed', category: 'events', blockClass: 'block-events', icon: <IconFlag className="w-3.5 h-3.5" /> },
   { type: 'if_touching_path', label: 'if touching path', category: 'events', blockClass: 'block-events', icon: <IconFlag className="w-3.5 h-3.5" /> },
 
@@ -1332,7 +1333,7 @@ export const BlocklyEditor: React.FC<BlocklyEditorProps> = ({
                         title="Reset Code to Starter Template"
                       >
                         <Image
-                          src="/IDE_Reset.svg"
+                          src={getCdnUrl('/IDE_Reset.svg')}
                           alt="Reset Code"
                           fill
                           className="object-contain"
@@ -1352,7 +1353,7 @@ export const BlocklyEditor: React.FC<BlocklyEditorProps> = ({
                         title="Copy Code to Clipboard"
                       >
                         <Image
-                          src="/IDE_Copy.svg"
+                          src={getCdnUrl('/IDE_Copy.svg')}
                           alt="Copy Code"
                           fill
                           className="object-contain"
@@ -1376,7 +1377,7 @@ export const BlocklyEditor: React.FC<BlocklyEditorProps> = ({
                         title="Run Code"
                       >
                         <Image
-                          src="/IDE_Run.svg"
+                          src={getCdnUrl('/IDE_Run.svg')}
                           alt="Run Code"
                           fill
                           className="object-contain"
@@ -1410,12 +1411,12 @@ export const BlocklyEditor: React.FC<BlocklyEditorProps> = ({
                       className="cursor-pointer transition flex items-center shrink-0 w-fit max-w-full self-start py-1 space-x-1.5"
                     >
                       <div className="w-6 h-6 relative flex-shrink-0">
-                        <Image src={char.avatar} alt={char.name} fill className="object-contain" />
+                        <Image src={getCdnUrl(char.avatar)} alt={char.name} fill className="object-contain" />
                       </div>
                       <span className="text-[11px] font-semibold text-slate-900 truncate">{char.name}</span>
                       {isSelected && (
                         <div className="w-4 h-4 relative flex-shrink-0 ml-2">
-                          <Image src="/maze_finish.svg" alt="Selected" fill className="object-contain" />
+                          <Image src={getCdnUrl('/maze_finish.svg')} alt="Selected" fill className="object-contain" />
                         </div>
                       )}
                     </div>

@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { IconTrash, IconCode, IconBrain, IconTag, IconHome, IconHeading, IconTypography, IconList } from '@tabler/icons-react';
+import { getCdnUrl } from '../utils/cdn';
 
 export interface PureCSSLoopBlockProps {
   type: string;
@@ -345,7 +346,7 @@ export const PureCSSLoopBlock: React.FC<PureCSSLoopBlockProps> = ({
         ) : (
           <div className="w-full flex justify-end">
             <div className="w-5 h-5 relative flex items-center justify-center shrink-0">
-              <Image src="/ic_repeat.svg" alt="repeat" width={20} height={20} className="object-contain" />
+              <Image src={getCdnUrl('/ic_repeat.svg')} alt="repeat" width={20} height={20} className="object-contain" />
             </div>
           </div>
         )}

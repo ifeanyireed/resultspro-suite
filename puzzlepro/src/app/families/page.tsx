@@ -5,13 +5,16 @@ import Link from "next/link";
 import {
   IconTrophy,
   IconWorld,
-  IconSparkles,
   IconPlayerPlay,
   IconCheck,
   IconUsers,
   IconAward,
+  IconKey,
+  IconLayoutDashboard,
+  IconSchool,
+  IconShieldCheck,
 } from "@tabler/icons-react";
-import { PuzzleProDashboardLayout } from "@/components/layout/ModernDashboardLayout";
+import { PuzzleProDashboardLayout, DashboardMenuItem } from "@/components/layout/ModernDashboardLayout";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
 
 const SYNCED_WARDS = [
@@ -52,160 +55,242 @@ export default function PuzzleProFamiliesConsole() {
 
   const totalXp = SYNCED_WARDS.reduce((sum, w) => sum + w.totalXp, 0);
   const totalBadges = SYNCED_WARDS.reduce((sum, w) => sum + w.badges.length, 0);
+  const avgMastery =
+    SYNCED_WARDS.length > 0
+      ? Math.round((SYNCED_WARDS.reduce((sum, w) => sum + w.completion, 0) / SYNCED_WARDS.length) * 10) / 10
+      : 0;
+  const leadWard = SYNCED_WARDS[0];
+
+  const familyMenuItems: DashboardMenuItem[] = [
+    { key: "families", label: "Dashboard", icon: <IconLayoutDashboard className="w-6 h-6" />, href: "/families" },
+    { key: "schools", label: "School Console", icon: <IconSchool className="w-6 h-6" />, href: "/schools" },
+    { key: "controls", label: "Admin Controls", icon: <IconShieldCheck className="w-6 h-6" />, href: "/controls" },
+  ];
 
   return (
     <PuzzleProDashboardLayout
-      portalName="Family Portal"
+      portalName="Guardian"
       portalSubtitle="Parent Portfolio Tracker"
       userName="Mrs. Sarah Adeleke"
       userEmail="2 Linked Wards · Laurel Academy"
       userAvatar="/images/character5.jpg"
+      menuItems={familyMenuItems}
       activeMenuKey="families"
       searchValue={searchQuery}
       onSearchChange={setSearchQuery}
       searchPlaceholder="Search wards, coding worlds, or earned badges..."
-      headerRight={
-        <Link
-          href="/"
-          className="px-4 py-2 rounded-xl bg-[#146ef5] hover:bg-[#105bd1] text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
-        >
-          <IconPlayerPlay className="w-3.5 h-3.5" />
-          <span>Open Coding Studio</span>
-        </Link>
-      }
     >
-      <div className="flex flex-col gap-5 py-2">
-        {/* Header Banner */}
-        <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#146ef5] text-white text-[10px] font-black uppercase tracking-wider">
-              <IconSparkles className="w-3.5 h-3.5" />
-              PuzzlePRO Family Coding Progress · Ward Profiles Synced from CampusPRO
-            </span>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
-              Parent Coding Adventure &amp; Robotics Portfolio Tracker
+      <MotionRise>
+        {/* Header (matching tutorspro ParentDashboard header) */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 mt-2 gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
+              Welcome back, Sarah.
             </h1>
-            <p className="text-sm text-gray-500 leading-relaxed">
-              Ward profiles, parent-student linking, and school billing are managed in{" "}
-              <strong>CampusPRO</strong>. Track your children&apos;s visual coding adventures,
-              earned algorithmic badges, and XP milestones below.
+            <p className="text-sm text-gray-500 mt-1">
+              Guardian Coding Report • {SYNCED_WARDS.length} linked wards &amp; weekly algorithmic mastery tracking
             </p>
           </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/codes"
+              className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-2"
+            >
+              <IconKey className="w-4 h-4 text-blue-600" strokeWidth={2} />
+              Student Access Codes
+            </Link>
+            <Link
+              href="/studio"
+              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm shadow-blue-600/20 transition-all flex items-center gap-2"
+            >
+              <IconPlayerPlay className="w-4 h-4" strokeWidth={2} />
+              Open Coding Studio
+            </Link>
+          </div>
+        </div>
 
-          <Link
-            href="/"
-            className="px-4 py-2.5 rounded-2xl bg-[#146ef5] hover:bg-[#105bd1] text-white text-xs font-extrabold flex items-center gap-2 transition-colors shrink-0 shadow-xs"
-          >
-            <IconPlayerPlay className="w-4 h-4" />
-            <span>Open Coding Studio</span>
-          </Link>
-        </MotionRise>
+        {/* Top Metric Cards (tutorspro 4-card aspect-square grid) */}
+        <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          {/* Card 1: Hero Accent */}
+          <div className="bg-gradient-to-br from-[#146ef5] to-[#0a2e70] rounded-[1.5rem] p-6 shadow-sm flex flex-col justify-between aspect-square relative overflow-hidden group hover:-translate-y-1 transition-transform">
+            <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-white/10 rounded-full filter blur-[3rem] opacity-60" />
+            <div className="flex justify-between items-start z-10">
+              <h3 className="text-xl font-medium text-white/90">Ward Mastery</h3>
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white backdrop-blur-sm">
+                <IconUsers className="w-5 h-5" strokeWidth={2} />
+              </div>
+            </div>
+            <div className="z-10">
+              <div className="flex items-baseline gap-2">
+                <h2 className="text-5xl font-bold tracking-tight text-white">{avgMastery}%</h2>
+              </div>
+              <p className="text-sm text-white/75 mt-2 font-medium">
+                Across {SYNCED_WARDS.length} synced CampusPRO wards
+              </p>
+            </div>
+          </div>
 
-        {/* Family Summary KPI Strip */}
-        <MotionStagger className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#146ef5] flex items-center justify-center mb-4">
-              <IconUsers className="w-5 h-5" />
+          {/* Card 2: Combined XP */}
+          <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between aspect-square hover:-translate-y-1 transition-transform group">
+            <div className="flex justify-between items-start">
+              <h3 className="text-lg font-medium text-gray-500">Combined XP</h3>
+              <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <IconTrophy className="w-5 h-5" strokeWidth={2} />
+              </div>
             </div>
-            <div className="text-2xl font-extrabold text-gray-900">
-              {SYNCED_WARDS.length} Active Wards
+            <div>
+              <h2 className="text-4xl font-bold tracking-tight text-gray-900">
+                {totalXp.toLocaleString()}
+              </h2>
+              <div className="w-full bg-gray-100 rounded-full h-2 mt-4 mb-2">
+                <div
+                  className="bg-blue-600 h-2 rounded-full"
+                  style={{ width: `${Math.min(avgMastery, 100)}%` }}
+                />
+              </div>
+              <p className="text-xs text-gray-500 font-medium">
+                Across Blockly &amp; Code Studio quests
+              </p>
             </div>
-            <div className="text-xs font-bold text-gray-800 mt-1">Linked Student Profiles</div>
-            <div className="text-[11px] text-gray-500 mt-0.5">
-              Synced automatically from CampusPRO
-            </div>
-          </MotionRise>
+          </div>
 
-          <MotionRise delay={0.05} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mb-4">
-              <IconTrophy className="w-5 h-5" />
+          {/* Card 3: Earned Badges */}
+          <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between aspect-square hover:-translate-y-1 transition-transform group">
+            <div className="flex justify-between items-start">
+              <h3 className="text-lg font-medium text-gray-500">Earned Badges</h3>
+              <div className="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                <IconAward className="w-5 h-5" strokeWidth={2} />
+              </div>
             </div>
-            <div className="text-2xl font-extrabold text-gray-900">
-              {totalXp.toLocaleString()} XP
+            <div>
+              <h2 className="text-4xl font-bold tracking-tight text-gray-900">{totalBadges}</h2>
+              <p className="text-xs text-gray-500 font-medium mt-3">
+                Verified algorithmic &amp; robotics milestones
+              </p>
             </div>
-            <div className="text-xs font-bold text-gray-800 mt-1">Combined Family XP</div>
-            <div className="text-[11px] text-gray-500 mt-0.5">
-              Across Blockly &amp; Code Studio quests
-            </div>
-          </MotionRise>
+          </div>
 
-          <MotionRise delay={0.1} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-4">
-              <IconAward className="w-5 h-5" />
+          {/* Card 4: Dark Feature Card */}
+          <div className="bg-[#0B1021] rounded-[1.5rem] p-6 shadow-sm flex flex-col justify-between aspect-square relative overflow-hidden group hover:-translate-y-1 transition-transform">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full filter blur-[2rem]" />
+            <div className="flex justify-between items-start z-10">
+              <h3 className="text-lg font-medium text-blue-200">Latest Focus</h3>
+              <div className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center">
+                <IconWorld className="w-5 h-5" strokeWidth={2} />
+              </div>
             </div>
-            <div className="text-2xl font-extrabold text-gray-900">
-              {totalBadges} Badges
+            <div className="z-10">
+              <h4 className="text-xl font-bold text-white mb-1 truncate">
+                {leadWard ? leadWard.name : "No Wards Linked"}
+              </h4>
+              <p className="text-sm text-slate-400 mb-4 truncate">
+                {leadWard ? leadWard.currentWorld : "Ward updates appear automatically."}
+              </p>
+              <div className="inline-flex items-center gap-2 bg-blue-500/20 border border-blue-500/30 text-blue-300 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider">
+                {leadWard ? leadWard.currentLevel : "ACTIVE DIGEST"}
+              </div>
             </div>
-            <div className="text-xs font-bold text-gray-800 mt-1">Algorithmic Milestones</div>
-            <div className="text-[11px] text-gray-500 mt-0.5">
-              Verified challenge completions
-            </div>
-          </MotionRise>
+          </div>
         </MotionStagger>
 
-        {/* Synced Ward Cards */}
-        <MotionStagger className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredWards.map((ward, idx) => (
-            <MotionRise
-              key={ward.id}
-              delay={idx * 0.06}
-              className="bg-white rounded-3xl p-7 border border-gray-100 shadow-sm space-y-5"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <span className="text-[11px] font-extrabold text-[#146ef5] uppercase tracking-wider">
-                    {ward.campus}
-                  </span>
-                  <h2 className="text-xl font-extrabold text-gray-900 mt-0.5">{ward.name}</h2>
-                </div>
-                <span className="px-3 py-1.5 rounded-2xl bg-amber-50 text-amber-800 text-xs font-extrabold flex items-center gap-1 shrink-0">
-                  <IconTrophy className="w-4 h-4" />
-                  {ward.totalXp.toLocaleString()} XP
+        {/* Main Content Grid (tutorspro 7-column asymmetric layout) */}
+        <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+          {/* Left 4 cols: Synced Ward Adventure Progress */}
+          <div className="lg:col-span-4 flex flex-col gap-6">
+            <div className="bg-white rounded-[1.5rem] p-6 md:p-8 shadow-sm border border-gray-100">
+              <div className="flex items-center justify-between mb-4">
+                <span className="bg-blue-50 text-blue-600 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
+                  Synced Ward Progress
                 </span>
+                <Link href="/studio" className="text-xs font-semibold text-blue-600 hover:underline">
+                  Open Code Studio
+                </Link>
               </div>
 
-              <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/70 space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-gray-500 flex items-center gap-1.5">
-                    <IconWorld className="w-4 h-4 text-[#146ef5]" />
-                    Active Adventure World
-                  </span>
-                  <span className="text-emerald-700">{ward.currentLevel}</span>
-                </div>
-                <p className="text-sm font-extrabold text-gray-900">{ward.currentWorld}</p>
-                <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-600 rounded-full transition-all duration-500"
-                    style={{ width: `${ward.completion}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-extrabold text-gray-500 uppercase tracking-wider">
-                  Earned Coding &amp; Robotics Badges
+              {filteredWards.length === 0 ? (
+                <p className="text-sm text-gray-500 py-8 text-center">
+                  No ward profiles match your search query.
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  {ward.badges.map((b, i) => (
-                    <span
-                      key={i}
-                      className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-extrabold flex items-center gap-1"
+              ) : (
+                <div className="space-y-4">
+                  {filteredWards.map((ward) => (
+                    <div
+                      key={ward.id}
+                      className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-3"
                     >
-                      <IconCheck className="w-3.5 h-3.5" />
-                      {b}
-                    </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="text-sm font-bold text-gray-900">{ward.name}</span>
+                          <span className="text-xs text-gray-500 ml-2">— {ward.campus}</span>
+                        </div>
+                        <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold">
+                          {ward.totalXp.toLocaleString()} XP · {ward.completion}%
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-gray-600">
+                        <span className="font-medium truncate pr-2">{ward.currentWorld}</span>
+                        <span className="font-bold text-emerald-700 shrink-0">
+                          {ward.currentLevel}
+                        </span>
+                      </div>
+
+                      <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-blue-600 rounded-full transition-all duration-500"
+                          style={{ width: `${ward.completion}%` }}
+                        />
+                      </div>
+                    </div>
                   ))}
                 </div>
-              </div>
-            </MotionRise>
-          ))}
-          {filteredWards.length === 0 && (
-            <div className="md:col-span-2 bg-white rounded-3xl p-10 border border-gray-100 text-center text-xs text-gray-400">
-              No ward profiles match your search query.
+              )}
             </div>
-          )}
-        </MotionStagger>
-      </div>
+          </div>
+
+          {/* Right 3 cols: Earned Coding & Robotics Badges */}
+          <div className="lg:col-span-3 flex flex-col gap-6">
+            <div className="bg-white rounded-[1.5rem] p-6 md:p-8 shadow-sm border border-gray-100">
+              <div className="flex items-center justify-between mb-4">
+                <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
+                  Earned Badges &amp; Milestones
+                </span>
+                <Link href="/codes" className="text-xs font-semibold text-blue-600 hover:underline">
+                  Student Codes
+                </Link>
+              </div>
+
+              {filteredWards.length === 0 ? (
+                <p className="text-sm text-gray-500 py-8 text-center">
+                  Earned coding and robotics badges will appear here.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {filteredWards.map((ward) => (
+                    <div
+                      key={ward.id}
+                      className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 space-y-2.5"
+                    >
+                      <div className="text-xs font-bold text-gray-900">{ward.name}</div>
+                      <div className="flex flex-wrap gap-2">
+                        {ward.badges.map((b, i) => (
+                          <span
+                            key={i}
+                            className="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold flex items-center gap-1"
+                          >
+                            <IconCheck className="w-3.5 h-3.5" />
+                            {b}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </MotionRise>
     </PuzzleProDashboardLayout>
   );
 }

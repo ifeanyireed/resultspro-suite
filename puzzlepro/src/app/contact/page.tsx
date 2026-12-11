@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { getCdnUrl } from '@/utils/cdn';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
@@ -85,7 +86,7 @@ export default function ContactPage() {
         }}
       >
         <div aria-hidden className="absolute inset-0 z-0 opacity-20">
-          <img src="/photo02.jpeg" alt="" className="w-full h-full object-cover" />
+          <img src={getCdnUrl('/photo02.jpeg')} alt="" className="w-full h-full object-cover" />
         </div>
         <div
           aria-hidden

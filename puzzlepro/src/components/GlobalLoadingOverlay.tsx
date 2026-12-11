@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getCdnUrl } from '../utils/cdn';
 
 interface GlobalLoadingOverlayProps {
   isLoading: boolean;
@@ -39,7 +40,7 @@ export const GlobalLoadingOverlay: React.FC<GlobalLoadingOverlayProps> = ({
             className="relative w-36 h-36 sm:w-48 sm:h-48 filter drop-shadow-[0_16px_36px_rgba(0,0,0,0.75)]"
           >
             <Image
-              src={spriteSrc}
+              src={getCdnUrl(spriteSrc)}
               alt="Monkey Loading Heartbeat Animation"
               fill
               className="object-contain"

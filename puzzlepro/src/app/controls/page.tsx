@@ -790,38 +790,49 @@ export default function AdminControlsPage() {
     {
       key: 'organisations',
       label: 'Schools & Families',
-      icon: <IconBuildingSkyscraper className="w-5 h-5" />,
+      icon: <IconBuildingSkyscraper className="w-6 h-6" />,
       onClick: () => handleTabChange('organisations'),
     },
     {
       key: 'users',
       label: 'User & Worlds',
-      icon: <IconUsers className="w-5 h-5" />,
+      icon: <IconUsers className="w-6 h-6" />,
       onClick: () => handleTabChange('users'),
     },
     {
       key: 'subscriptions',
       label: 'Subscriptions',
-      icon: <IconCreditCard className="w-5 h-5" />,
+      icon: <IconCreditCard className="w-6 h-6" />,
       onClick: () => handleTabChange('subscriptions'),
     },
     {
       key: 'schools',
       label: 'School Console',
-      icon: <IconSchool className="w-5 h-5" />,
+      icon: <IconSchool className="w-6 h-6" />,
       href: '/schools',
     },
     {
       key: 'families',
       label: 'Family Portal',
-      icon: <IconCrown className="w-5 h-5" />,
+      icon: <IconCrown className="w-6 h-6" />,
       href: '/families',
     },
   ];
 
+  const activeModuleTitle =
+    activeTab === 'organisations'
+      ? 'Schools & Families'
+      : activeTab === 'users'
+        ? 'User & Worlds'
+        : 'Subscriptions';
+
+  const monetizedCount = organisations.filter((o) => o.googleAdsEnabled).length;
+  const monetizedPct =
+    organisations.length > 0 ? Math.round((monetizedCount / organisations.length) * 100) : 0;
+
   return (
     <PuzzleProDashboardLayout
-      portalName="Admin Controls"
+      portalName="Admin"
       portalSubtitle="Platform Administration"
       userName="Platform Admin"
       userEmail="admin@puzzlepro.com"
@@ -832,16 +843,6 @@ export default function AdminControlsPage() {
       onSearchChange={setSearchQuery}
       searchPlaceholder="Search schools, students, 8-digit codes, or plans..."
       onLogout={handleLogout}
-      headerRight={
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="px-3.5 py-2 rounded-xl bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer border border-gray-200 shadow-xs active:scale-95"
-        >
-          <IconLogout className="w-3.5 h-3.5" />
-          <span>Sign Out</span>
-        </button>
-      }
     >
       {/* Top Animated Loading Progress Bar */}
       {isLoadingModule && (
@@ -850,90 +851,126 @@ export default function AdminControlsPage() {
         </div>
       )}
 
-      {/* Main Admin Dashboard Body */}
-      <div className="flex flex-col gap-5 py-2">
-        {/* Controls Header Banner */}
-        <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#146ef5] text-white text-[10px] font-black uppercase tracking-wider">
-              <IconShieldCheck className="w-3.5 h-3.5" />
-              PuzzlePRO Platform Controls
-            </span>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
-              Organisations, Access Codes &amp; Subscriptions
+      <MotionRise>
+        {/* Header (matching tutorspro dashboard header) */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 mt-2 gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
+              Welcome back, Admin.
             </h1>
-            <p className="text-sm text-gray-500">
-              Manage schools, family accounts, 8-digit student login codes, world assignments, ad monetization toggles, and enterprise plans.
+            <p className="text-sm text-gray-500 mt-1">
+              Platform Workspace • {organisations.length} organisations, {usersList.length} enrolled students &amp; {subscriptionsList.length} paid plans
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5">
             {[
               { key: 'organisations' as const, label: 'Schools & Families' },
-              { key: 'users' as const, label: 'User & World Assignment' },
+              { key: 'users' as const, label: 'Users & Worlds' },
               { key: 'subscriptions' as const, label: 'Subscriptions' },
             ].map((tab) => (
               <button
                 key={tab.key}
                 type="button"
                 onClick={() => handleTabChange(tab.key)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                className={`text-sm font-semibold px-5 py-2.5 rounded-full transition-colors cursor-pointer ${
                   activeTab === tab.key
-                    ? 'bg-[#146ef5] text-white shadow-xs'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/20'
+                    : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 shadow-sm'
                 }`}
               >
                 {tab.label}
               </button>
             ))}
           </div>
-        </MotionRise>
+        </div>
 
-        {/* Metric Summary Cards */}
-        <MotionStagger className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <MotionRise className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Schools &amp; Families</p>
-              <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{organisations.length} Active</h3>
-              <p className="text-xs font-medium text-emerald-600 mt-0.5">
-                {organisations.filter((o) => o.googleAdsEnabled).length} Monetized via Ads
+        {/* Top Metric Cards (tutorspro 4-card aspect-square grid) */}
+        <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          {/* Card 1: Hero Accent */}
+          <div className="bg-gradient-to-br from-[#146ef5] to-[#0a2e70] rounded-[1.5rem] p-6 shadow-sm flex flex-col justify-between aspect-square relative overflow-hidden group hover:-translate-y-1 transition-transform">
+            <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-white/10 rounded-full filter blur-[3rem] opacity-60" />
+            <div className="flex justify-between items-start z-10">
+              <h3 className="text-xl font-medium text-white/90">Organisations</h3>
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white backdrop-blur-sm">
+                <IconBuildingSkyscraper className="w-5 h-5" strokeWidth={2} />
+              </div>
+            </div>
+            <div className="z-10">
+              <div className="flex items-baseline gap-2">
+                <h2 className="text-5xl font-bold tracking-tight text-white">{organisations.length}</h2>
+                <span className="text-white/80 font-medium">Active</span>
+              </div>
+              <p className="text-sm text-white/75 mt-2 font-medium">
+                {monetizedCount} monetized via Google Ads
               </p>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-[#146ef5]">
-              <IconBuildingSkyscraper className="w-6 h-6" />
-            </div>
-          </MotionRise>
+          </div>
 
-          <MotionRise delay={0.05} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex items-center justify-between">
+          {/* Card 2: Ad Coverage / Active Codes */}
+          <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between aspect-square hover:-translate-y-1 transition-transform group">
+            <div className="flex justify-between items-start">
+              <h3 className="text-lg font-medium text-gray-500">Enrolled Students</h3>
+              <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                <IconUsers className="w-5 h-5" strokeWidth={2} />
+              </div>
+            </div>
             <div>
-              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Enrolled Students</p>
-              <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{usersList.length} Students</h3>
-              <p className="text-xs font-medium text-[#146ef5] mt-0.5">8-Digit Access Codes Active</p>
+              <h2 className="text-4xl font-bold tracking-tight text-gray-900">{usersList.length}</h2>
+              <div className="w-full bg-gray-100 rounded-full h-2 mt-4 mb-2">
+                <div
+                  className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(monetizedPct || 100, 100)}%` }}
+                />
+              </div>
+              <p className="text-xs text-gray-500 font-medium">8-digit access codes active</p>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-purple-50 flex items-center justify-center text-purple-600">
-              <IconUsers className="w-6 h-6" />
-            </div>
-          </MotionRise>
+          </div>
 
-          <MotionRise delay={0.1} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex items-center justify-between">
+          {/* Card 3: Paid Subscriptions */}
+          <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col justify-between aspect-square hover:-translate-y-1 transition-transform group">
+            <div className="flex justify-between items-start">
+              <h3 className="text-lg font-medium text-gray-500">Subscriptions</h3>
+              <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <IconCreditCard className="w-5 h-5" strokeWidth={2} />
+              </div>
+            </div>
             <div>
-              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Paid Subscriptions</p>
-              <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{subscriptionsList.length} Accounts</h3>
-              <p className="text-xs font-medium text-amber-600 mt-0.5">Active Enterprise Plans</p>
+              <h2 className="text-4xl font-bold tracking-tight text-gray-900">{subscriptionsList.length}</h2>
+              <p className="text-xs text-gray-500 font-medium mt-3">Active enterprise accounts</p>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600">
-              <IconCreditCard className="w-6 h-6" />
+          </div>
+
+          {/* Card 4: Dark Feature Card */}
+          <div className="bg-[#0B1021] rounded-[1.5rem] p-6 shadow-sm flex flex-col justify-between aspect-square relative overflow-hidden group hover:-translate-y-1 transition-transform">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full filter blur-[2rem]" />
+            <div className="flex justify-between items-start z-10">
+              <h3 className="text-lg font-medium text-blue-200">Active View</h3>
+              <div className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center">
+                <IconShieldCheck className="w-5 h-5" strokeWidth={2} />
+              </div>
             </div>
-          </MotionRise>
+            <div className="z-10">
+              <h4 className="text-xl font-bold text-white mb-1 truncate">{activeModuleTitle}</h4>
+              <p className="text-sm text-slate-400 mb-4 truncate">
+                RBAC, embed tokens &amp; world assignment
+              </p>
+              <div className="inline-flex items-center gap-2 bg-blue-500/20 border border-blue-500/30 text-blue-300 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider">
+                PLATFORM ADMIN
+              </div>
+            </div>
+          </div>
         </MotionStagger>
 
         {/* MODULE 1: SCHOOLS & FAMILIES */}
         {activeTab === 'organisations' && (
-          <MotionRise delay={0.12} className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-150">
+          <MotionRise delay={0.12} className="bg-white rounded-[1.5rem] p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
               <div>
-                <h2 className="text-base font-medium text-slate-900 tracking-tight">Schools & Families</h2>
-                <p className="text-xs text-slate-500 font-normal mt-0.5">
-                  Create schools & family accounts, manage contact emails & phone numbers, assign tied groups, generate iFrame embed tokens, and toggle Google Ads.
+                <span className="bg-blue-50 text-blue-600 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
+                  Schools &amp; Families
+                </span>
+                <p className="text-xs text-gray-500 mt-2">
+                  Create schools &amp; family accounts, manage contact emails &amp; phone numbers, assign tied groups, generate iFrame embed tokens, and toggle Google Ads.
                 </p>
               </div>
 
@@ -943,7 +980,7 @@ export default function AdminControlsPage() {
                   setOrgForm({ name: '', domain: '', contactEmail: '', contactPhone: '', googleAdsEnabled: true, groupsText: 'Default Group A' });
                   setIsOrgModalOpen(true);
                 }}
-                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-normal text-xs flex items-center space-x-1.5 shadow-sm border border-amber-500 transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer self-start sm:self-auto"
+                className="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center space-x-1.5 shadow-sm shadow-blue-600/20 transition-colors cursor-pointer self-start sm:self-auto shrink-0"
               >
                 <IconPlus className="w-4 h-4" />
                 <span>Add School / Family</span>
@@ -1139,11 +1176,13 @@ export default function AdminControlsPage() {
 
         {/* MODULE 2: USER & WORLD ASSIGNMENT MANAGEMENT */}
         {activeTab === 'users' && (
-          <MotionRise className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-150">
+          <MotionRise className="bg-white rounded-[1.5rem] p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
               <div>
-                <h2 className="text-base font-medium text-slate-900 tracking-tight">User & World Assignment</h2>
-                <p className="text-xs text-slate-500 font-normal mt-0.5">
+                <span className="bg-purple-50 text-purple-600 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
+                  User &amp; World Assignment
+                </span>
+                <p className="text-xs text-gray-500 mt-2">
                   Manage student 8-digit access codes, view groups/classes tied specifically to their school or family, and assign Learning Worlds.
                 </p>
               </div>
@@ -1164,7 +1203,7 @@ export default function AdminControlsPage() {
                   });
                   setIsUserModalOpen(true);
                 }}
-                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-normal text-xs flex items-center space-x-1.5 shadow-sm border border-amber-500 transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer self-start sm:self-auto"
+                className="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center space-x-1.5 shadow-sm shadow-blue-600/20 transition-colors cursor-pointer self-start sm:self-auto shrink-0"
               >
                 <IconPlus className="w-4 h-4" />
                 <span>Add Student / User</span>
@@ -1381,11 +1420,13 @@ export default function AdminControlsPage() {
 
         {/* MODULE 3: SUBSCRIPTION MANAGEMENT */}
         {activeTab === 'subscriptions' && (
-          <MotionRise className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-150">
+          <MotionRise className="bg-white rounded-[1.5rem] p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
               <div>
-                <h2 className="text-base font-medium text-slate-900 tracking-tight">Subscription Management</h2>
-                <p className="text-xs text-slate-500 font-normal mt-0.5">
+                <span className="bg-emerald-50 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
+                  Subscription Management
+                </span>
+                <p className="text-xs text-gray-500 mt-2">
                   Manage paid users, seat licenses, renewal cycles, and enterprise accounts.
                 </p>
               </div>
@@ -1402,7 +1443,7 @@ export default function AdminControlsPage() {
                   });
                   setIsSubModalOpen(true);
                 }}
-                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-normal text-xs flex items-center space-x-1.5 shadow-sm border border-amber-500 transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer self-start sm:self-auto"
+                className="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center space-x-1.5 shadow-sm shadow-blue-600/20 transition-colors cursor-pointer self-start sm:self-auto shrink-0"
               >
                 <IconPlus className="w-4 h-4" />
                 <span>Add Paid Subscription</span>
@@ -1486,7 +1527,7 @@ export default function AdminControlsPage() {
             </div>
           </MotionRise>
         )}
-      </div>
+      </MotionRise>
 
       {/* MODAL 1: iFrame Embed Code Viewer Modal */}
       {embedModalOrg && (
