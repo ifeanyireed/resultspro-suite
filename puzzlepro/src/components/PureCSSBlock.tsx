@@ -28,6 +28,7 @@ import {
   IconLink,
   IconPhoto,
 } from '@tabler/icons-react';
+import { getCdnUrl } from '../utils/cdn';
 
 export interface PureCSSBlockProps {
   type: string;
@@ -81,7 +82,7 @@ const renderBlockIcon = (type: string, category: string) => {
     case 'go_to_start': return <IconArrowBackUp className="w-4 h-4 shrink-0" />;
     case 'when_flag_clicked': return (
       <div className="w-5 h-5 relative flex items-center justify-center shrink-0 filter drop-shadow">
-        <Image src="/play.svg" alt="play" fill className="object-contain" />
+        <Image src={getCdnUrl('/play.svg')} alt="play" fill className="object-contain" />
       </div>
     );
     case 'when_space_pressed': 
@@ -206,7 +207,7 @@ export const PureCSSBlock: React.FC<PureCSSBlockProps> = ({
                 <>
                   <span className="lowercase font-medium text-sm tracking-tight leading-none">when</span>
                   <div className="w-7.5 h-7.5 relative flex items-center justify-center shrink-0 filter drop-shadow">
-                    <Image src="/play.svg" alt="play" width={30} height={30} className="object-contain scale-125" />
+                    <Image src={getCdnUrl('/play.svg')} alt="play" width={30} height={30} className="object-contain scale-125" />
                   </div>
                   <span className="lowercase font-medium text-sm tracking-tight leading-none">clicked</span>
                 </>

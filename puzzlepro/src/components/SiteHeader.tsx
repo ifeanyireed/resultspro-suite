@@ -29,11 +29,11 @@ export const SiteHeader: React.FC = () => {
   }, [mobileOpen]);
 
   const navItems = [
-    { label: 'Code Studio', href: '/' },
+    { label: 'Home', href: '/' },
+    { label: 'Code Studio', href: '/studio' },
     { label: 'Student Codes', href: '/codes' },
     { label: 'For Schools', href: '/schools' },
     { label: 'For Families', href: '/families' },
-    { label: 'About', href: '/about' },
     { label: 'Contact', href: '/contact' },
   ];
 
@@ -128,7 +128,7 @@ export const SiteHeader: React.FC = () => {
             >
               Get Started
             </Link>
-            <Link href="/" className="btn btn-red btn-sm" style={{ textDecoration: 'none' }}>
+            <Link href="/studio" className="btn btn-red btn-sm" style={{ textDecoration: 'none' }}>
               <IconSparkles className="w-4 h-4" />
               <span>Start Coding</span>
             </Link>
@@ -208,7 +208,7 @@ export const SiteHeader: React.FC = () => {
                 Get Started / Onboard
               </Link>
               <Link
-                href="/"
+                href="/studio"
                 onClick={() => setMobileOpen(false)}
                 className="btn btn-red"
                 style={{ width: '100%' }}

@@ -9,7 +9,7 @@ const footerSections = [
   {
     title: 'Platform',
     links: [
-      { label: 'Home & Code Studio', href: '/' },
+      { label: 'Code Studio', href: '/studio' },
       { label: 'Student Access Codes', href: '/codes' },
       { label: 'School Portal', href: '/schools' },
       { label: 'Family Portal', href: '/families' },
@@ -19,7 +19,7 @@ const footerSections = [
   {
     title: 'Company',
     links: [
-      { label: 'About PuzzlePRO', href: '/about' },
+      { label: 'About PuzzlePRO', href: '/' },
       { label: 'Admin Controls', href: '/controls' },
       { label: 'Contact & FAQ', href: '/contact' },
     ],
