@@ -76,10 +76,10 @@ All subscription handlers, Paystack webhooks, pack/world entitlement minting, AI
   - `{service}`: `users` | `results` | `classroom` | `courses` | `exams` | `tutors` | `puzzle`
   - `{tenant_scope}`: `global` | `school_{tenant_id}` | `tenant_{tenant_id}`
 - **TTLs & Use Cases**:
-  - `users`: tenant domain (`24h`), role membership (`30m`), subscription limits (`2h`), `token_blacklist:{jti}` (remaining token TTL), login brute-force (`5` fails / `5m`), OTP (`10m`).
+  - `users`: tenant domain (`24h`), role membership (`30m`), subscription limits (`2h`), `token_blacklist:{jti}` (remaining token TTL), login brute-force (`5` fails / `5m`), OTP (`10m`), phone SMS OTP (`phone_otp` `10m`, `phone_otp_cooldown` `45s`, `ratelimit:phone_otp` `5`/`15m`, `ratelimit:phone_otp_ip` `20`/`15m`, `phone_verified`/`phone_verif_token` `1h`).
   - `results`: broadsheets (`1h`), report summaries (`2h`), scratch card PIN brute-force (`5` fails / `15m`), `queue:pdf_generation`.
   - `classroom`: NERDC topics (`7d`), published notes (`12h`).
-  - `tutors`: verified profiles (`4h`), booking slot mutex (`SET NX EX 600` = `10m`).
+  - `tutors`: verified public directory (`directory:v2`, `4h`; skips caching empty results), booking slot mutex (`SET NX EX 600` = `10m`).
   - `exams`: CBT pools (`24h`), server-authoritative timers, live battle state (`1h`), answer throttle (`2/sec`).
   - `puzzle`: school/class XP Sorted Sets (`ZADD`/`ZINCRBY`/`ZREVRANGE`).
 - **Consistency & Fail Policy**: Explicit TTL on every key; write-through / after-commit eviction only; TTL jitter (`±10%`).
@@ -107,4 +107,6 @@ All subscription handlers, Paystack webhooks, pack/world entitlement minting, AI
 - **SMTP (`service_users/utils/email.go`)**: Default **Port `465` (Direct SSL/TLS)** for Brevo (`smtp-relay.brevo.com`) because Port `587` times out on Render; failover `465 -> 2525 -> 587`. `SMTP_FROM` defaults to `hello@resultspro.ng` with `<Tenant Name> <hello@resultspro.ng>`.
 - **Email Client Logo Compatibility**: Email clients (Gmail, Apple Mail, Outlook) reject `.avif` and `.webp`. Store permanent **`.png`** (or `.jpg`) Cloudinary URLs directly in `tenants.logo_url`.
 - **Static Fallback Assets (`scholars_ng/web_app/public/`)**: Resize/compress JPEGs (`max 1600px`, ~78% quality, `<550 KB`); hero uses `loading="eager" fetchPriority="high"`; below-the-fold uses `loading="lazy"`.
+- **SMS OTP (`service_users/services/termii.go`, `handlers/sms.go`)**: Uses Termii (`https://api.ng.termii.com/api/sms/send`) with Sender ID `ResultsPRO` and default channel `generic` (for active NG SMS routing). Never send unsolicited SMS OTPs to real user phone numbers during testing.
+- **HQ Address, Legal Jurisdiction & Typography**: Official corporate/platform HQ address across all apps is `4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria` (governing law: Abuja, FCT, Nigeria). Suite-wide UI typography uses `Dropa` (`Dropa-Regular.woff2` / `nets.css` / `globals.css`).
 - **Logging Security**: Never log raw scratch card PINs, passwords, JWTs, Redis credentials, or unencrypted PII.

@@ -34,7 +34,7 @@ The ecosystem consists of:
 3. **Results Pro** (`resultspro` / `service_resultspro`) — Academic results, gradebooks, master sheets, reporting and related workflows (`https://app.resultspro.ng`).
 4. **Classroom Pro** (`classroompro` / `service_classroompro`) — Learning management, learning materials, assessments and student learning activities (`https://classroom.resultspro.ng`).
 5. **Tutors Pro** (`tutorspro` / `service_tutorspro`) — Tutoring, tutor discovery and tutoring workflows (`https://tutors.resultspro.ng`).
-6. **Puzzle Pro** (`puzzlepro` / `service_puzzlepro`) — Interactive educational exercises and learning activities (`https://games.resultspro.ng`).
+6. **Puzzle Pro** (`puzzlepro` / `service_puzzlepro`) — Interactive educational exercises, editorial landing (`/`), and Code Studio (`/studio`, `https://games.resultspro.ng`).
 *(Note: `service_users` is the central identity & billing engine and `scholars_ng/mobile_app` is the companion mobile app. Production backend services run on `https://resultspro-service-{users,campuspro,resultspro,classroompro,tutorspro,puzzlepro}.vercel.app`, while `*.onrender.com` is the dev backend deployment. **`examspro` and `coursespro` are OUT OF SCOPE of the CampusPRO integration matrix and must NOT be integrated with CampusPRO.**)*
 
 Treat these as interconnected products rather than unrelated applications.
@@ -50,7 +50,7 @@ Respect the existing architectural decisions, particularly:
 - Do not replace working implementations with new ones simply because another approach is available.
 - **Central JWT Secret Parity (`JWT_SECRET`):** All Next.js apps (`scholars_ng/web_app`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`, `admin`) verify `service_users` HS256 JWTs in `src/proxy.ts` / `src/middleware.ts` and `/api/auth/session` using `JWT_SECRET` (or `AUTH_JWT_SECRET`). Every frontend deployment (Vercel) and local `.env.local` must set `JWT_SECRET` to match `service_users`; otherwise `POST /api/auth/session` returns `401 Unauthorized` and edge guards bounce back to `/login`.
 - **Auth Endpoint Pathing:** `service_users` exposes `/auth/login` and `/api/v1/auth/login` (not `/api/auth/login`). When a frontend `api` client's `baseURL` ends in `/api`, auth calls must target `/v1/auth/*`.
-- **Dev-Only Quick Demo Login & Tenant-Scoped Test Accounts:** Quick Demo login helpers (such as `scholars_ng/web_app/src/app/login/page.tsx`) must only render in `NODE_ENV === 'development'` on `localhost` / `127.0.0.1` / `*.localhost`, must populate real tenant-scoped form credentials (e.g., `*@greenwood.scholars.ng` backed by `public.users` + `user_tenant_roles`) rather than setting fake `demo-jwt-*` cookies, and must remain hidden in production.
+- **Dev-Only Quick Demo Login & Tenant-Scoped Test Accounts:** Quick Demo login helpers (such as `scholars_ng/web_app/src/app/login/page.tsx`) must only render in `NODE_ENV === 'development'` on `localhost` / `127.0.0.1` / `*.localhost`, must populate real tenant-scoped form credentials (e.g., `*@scholars.ng` backed by `public.users` + `user_tenant_roles`) rather than setting fake `demo-jwt-*` cookies, and must remain hidden in production. Floating dev role switchers must remain gated to local dev/LAN origins (`localhost`, `127.0.0.1`, `*.localhost`, `*.local`, `*.nip.io`, `*.sslip.io`, private LAN IPv4).
 
 ## 2. OPERATING PRINCIPLES
 
@@ -61,7 +61,7 @@ D. **VERIFY EVERY FIX.** A successful build does not mean a feature works. A suc
 E. **WORK INTERACTIVELY.** Guide the developer through the process. Explain what you are testing, what you discovered and what you need the developer to do.
 F. **MAINTAIN CONTINUITY.** Maintain persistent progress documentation. Never lose track of completed tests, outstanding bugs or pending developer actions.
 G. **DO NOT FABRICATE RESULTS.** Only mark a test as passed when you have actual evidence.
-H. **PROTECT PRODUCTION.** Do not perform destructive production operations, delete records, modify real school results, trigger real payments or send communications without explicit authorization. Use dedicated test accounts and test records wherever possible.
+H. **PROTECT PRODUCTION.** Do not perform destructive production operations, delete records, modify real school results, trigger real payments, trigger paid Termii SMS OTPs (`/api/v1/auth/send-phone-otp`) to real numbers, or send unsolicited communications without explicit authorization. Use dedicated test accounts and test records wherever possible.
 
 ## 3. PHASE ZERO — ENVIRONMENT DISCOVERY
 

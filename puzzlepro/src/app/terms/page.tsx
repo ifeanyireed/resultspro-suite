@@ -186,7 +186,7 @@ export default function TermsPage() {
                   9. Governing Law &amp; Dispute Resolution
                 </h2>
                 <p>
-                  These Terms and Conditions shall be governed by and construed in accordance with the laws of the Federal Republic of Nigeria. Any disputes arising under these terms shall be subject to the exclusive jurisdiction of the courts located in Lagos State, Nigeria.
+                  These Terms and Conditions shall be governed by and construed in accordance with the laws of the Federal Republic of Nigeria. Any disputes arising under these terms shall be subject to the exclusive jurisdiction of the courts located in Abuja, Federal Capital Territory, Nigeria.
                 </p>
               </section>
 
@@ -198,7 +198,7 @@ export default function TermsPage() {
                 <div className="bg-nets-light p-5 rounded-sm border border-gray-200 space-y-2.5 text-xs">
                   <div className="flex items-center gap-2.5 text-gray-700">
                     <IconMapPin className="w-4 h-4 text-navy shrink-0" />
-                    <span><strong>Address:</strong> House 5, B Close, 206 Road, Festac Lagos, Nigeria</span>
+                    <span><strong>Address:</strong> 4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-gray-700">
                     <IconPhone className="w-4 h-4 text-navy shrink-0" />

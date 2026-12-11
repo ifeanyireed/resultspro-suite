@@ -138,7 +138,7 @@ export default function ContactPage() {
                     <div>
                       <h3 className="text-xs fw-700 uppercase tracking-wider text-gray-900">Office Address</h3>
                       <p className="text-sm text-muted mt-1 leading-relaxed">
-                        House 5, B Close, 206 Road, Festac Lagos, Nigeria
+                        4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria
                       </p>
                     </div>
                   </div>

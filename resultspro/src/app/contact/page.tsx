@@ -56,7 +56,7 @@ export default function ContactPage() {
             </h1>
             <p className="text-white/75 text-lg leading-relaxed">
               Need a live walkthrough for your school management team, custom scratch card batches, or multi-campus
-              onboarding? Reach out to our Lagos and Abuja implementation specialists.
+              onboarding? Reach out to our Abuja implementation specialists.
             </p>
           </MotionRise>
         </div>
@@ -188,9 +188,9 @@ export default function ContactPage() {
                   <div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
                     <MapPin className="w-6 h-6" />
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900">Lagos &amp; Abuja Offices</h3>
+                  <h3 className="text-lg font-bold text-gray-900">Abuja Office</h3>
                   <p className="text-sm text-gray-600 leading-relaxed">
-                    Victoria Island &amp; Ikeja GRA, Lagos State · Wuse II, Abuja FCT, Nigeria.
+                    4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria.
                   </p>
                 </div>
               </div>

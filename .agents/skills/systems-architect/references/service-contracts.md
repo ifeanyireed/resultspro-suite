@@ -25,7 +25,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 **Consolidated Role**: Merges legacy `auth_resultspro` (IdP) + `acad_resultspro` (Academic Graph) + central billing/entitlements + PuzzlePRO org/player schemas.
 
 - **Key Tables**: `tenants` (`id`, `name`, `slug`, `custom_domain`, `default_subdomain`, `logo_url`, `enabled_modules`), `users`, `user_tenant_roles` (`user_id`, `tenant_id`, `role`, `status`), `plans` (`max_students`, `max_campuses`, `max_teachers`, `monthly_ai_credits`, `app_module`), `tenant_ai_credits`, `SuitePackEntitlement` (`scope`: `SINGLE` | `GROUP`, `valid_from`, `valid_until`), `puzzle_organisations`, `puzzle_users`.
-- **Auth & MFA**: `POST /api/v1/auth/{signup,login,introspect,refresh,logout,logout-all,verify-email,forgot-password,reset-password,change-password,change-email}`, `PATCH /auth/update-profile`, `POST /auth/mfa/{setup,verify,disable,challenge}`. *(Note: Auth routes are `/auth/login` or `/api/v1/auth/login`, NOT `/api/auth/login`.)*
+- **Auth, MFA & SMS OTP**: `POST /api/v1/auth/{signup,login,introspect,refresh,logout,logout-all,verify-email,forgot-password,reset-password,change-password,change-email}`, `POST /api/v1/auth/{send-phone-otp,verify-phone-otp}` (Termii SMS OTP via `/auth/*` or `/api/v1/auth/*`, Sender ID `ResultsPRO`, default channel `generic`, Redis 45s cooldown / 10m TTL / 5 max attempts / 1h verification token), `PATCH /auth/update-profile`, `POST /auth/mfa/{setup,verify,disable,challenge}`. *(Note: Auth routes are `/auth/login` or `/api/v1/auth/login`, NOT `/api/auth/login`.)*
 - **Profiles & Family Graph**:
   - `GET /intelligence/profile/{userId}` (identity + roles + enrollment + dependents + teaching assignments)
   - `POST /intelligence/profiles/bulk` (batch lookup to avoid N+1)
@@ -87,7 +87,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 ## 6. `service_tutorspro` (Go Gin, `:8080`)
 
 **Role**: Tutor marketplace, calendar slots, bookings, reviews, payouts, and the **Lesson Quality & Student Progress Assessment System** (Lesson Management, Virtual Classroom, 5-dimension Student Rubric, decoupled 6-dimension Tutor Quality, Student Experience, 6-stage Skill Mastery, and LQA records — see [`tutorspro-lesson-assessment.md`](./tutorspro-lesson-assessment.md)).
-- **Key Endpoints**: `POST /api/v1/tutor/onboarding`, plus `/api/public/*`, `/api/auth/me`, `/api/tutor/*`, `/api/student/*`, `/api/parent/*`, `/api/school/*`, `/api/platform-admin/*`, `/api/super-admin/*`.
+- **Key Endpoints**: `POST /api/v1/tutor/onboarding`, `GET /api/entitlements/check` (proxies `service_users` `/api/v1/subscriptions/entitlements/check?app_module=TutorsPRO`), `POST /api/lessons/assessment`, `GET /api/lessons/assessments`, `POST /api/lessons/experience`, `GET /api/admin/lqa-report`, plus `/api/public/*` (`directory:v2` Redis cache, skips caching empty lists), `/api/auth/me`, `/api/tutor/*`, `/api/student/*`, `/api/parent/*`, `/api/school/*`, `/api/platform-admin/*`, `/api/super-admin/*`.
 
 ---
 

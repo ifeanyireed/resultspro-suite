@@ -53,7 +53,7 @@ export default function ContactPage() {
         setContactInfo({
           email: "tutors@resultspro.ng",
           phone: "+234 (0) 803 542 8870",
-          office: "Lagos, Nigeria"
+          office: "4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria"
         });
       } finally {
         setLoading(false);

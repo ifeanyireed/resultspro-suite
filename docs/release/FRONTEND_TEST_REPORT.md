@@ -1,8 +1,8 @@
 # Scholars.ng / ResultsPRO Suite — Interactive Frontend Test Report (Phase Four)
 
-**Last Updated:** 2026-12-08  
+**Last Updated:** 2026-12-11  
 **Target Environment:** Production (`*.scholars.ng`, `app.resultspro.ng`, `classroom.resultspro.ng`, `tutors.resultspro.ng`, `games.resultspro.ng`)  
-**Status:** `IN PROGRESS` — Batches 1 & 2 (`FT-001`–`FT-006`) `PASSED`; Batch 3 (`FT-007`–`FT-009`) issued to developer
+**Status:** `IN PROGRESS` — `FT-001`–`FT-007` `PASSED`; `FT-008` (`puzzlepro`) & `FT-009` (`admin`) pending developer run
 
 ---
 
@@ -16,8 +16,8 @@
 | `FT-004` | `classroompro` | Login Eye Toggle, Cookie Race Fix & Dev Role Switcher | `PASSED` | Verified by developer in browser (`cb9603d2`, `955411ee`, `/terms`, `/privacy`) |
 | `FT-005` | `scholars_ng/web_app` | `.nip.io` LAN Tenant Routing & Dev Role Switcher | `PASSED` | Verified by developer in browser (`0da7a82f`, `955411ee`, `/terms`, `/privacy`) |
 | `FT-006` | `scholars_ng/landing_page` | Footer Links, CampusPRO Tour Anchor & Support/Legal Pages | `PASSED` | Verified by developer in browser (`53b98f3f`, `/#campuspro-tour`, `/support`, `/terms`, `/privacy`) |
-| `FT-007` | `tutorspro` | Public Directory, Auth & Support/Legal Footer Pages | `PENDING` | Verifies `/tutors`, `/login`, `/support`, `/terms`, `/privacy` |
-| `FT-008` | `puzzlepro` | Public Code Studio, Auth & Legal Pages | `PENDING` | Verifies `/`, `/about`, `/schools`, `/families`, `/privacy`, `/terms` |
+| `FT-007` | `tutorspro` | Public Directory, Auth & Support/Legal Footer Pages | `PASSED` | Verified by developer in browser (`/tutors`, `/login`, `/support`, `/terms`, `/privacy`). Note: `BUG-015` & `BUG-016` remain open for `/parent/login` and slow-network cookie race. |
+| `FT-008` | `puzzlepro` | Landing Page, Code Studio (`/studio`), Auth & Legal Pages | `PENDING` | Verifies `/`, `/studio`, `/about`, `/codes`, `/schools`, `/families`, `/contact`, `/privacy`, `/terms` |
 | `FT-009` | `admin` | Super-Admin Login, Auth & Overview Telemetry | `PENDING` | Verifies `/login` (`ResultsPRO Edu Suite`) and `/overview` |
 
 ---
@@ -38,8 +38,8 @@
 
 ---
 
-## Batch 3 — TutorsPRO, PuzzlePRO & Admin Console (`PENDING`)
+## Batch 3 — TutorsPRO, PuzzlePRO & Admin Console (`IN PROGRESS`)
 
-- **FT-007:** `tutorspro` (`https://tutors.resultspro.ng` or `:4004`) — Public directory (`/tutors`), `/login`, `/support`, `/terms`, `/privacy`.
-- **FT-008:** `puzzlepro` (`https://games.resultspro.ng` or `:4005`) — Public Code Studio (`/`), `/schools`, `/families`, `/privacy`, `/terms`.
-- **FT-009:** `admin` (`:4006`) — Login (`/login`) with `ResultsPRO Edu Suite` branding and `/overview` dashboard load.
+- **FT-007 (`PASSED`):** `tutorspro` (`https://tutors.resultspro.ng` or `:4004`) — Public directory (`/tutors`), `/login`, `/support`, `/terms`, `/privacy`.
+- **FT-008 (`PENDING`):** `puzzlepro` (`https://games.resultspro.ng` or `:4005`) — Public landing (`/`), Code Studio (`/studio`), `/codes`, `/schools`, `/families`, `/about`, `/contact`, `/privacy`, `/terms`.
+- **FT-009 (`PENDING`):** `admin` (`:4006`) — Login (`/login`) with `ResultsPRO Edu Suite` branding and `/overview` dashboard telemetry load.

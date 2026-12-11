@@ -84,8 +84,9 @@ export default function ContactPage() {
                 <h3 className="text-xl fw-600 text-navy mb-2">Visit Us</h3>
                 <p className="text-muted text-sm mb-4">Come say hello at our office HQ.</p>
                 <address className="not-italic text-navy fw-500 leading-relaxed">
-                  Lagos, Nigeria<br />
-                  (Full address available upon appointment)
+                  4th Floor, Tower C, Churchgate Plaza,<br />
+                  Constitution Avenue, Central Business District,<br />
+                  Abuja, Nigeria
                 </address>
               </div>
 

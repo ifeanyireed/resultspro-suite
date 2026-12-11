@@ -92,7 +92,7 @@ export const SiteFooter: React.FC = () => {
             {[
               { label: 'Email', value: 'hello@resultspro.ng' },
               { label: 'Phone', value: '+234 803 542 8870' },
-              { label: 'Office', value: 'House 5, B Close, 206 Road, Festac Lagos, Nigeria' },
+              { label: 'Office', value: '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria' },
             ].map((c) => (
               <div key={c.label} style={{ display: 'flex', gap: '1rem', marginBottom: '0.625rem', alignItems: 'flex-start' }}>
                 <span

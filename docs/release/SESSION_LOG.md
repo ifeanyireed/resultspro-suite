@@ -98,3 +98,11 @@
   - Logged `BUG-016` (`P1`): `tutorspro/src/app/parent/login/page.tsx` posts to `/auth/login` on `service_tutorspro` instead of `${USERS_API}/api/v1/auth/login` and links Forgot Password to `/contact` instead of `/forgot-password`.
   - Noted `admin` (`/login` -> `/overview`) uses `localStorage.getItem('resultspro_admin_token')` client-side (`DashboardLayout`) without edge `middleware.ts` or `/api/auth/session`.
 - **Updated Docs:** `BUG_REGISTER.md`, `RELEASE_STATUS.md`, `AUTOMATED_TEST_REPORT.md`, `SESSION_LOG.md`.
+
+## Session 2026-12-11 — Batch 3 Progress (`FT-007` Passed) & Delta Verification (`d033a18e`)
+- **Delta Verification (`6a82858e`..`d033a18e`):**
+  - `service_users`: `go test ./handlers/... ./services/... ./utils/...` **PASS** (`handlers` `1.549s`, covering Termii SMS OTP `sms_test.go`).
+  - `puzzlepro` & `landing_page`: `npx tsc --noEmit` **PASS**.
+- **Interactive Browser Results:**
+  - `FT-007` (`tutorspro` `/tutors`, `/login`, `/support`, `/terms`, `/privacy`): **PASSED** (reported by developer; `BUG-015` & `BUG-016` remain open for `/parent/login` and slow-network cookie race).
+- **Updated Docs:** `FRONTEND_TEST_REPORT.md`, `RELEASE_STATUS.md`, `SESSION_LOG.md`. Next: `FT-008` (`puzzlepro`) and `FT-009` (`admin`).

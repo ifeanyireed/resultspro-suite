@@ -301,7 +301,7 @@ export default function LandingPage() {
                 <div>
                   <div className="text-xs fw-700 uppercase tracking-wider text-gray-900">Address</div>
                   <div className="text-xs text-muted mt-1 leading-relaxed">
-                    House 5, B Close, 206 Road, Festac Lagos, Nigeria
+                    4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria
                   </div>
                 </div>
               </div>
