@@ -123,8 +123,9 @@ export default function ContactPage() {
                       </div>
                       <h3 className="text-lg font-bold text-gray-900">Office</h3>
                       <p className="text-sm text-gray-600 leading-relaxed">
-                         Victoria Island,<br />
-                         Lagos, Nigeria.
+                         4th Floor, Tower C, Churchgate Plaza,<br />
+                         Constitution Avenue, Central Business District,<br />
+                         Abuja, Nigeria.
                       </p>
                    </div>
                    <div className="p-6 rounded-2xl bg-light border border-gray-200 space-y-3">

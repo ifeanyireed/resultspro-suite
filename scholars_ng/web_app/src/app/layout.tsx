@@ -84,7 +84,7 @@ function buildFallbackTenantFromSlug(slugOrDomain: string) {
     accent_color: '#fbbc04',
     default_subdomain: `${clean}.scholars.ng`,
     contact_email: `admissions@${clean}.scholars.ng`,
-    full_address: 'Lagos, Nigeria',
+    full_address: '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria',
   };
 }
 

@@ -84,7 +84,7 @@ export const DEFAULT_LANDING_CONFIG: SchoolLandingConfig = {
     'For over two decades, our academy has combined the Nigerian NERDC and British IGCSE curricula with hands-on coding, robotics, and moral mentorship—preparing well-rounded scholars for top global universities.',
   aboutImage: '/photo05.jpeg',
   contactEmail: 'admissions@school.scholars.ng',
-  campusLocation: 'Lagos, Nigeria',
+  campusLocation: '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria',
   notices: [
     {
       id: 'NOT-2026-01',

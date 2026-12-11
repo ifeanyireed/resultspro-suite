@@ -60,7 +60,7 @@ export default function Footer() {
             {/* Contact quick */}
             {[
               { label: 'Email',    value: 'admissions@school.scholars.ng' },
-              { label: 'Campus',   value: 'Lagos, Nigeria' },
+              { label: 'Campus',   value: tenant?.full_address || '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria' },
             ].map(c => (
               <div key={c.label} style={{ display: 'flex', gap: '1rem', marginBottom: '0.625rem', alignItems: 'flex-start' }}>
                 <span style={{

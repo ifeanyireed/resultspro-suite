@@ -46,7 +46,7 @@ export const CompactGradebook: React.FC<CompactGradebookProps> = ({
   const displayClassLevel = result.classLevel || studentMeta.class || 'N/A';
   const displayAdmissionNumber = result.admissionNumber || studentMeta.admissionNumber || 'N/A';
   const displayTerm = result.term || studentMeta.term || 'First Term';
-  const displayAddress = school.fullAddress || (school as any).address || 'Lagos, Nigeria';
+  const displayAddress = school.fullAddress || (school as any).address || '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria';
   const daysPresent = result.attendance?.daysPresent ?? (result.attendance as any)?.present ?? 64;
   const daysSchoolOpen = result.attendance?.daysSchoolOpen ?? (result.attendance as any)?.total ?? 65;
 

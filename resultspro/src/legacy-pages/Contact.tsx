@@ -75,8 +75,8 @@ const Contact: React.FC = () => {
     {
       icon: MapPin,
       title: 'Office',
-      value: 'AMG Workspace, Festac, Lagos',
-      description: '22 Road, Festac, Lagos, Nigeria',
+      value: 'Churchgate Plaza, Central Business District, Abuja',
+      description: '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria',
       action: '#'
     }
   ];

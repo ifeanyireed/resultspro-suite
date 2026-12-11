@@ -179,7 +179,7 @@ Student
 5. **Privacy & AI Consent:** Obtain explicit guardian consent for minors before enabling AI transcription/audio analysis; enforce controlled access and retention limits. Audio/video recording must **never** be mandatory to mark a lesson complete.
 
 ### Phased Delivery Plan
-- **Phase 1 (Essential):** Lesson objectives/prep, 5-dimension student rubric, separate tutor evaluation, attendance, basic whiteboard, live quizzes/exit assessments, homework, parent reports, student progress history, LQA record.
+- **Phase 1 (Essential — Implemented on `dev`):** Lesson objectives/prep, 5-dimension student rubric, separate tutor evaluation, attendance, basic whiteboard, live quizzes/exit assessments, homework, parent reports, student progress history, LQA record (`service_tutorspro/handlers/lesson_assessment.go`, `lesson_assessment_test.go`, `POST /api/lessons/assessment`, `GET /api/lessons/assessments`, `POST /api/lessons/experience`, `GET /api/admin/lqa-report`; `tutorspro/src/components/LessonAssessmentForm.tsx`, `StudentExperienceModal.tsx`).
 - **Phase 2 (Enhanced Learning):** Shared notes & doc annotation, flashcards/revision, subject-specific tools, 6-stage skill mastery tracking, learning analytics, tutor performance dashboard, admin 5-report suite & intervention flags, student self-assessment.
 - **Phase 3 (AI-Assisted Teaching):** Optional transcription, AI lesson summaries, follow-up exercise generation, learning gap detection, suggested next objectives, automated parent summaries, tutor coaching recommendations.
 

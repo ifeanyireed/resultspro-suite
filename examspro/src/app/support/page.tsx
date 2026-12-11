@@ -75,7 +75,7 @@ export default function SupportPage() {
                 <div>
                   <h3 className="overline" style={{ color: 'rgba(255,255,255,0.5)', marginBottom: '1rem' }}>Office</h3>
                   <p style={{ color: 'var(--color-nets-navy-dark)', fontSize: '0.875rem', lineHeight: 1.6 }}>
-                    Lagos, Nigeria
+                    4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria
                   </p>
                 </div>
               </div>
