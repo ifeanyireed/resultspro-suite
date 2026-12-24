@@ -9,7 +9,7 @@ CoursesPRO uses **platform-managed Amazon S3** for storing large course media (v
 | **Cloudinary** (existing) | Tenant logos (`.png`/`.jpg` for transactional emails), cohort covers, user avatars, RichTextEditor inline images | Small images that benefit from Cloudinary CDN, image transforms, and email-client compatibility |
 | **Amazon S3 + CloudFront** (`service_coursespro/storage/s3.go`) | Course videos (`MP4`), audio lectures (`MP3`/`M4A`), large PDFs/PPTs, downloadable store products (`crs_store_products`), student project attachments | Large binaries (>5 MB), HTTP `Range` video seeking, strict tenant-gated signed access, and **1 TB/month free CloudFront egress forever** (vs 100 GB/mo direct S3) |
 
-Uploads and playback **must not** be proxied through Next.js (4.5 MB Vercel limit) or Go (`service_users` 10 MB limit). The browser uploads directly to your private Amazon S3 bucket using short-lived SigV4 presigned `PUT` URLs ($0 ingress) and streams playback via 2-hour **CloudFront Signed URLs** (with automatic fallback to S3 presigned `GetObject` URLs if CloudFront env vars are not set).
+Uploads and playback **must not** be proxied through Next.js (4.5 MB Vercel limit) or Go (`service_users` 10 MB limit). The browser uploads directly to your private Amazon S3 bucket using short-lived SigV4 presigned `PUT` URLs ($0 ingress) and streams playback via 30-minute **CloudFront Signed URLs** (with automatic fallback to S3 presigned `GetObject` URLs if CloudFront env vars are not set).
 
 ---
 
@@ -71,7 +71,7 @@ This is safe with Block Public Access enabled because every `PUT` and `GET` requ
 
 1. **`POST /api/admin/media/presign`** (`AuthMiddleware`, staff role): Validates MIME type, per-file size limit, and tenant storage quota; creates a `PENDING` row in `crs_media_assets`; returns a 15-minute SigV4 `PutObject` URL locked to `Content-Length` and `Content-Type`.
 2. **`POST /api/admin/media/:id/confirm`** (`AuthMiddleware`, staff role, `db.WithTenant(c)`): Calls S3 `HeadObject` to verify existence and actual byte size, then flips status to `READY`.
-3. **`GET /api/media/:assetId/playback`** (`AuthMiddleware`, `db.WithTenant(c)`): Verifies staff role or active `crs_enrollments` record, then returns a 2-hour CloudFront Signed URL (when `CLOUDFRONT_*` is configured) or S3 presigned `GetObject` URL fallback.
+3. **`GET /api/media/:assetId/playback`** (`AuthMiddleware`, `db.WithTenant(c)`): Verifies staff role or active `crs_enrollments` record, then returns a 30-minute CloudFront Signed URL (when `CLOUDFRONT_*` is configured) or S3 presigned `GetObject` URL fallback.
 4. **`DELETE /api/admin/media/:id`** (`AuthMiddleware`, staff role, `db.WithTenant(c)`): Calls S3 `DeleteObject` and marks the row `DELETED` to reclaim quota.
 5. **`GET /api/admin/media/usage`** (`AuthMiddleware`, staff role, `db.WithTenant(c)`): Returns `{ plan, used_bytes, quota_bytes, max_file_size_bytes, asset_count, s3_configured, cloudfront_configured, region }`.
 6. **Cron Cleanup (`service_coursespro/cron/cron.go`)**: Hourly sweep deletes any abandoned `PENDING` uploads older than 2 hours from S3 and marks them `DELETED`.

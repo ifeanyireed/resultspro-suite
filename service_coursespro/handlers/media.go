@@ -353,7 +353,7 @@ func (h *Handler) GetMediaPlaybackURL(c *gin.Context) {
 		}
 	}
 
-	playbackURL, err := storage.GlobalS3.PresignPlayback(asset.StorageKey, 2*time.Hour)
+	playbackURL, err := storage.GlobalS3.PresignPlayback(asset.StorageKey, 30*time.Minute)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate playback URL"})
 		return
@@ -362,7 +362,7 @@ func (h *Handler) GetMediaPlaybackURL(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"asset_id":      asset.ID,
 		"url":           playbackURL,
-		"expires_in":    7200,
+		"expires_in":    1800,
 		"mime_type":     asset.MimeType,
 		"original_name": asset.OriginalName,
 		"size_bytes":    asset.SizeBytes,

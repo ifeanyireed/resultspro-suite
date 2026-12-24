@@ -30,6 +30,8 @@ import { CheckCircleIcon as CheckCircleSolid } from '@heroicons/react/24/solid';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api, { coursesApi } from '@/lib/api';
 import { getMediaPlaybackUrl } from '@/lib/media';
+import { ProtectedVideoPlayer } from '@/components/ProtectedVideoPlayer';
+import { useAuthStore } from '@/store/useAuthStore';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 
 type ContentItem = {
@@ -388,15 +390,20 @@ export default function LessonPlayerPage() {
     } catch {}
   }
 
+  const authUser = useAuthStore((state) => state.user);
+  const watermarkLabel = authUser?.email || authUser?.name || '';
+
   const {
     data: mediaPlaybackData,
     isLoading: mediaPlaybackLoading,
     error: mediaPlaybackError,
+    refetch: refetchMediaPlayback,
   } = useQuery({
     queryKey: ['media-playback', activeAssetId],
     queryFn: () => getMediaPlaybackUrl(activeAssetId),
     enabled: Boolean(activeAssetId),
-    staleTime: 60 * 60 * 1000,
+    staleTime: 20 * 60 * 1000,
+    refetchOnWindowFocus: false,
     retry: 1,
   });
 
@@ -569,7 +576,12 @@ export default function LessonPlayerPage() {
                         ) : videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be') || videoUrl.includes('vimeo') ? (
                           <iframe src={getEmbedUrl(videoUrl)} className="absolute inset-0 w-full h-full border-0" allowFullScreen></iframe>
                         ) : videoUrl ? (
-                          <video src={videoUrl} controls className="absolute inset-0 w-full h-full object-contain" />
+                          <ProtectedVideoPlayer
+                            src={videoUrl}
+                            watermarkText={watermarkLabel}
+                            className="absolute inset-0 w-full h-full object-contain"
+                            onUrlExpired={currentItem.asset_id ? () => refetchMediaPlayback() : undefined}
+                          />
                         ) : (
                           <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm">No video attached</div>
                         )}
@@ -590,7 +602,13 @@ export default function LessonPlayerPage() {
                         ) : currentItem.asset_id && mediaPlaybackError ? (
                           <span className="text-sm text-red-600">Unable to load audio stream.</span>
                         ) : audioUrl ? (
-                          <audio src={audioUrl} controls className="w-full max-w-md mt-4" />
+                          <audio
+                            src={audioUrl}
+                            controls
+                            controlsList="nodownload"
+                            onContextMenu={(e) => e.preventDefault()}
+                            className="w-full max-w-md mt-4"
+                          />
                         ) : (
                           <span className="text-sm text-gray-400">No audio attached</span>
                         )}
