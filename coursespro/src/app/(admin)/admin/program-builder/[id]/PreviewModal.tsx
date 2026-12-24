@@ -3,6 +3,8 @@ import { XMarkIcon, PlayIcon, DocumentTextIcon, VideoCameraIcon, ArrowLeftIcon, 
 import { motion, AnimatePresence } from 'framer-motion';
 import { coursesApi } from '@/lib/api';
 import { getMediaPlaybackUrl } from '@/lib/media';
+import { ProtectedVideoPlayer } from '@/components/ProtectedVideoPlayer';
+import { useAuthStore } from '@/store/useAuthStore';
 
 
 const formatEmbedUrl = (url: string, type: string) => {
@@ -218,6 +220,8 @@ function InteractiveQuizPreview({ quizId }: { quizId: string }) {
 export function PreviewModal({ isOpen, onClose, programTitle, modules }: any) {
   const [activeModuleIndex, setActiveModuleIndex] = useState(0);
   const [resolvedAssetUrls, setResolvedAssetUrls] = useState<Record<string, string>>({});
+  const authUser = useAuthStore((state) => state.user);
+  const watermarkLabel = authUser?.email ? `${authUser.email} (Preview)` : 'Preview';
 
   const activeModule = modules[activeModuleIndex];
   const parseContents = (mod: any) => {
@@ -375,7 +379,11 @@ export function PreviewModal({ isOpen, onClose, programTitle, modules }: any) {
                                       allowFullScreen
                                     />
                                   ) : (
-                                    <video src={getDirectMediaUrl(videoUrl)} controls className="w-full h-full object-contain absolute inset-0 rounded-b-xl bg-black" />
+                                    <ProtectedVideoPlayer
+                                      src={getDirectMediaUrl(videoUrl)}
+                                      watermarkText={watermarkLabel}
+                                      className="w-full h-full object-contain absolute inset-0 rounded-b-xl bg-black"
+                                    />
                                   )
                                 ) : (
                                   <span>{block.asset_id ? 'Loading video preview...' : 'No video uploaded'}</span>
@@ -390,9 +398,20 @@ export function PreviewModal({ isOpen, onClose, programTitle, modules }: any) {
                               <div className={`p-6 flex flex-col items-center justify-center gap-4 ${isMediaWithoutCard ? '' : 'bg-white'}`}>
                                 {audioUrl ? (
                                   block.asset_id ? (
-                                    <audio src={audioUrl} controls className="w-full max-w-md bg-gray-50 rounded-full shadow-sm" />
+                                    <audio
+                                      src={audioUrl}
+                                      controls
+                                      controlsList="nodownload"
+                                      onContextMenu={(e) => e.preventDefault()}
+                                      className="w-full max-w-md bg-gray-50 rounded-full shadow-sm"
+                                    />
                                   ) : (
-                                    <audio controls className="w-full max-w-md bg-gray-50 rounded-full shadow-sm">
+                                    <audio
+                                      controls
+                                      controlsList="nodownload"
+                                      onContextMenu={(e) => e.preventDefault()}
+                                      className="w-full max-w-md bg-gray-50 rounded-full shadow-sm"
+                                    >
                                       <source src={`/api/audio-proxy?url=${encodeURIComponent(getDirectMediaUrl(audioUrl))}`} type="audio/mpeg" />
                                       <source src={`/api/audio-proxy?url=${encodeURIComponent(getDirectMediaUrl(audioUrl))}`} type="audio/wav" />
                                       Your browser does not support the audio element.

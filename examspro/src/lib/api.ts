@@ -4,6 +4,8 @@ import { toast } from 'react-hot-toast';
 import {
   clearClientSession,
   getStoredAccessToken,
+  getStoredRefreshToken,
+  redirectToLogin,
   refreshFromServiceUsers,
 } from './auth/clientSession';
 import { getUsersApiBase } from './auth/jwt';
@@ -52,10 +54,16 @@ api.interceptors.response.use(
     }
 
     const originalRequest = error.config;
+    const hadAuth = Boolean(
+      originalRequest?.headers?.Authorization ||
+      getStoredAccessToken() ||
+      getStoredRefreshToken()
+    );
     if (
       error.response?.status === 401 &&
       typeof window !== 'undefined' &&
       originalRequest &&
+      hadAuth &&
       !originalRequest._retry &&
       !String(originalRequest.url || '').includes('/auth/refresh') &&
       !String(originalRequest.url || '').includes('/auth/login')
@@ -63,7 +71,7 @@ api.interceptors.response.use(
       originalRequest._retry = true;
       const refreshed = await refreshFromServiceUsers();
       if (refreshed?.access_token) {
-        Cookies.set('token', refreshed.access_token, { expires: 7 });
+        Cookies.set('token', refreshed.access_token, { expires: 1 / 24 });
         originalRequest.headers = originalRequest.headers || {};
         originalRequest.headers.Authorization = `Bearer ${refreshed.access_token}`;
         return api(originalRequest);
@@ -73,6 +81,7 @@ api.interceptors.response.use(
       import('@/store/useAuthStore').then((module) => {
         module.useAuthStore.getState().clearAuth();
       });
+      redirectToLogin();
     }
     return Promise.reject(error);
   }

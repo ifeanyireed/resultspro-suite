@@ -58,6 +58,9 @@ export default function SharedLoginPage({
         localStorage.setItem('resultspro_admin_token', data.access_token);
         localStorage.setItem('accessToken', data.access_token);
       }
+      if (data.refresh_token) {
+        localStorage.setItem('resultspro_admin_refresh_token', data.refresh_token);
+      }
       
       if (data.user) {
         localStorage.setItem('user', JSON.stringify(data.user));

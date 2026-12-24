@@ -51,31 +51,47 @@ export async function persistClientSession(accessToken: string, refreshToken?: s
   }
 }
 
-export async function refreshFromServiceUsers(): Promise<{
+type RefreshResult = {
   authenticated: boolean;
   access_token?: string;
   refresh_token?: string;
   user?: Record<string, unknown>;
-} | null> {
-  const usersApi = getUsersApiBase();
-  const refreshToken = getStoredRefreshToken();
-  try {
-    const res = await fetch(`${usersApi}/api/v1/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data?.access_token) {
-      await persistClientSession(data.access_token, data.refresh_token);
-      return { authenticated: true, ...data };
-    }
-  } catch {
-    return null;
+} | null;
+
+let inFlightRefresh: Promise<RefreshResult> | null = null;
+
+export async function refreshFromServiceUsers(): Promise<RefreshResult> {
+  if (inFlightRefresh) {
+    return inFlightRefresh;
   }
-  return null;
+
+  inFlightRefresh = (async () => {
+    const usersApi = getUsersApiBase();
+    const refreshToken = getStoredRefreshToken();
+    try {
+      const res = await fetch(`${usersApi}/api/v1/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data?.access_token) {
+        await persistClientSession(data.access_token, data.refresh_token);
+        return { authenticated: true, ...data };
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  })();
+
+  try {
+    return await inFlightRefresh;
+  } finally {
+    inFlightRefresh = null;
+  }
 }
 
 export async function hydrateClientSession(): Promise<{
@@ -155,4 +171,23 @@ export async function clearClientSession() {
       body: JSON.stringify({ refresh_token: refreshToken || '' }),
     }),
   ]);
+}
+
+const AUTH_ROUTE_PREFIXES = [
+  '/login',
+  '/signup',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+];
+
+export function redirectToLogin(loginPath = '/login') {
+  if (typeof window === 'undefined') return;
+  const pathname = window.location.pathname || '';
+  if (AUTH_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    return;
+  }
+  const next = encodeURIComponent(`${pathname}${window.location.search || ''}`);
+  window.location.replace(`${loginPath}?next=${next}`);
 }

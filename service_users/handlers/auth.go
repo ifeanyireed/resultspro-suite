@@ -372,7 +372,13 @@ func HandleTokenRefresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	expTime, _ := time.Parse("2006-01-02 15:04:05", expiresAt)
+	expTime, err := time.Parse("2006-01-02 15:04:05", expiresAt)
+	if err != nil {
+		expTime, err = time.Parse(time.RFC3339Nano, expiresAt)
+		if err != nil {
+			expTime, _ = time.Parse(time.RFC3339, expiresAt)
+		}
+	}
 	if revoked || (!expTime.IsZero() && time.Now().After(expTime)) {
 		utils.ClearAuthCookies(w, r)
 		utils.JSONError(w, http.StatusUnauthorized, "Token expired or revoked")

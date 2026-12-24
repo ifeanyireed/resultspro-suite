@@ -60,7 +60,7 @@ export default function SignupForm({ tenant }: { tenant: any }) {
       
       const token = res.data?.token || res.data?.access_token;
       if (token) {
-        setAuth(res.data.user, token);
+        setAuth(res.data.user, token, res.data?.refresh_token);
         const selectedCohortId = Cookies.get('selected_cohort_id');
         if (selectedCohortId) {
           router.push('/onboarding/orientation');

@@ -54,7 +54,7 @@ export default function LoginPage() {
       
       const token = res.data.access_token || res.data.token;
       if (token) {
-        setAuth(res.data.user, token);
+        setAuth(res.data.user, token, res.data.refresh_token);
         
         // If they DO have admin tenants but they didn't trigger the fast email-based redirect
         // above (e.g. they used gmail.com), redirect them now without setting a cross-domain cookie.

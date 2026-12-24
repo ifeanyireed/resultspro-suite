@@ -17,7 +17,7 @@ func GenerateAccessToken(userID string, roles []string, customClaims map[string]
 		"jti":   uuid.New().String(),
 		"sub":   userID,
 		"roles": roles,
-		"exp":   time.Now().Add(time.Hour * 24).Unix(), // 24 hours access token
+		"exp":   time.Now().Add(time.Minute * 60).Unix(), // 60 minutes access token
 		"iat":   time.Now().Unix(),
 		"iss":   "service_users.resultspro.ng",
 	}
@@ -61,7 +61,7 @@ func BlacklistToken(ctx context.Context, jti string, ttlSeconds int) error {
 		return nil
 	}
 	if ttlSeconds <= 0 {
-		ttlSeconds = 86400 // Default 24 hours
+		ttlSeconds = 3600 // Default 60 minutes
 	}
 	key := GlobalRedis.BuildKey("users", "global", "token_blacklist", jti)
 	return GlobalRedis.Set(ctx, key, "revoked", ttlSeconds)

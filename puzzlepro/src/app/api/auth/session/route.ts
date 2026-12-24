@@ -30,7 +30,7 @@ function setSessionCookies(
   accessToken: string,
   refreshToken?: string
 ) {
-  res.cookies.set(ACCESS_COOKIE_NAME, accessToken, buildCookieOptions(req, 86400));
+  res.cookies.set(ACCESS_COOKIE_NAME, accessToken, buildCookieOptions(req, 3600));
   if (refreshToken) {
     res.cookies.set(REFRESH_COOKIE_NAME, refreshToken, buildCookieOptions(req, 7 * 86400));
   }

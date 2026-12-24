@@ -36,6 +36,7 @@ The ecosystem consists of:
 5. **Tutors Pro** (`tutorspro` / `service_tutorspro`) — Tutoring, tutor discovery and tutoring workflows (`https://tutors.resultspro.ng`).
 6. **Puzzle Pro** (`puzzlepro` / `service_puzzlepro`) — Interactive educational exercises, editorial landing (`/`), and Code Studio (`/studio`, `https://games.resultspro.ng`).
 *(Note: `service_users` is the central identity & billing engine and `scholars_ng/mobile_app` is the companion mobile app. Production backend services run on `https://resultspro-service-{users,campuspro,resultspro,classroompro,tutorspro,puzzlepro}.vercel.app`, while `*.onrender.com` is the dev backend deployment. **`examspro` and `coursespro` are OUT OF SCOPE of the CampusPRO integration matrix and must NOT be integrated with CampusPRO.**)*
+*(Standalone CoursesPRO note: **CoursesPRO** (`coursespro` / `service_coursespro`, BuilderOS Cohort LMS) is tested as a standalone product integrated ONLY with `service_users` — HS256 `JWT_SECRET` parity, `/api/public/tenant/resolve`, subscription plan storage quotas, and Paystack billing. Consult `.agents/skills/coursespro/SKILL.md` and `coursespro/COURSESPRO_TESTING_GUIDE.html` for its full domain and media QA coverage.)*
 
 Treat these as interconnected products rather than unrelated applications.
 
@@ -48,7 +49,7 @@ Respect the existing architectural decisions, particularly:
 - Respect existing application boundaries and microservice responsibilities.
 - Do not introduce unnecessary shared packages, databases or architectural dependencies.
 - Do not replace working implementations with new ones simply because another approach is available.
-- **Central JWT Secret Parity (`JWT_SECRET`):** All Next.js apps (`scholars_ng/web_app`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`, `admin`) verify `service_users` HS256 JWTs in `src/proxy.ts` / `src/middleware.ts` and `/api/auth/session` using `JWT_SECRET` (or `AUTH_JWT_SECRET`). Every frontend deployment (Vercel) and local `.env.local` must set `JWT_SECRET` to match `service_users`; otherwise `POST /api/auth/session` returns `401 Unauthorized` and edge guards bounce back to `/login`.
+- **Central JWT Secret Parity (`JWT_SECRET`):** All Next.js apps (`scholars_ng/web_app`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`, `admin`, `coursespro`) and `service_coursespro` verify `service_users` HS256 JWTs in `src/proxy.ts` / `src/middleware.ts` / `middleware/auth.go` and `/api/auth/session` using `JWT_SECRET` (or `AUTH_JWT_SECRET`). Every frontend deployment (Vercel) and local `.env.local` must set `JWT_SECRET` to match `service_users`; otherwise `POST /api/auth/session` returns `401 Unauthorized` and edge guards bounce back to `/login`.
 - **Auth Endpoint Pathing:** `service_users` exposes `/auth/login` and `/api/v1/auth/login` (not `/api/auth/login`). When a frontend `api` client's `baseURL` ends in `/api`, auth calls must target `/v1/auth/*`.
 - **Dev-Only Quick Demo Login & Tenant-Scoped Test Accounts:** Quick Demo login helpers (such as `scholars_ng/web_app/src/app/login/page.tsx`) must only render in `NODE_ENV === 'development'` on `localhost` / `127.0.0.1` / `*.localhost`, must populate real tenant-scoped form credentials (e.g., `*@scholars.ng` backed by `public.users` + `user_tenant_roles`) rather than setting fake `demo-jwt-*` cookies, and must remain hidden in production. Floating dev role switchers must remain gated to local dev/LAN origins (`localhost`, `127.0.0.1`, `*.localhost`, `*.local`, `*.nip.io`, `*.sslip.io`, private LAN IPv4).
 
@@ -99,6 +100,7 @@ Flag mock data accidentally used in production, placeholder buttons, dead links,
 ## 6. PHASE THREE — AUTOMATED TESTING
 
 Run available automated checks per project: dependency/config checks (`flutter pub get` / `flutter analyze` / `flutter test` for `scholars_ng/mobile_app`), TypeScript, linting, production builds, unit tests, API integration tests, DB integration tests, auth/authorization tests, tenant isolation tests, regression tests.
+- **CoursesPRO (`coursespro/` & `service_coursespro/`):** Run `cd coursespro && npx tsc --noEmit && npm run build` and `cd service_coursespro && go test ./... && go build ./...` (covering `storage` SigV4/CloudFront signing and `handlers` media quota/MIME allowlist unit tests).
 
 For every tested HTTP endpoint record: endpoint & HTTP method, test scenario, test data, expected response, actual response, HTTP status, DB side effects, pass/fail status. Never expose auth tokens in reports.
 
@@ -120,6 +122,12 @@ The developer must participate in real frontend testing. Do not skip this phase 
 1. Run `flutter pub get` and `flutter analyze` on `scholars_ng/mobile_app` before launching on an iOS/Android simulator or physical device.
 2. Guide the developer through each role (`Student`, `Parent`, `Teacher`, `Tutor`, `School Admin`) across `MOD-00`–`MOD-06` (`SCR-001`–`SCR-601`), verifying tenant/module gating, offline `MobileSyncEngine`/`SqliteOfflineStore` pack sync, and `AppColors` brand parity.
 3. Correlate mobile API calls (`service_users`, `service_campuspro`, `service_classroompro`, `service_resultspro`, `service_tutorspro`, `service_examspro`) with backend logs and Neon Postgres state.
+
+### CoursesPRO Media Storage & Protected Player Testing Procedure (`coursespro` / `service_coursespro`)
+1. **Direct-to-S3 Presigned Upload (Program Builder):** On `/admin/program-builder/[id]`, upload `VIDEO`, `AUDIO`, and `PDF` blocks and verify `POST /api/admin/media/presign` → direct browser `PUT` to the single private S3 bucket (`tenants/<tenant_id>/modules/<module_id>/<asset_id>.<ext>`) with live progress → `POST /api/admin/media/:id/confirm` (`HeadObject` verification) → persisted `asset_id` in `contents_json`. Verify **Remove** calls `DELETE /api/admin/media/:id` and reclaims quota.
+2. **Plan Storage Quotas & Usage UI (`/admin/settings`, `/pricing`):** Verify `GET /api/admin/media/usage` enforces `STARTER` (5 GB / 250 MB max file), `PRO` (25 GB / 500 MB), and `ENTERPRISE` (100 GB / 2 GB + `TenantSettings` overrides), displays the 80% warning state, and rejects oversized/over-quota uploads with `413` (`FILE_TOO_LARGE` / `STORAGE_QUOTA_EXCEEDED`).
+3. **Tier 1 Protected Video/Audio Playback (`PreviewModal` & `/dashboard/journey/[moduleId]`):** Verify `GET /api/media/:assetId/playback` enforces `db.WithTenant(c)` + staff or active `crs_enrollments` gating and returns a **30-minute** (`1800`s) CloudFront Signed URL (or S3 presigned `GET` fallback). Verify `ProtectedVideoPlayer` enforces `controlsList="nodownload noremoteplayback"`, `disablePictureInPicture`, right-click block, moving student email/name watermark with `MutationObserver` tamper restore, and seek-preserving `onUrlExpired` refresh; verify `<audio>` disables download and right-click.
+4. **Stale Upload Cleanup Cron:** Verify `cleanupStalePendingMedia` sweeps abandoned `PENDING` uploads older than 2 hours from S3 and marks them `DELETED`.
 
 ### Production Test Safety
 Never delete real school records, change genuine student results, publish test results to real students, send unsolicited emails/notifications, trigger real payment transactions, modify live subscriptions, or perform destructive migrations.
@@ -145,6 +153,7 @@ Test the ecosystem as a whole with end-to-end scenarios adapted to actual implem
 - **SCENARIO E — TUTORS PRO**
 - **SCENARIO F — PUZZLE PRO**
 - **SCENARIO G — MOBILE APP (`scholars_ng/mobile_app`: `MB-01`–`MB-05`, CampusPRO, ClassroomPRO Offline Sync, ResultsPRO, TutorsPRO & Student ExamsPRO)**
+- **SCENARIO H — COURSESPRO STANDALONE MEDIA & PLAN QUOTAS (`service_users` ↔ `service_coursespro` ↔ `coursespro`, no CampusPRO coupling):** Tenant plan resolution from `service_users` (`/api/public/tenant/resolve` + 5-min Redis cache) → Program Builder S3 upload → `/admin/settings` usage meter update → student enrollment-gated playback in `ProtectedVideoPlayer` with moving watermark → asset deletion reclaiming quota.
 
 Test failed operations, repeated submissions, invalid data and permission boundaries.
 
@@ -164,6 +173,7 @@ Maintain a central bug register with: Unique bug ID, Application, Feature, Descr
 ## 10. PHASE SEVEN — SECURITY AND PRODUCTION READINESS
 
 Audit authentication/sessions, RBAC, tenant isolation, `JWT_SECRET` parity across `service_users` and all Vercel/local Next.js apps, dev-only demo login gating (hidden in production), API authorization, input validation, SQLi/XSS/CSRF, file upload security, rate limiting, secret management, DB access controls, logging/error disclosure, backup/recovery, dependency vulnerabilities, payment/subscription safeguards, CORS, DNS/SSL, migrations, and rollback procedures.
+- **CoursesPRO Media Storage & Secret Hygiene:** Verify the single private S3 bucket has Block All Public Access enabled, custom-domain-safe CORS (`GET`/`HEAD`/`PUT`), an IAM least-privilege policy scoped to `tenants/*` (`s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` + `s3:ListBucket` with `s3:prefix` `tenants/*`), 30-minute signed playback TTL, production env vars (`AWS_S3_BUCKET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `CLOUDFRONT_*`) configured, and that `.env` files, `next-env.d.ts`, and Neon/AWS credentials are never committed.
 
 **Deliverable:** `docs/release/PRODUCTION_READINESS.md`
 
