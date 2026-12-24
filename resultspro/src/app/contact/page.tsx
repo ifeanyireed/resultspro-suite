@@ -180,7 +180,7 @@ export default function ContactPage() {
                   <p className="text-sm text-gray-600 leading-relaxed">
                     Mon–Fri, 8:00 AM – 6:00 PM WAT
                     <br />
-                    +234 (0) 800 RESULTSPRO
+                    +2348067028859
                   </p>
                 </div>
 

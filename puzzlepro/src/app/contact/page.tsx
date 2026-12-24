@@ -149,8 +149,8 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <h3 className="text-xs fw-700 uppercase tracking-wider text-gray-900">Phone / WhatsApp</h3>
-                      <a href="tel:+2348035428870" className="text-sm fw-600 text-navy hover:underline mt-1 block">
-                        +234 803 542 8870
+                      <a href="tel:+2348067028859" className="text-sm fw-600 text-navy hover:underline mt-1 block">
+                        +2348067028859
                       </a>
                     </div>
                   </div>

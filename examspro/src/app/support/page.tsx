@@ -67,7 +67,7 @@ export default function SupportPage() {
                   <a href="mailto:support@resultspro.ng" className="btn" style={{ background: '#0D1060', color: 'white', width: '100%', justifyContent: 'center', marginBottom: '1rem', textDecoration: 'none' }}>
                     Email Us
                   </a>
-                  <a href="https://wa.me/2349167919439" target="_blank" rel="noopener noreferrer" className="btn" style={{ background: 'transparent', color: '#0D1060', border: '1px solid #0D1060', width: '100%', justifyContent: 'center', textDecoration: 'none', fontWeight: 600 }}>
+                  <a href="https://wa.me/2348067028859" target="_blank" rel="noopener noreferrer" className="btn" style={{ background: 'transparent', color: '#0D1060', border: '1px solid #0D1060', width: '100%', justifyContent: 'center', textDecoration: 'none', fontWeight: 600 }}>
                     Chat on WhatsApp
                   </a>
                 </div>

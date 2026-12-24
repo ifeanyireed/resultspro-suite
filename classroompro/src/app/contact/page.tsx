@@ -114,7 +114,7 @@ export default function ContactPage() {
                       <h3 className="text-lg font-bold text-gray-900">Call Us</h3>
                       <p className="text-sm text-gray-600 leading-relaxed">
                          Mon-Fri from 8am to 5pm.<br />
-                         +234 (0) 800 CLASSROOMPRO
+                         +2348067028859
                       </p>
                    </div>
                    <div className="p-6 rounded-2xl bg-light border border-gray-200 space-y-3">

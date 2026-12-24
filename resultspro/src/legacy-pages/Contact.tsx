@@ -68,9 +68,9 @@ const Contact: React.FC = () => {
     {
       icon: Phone,
       title: 'Phone',
-      value: '08035428870',
+      value: '+2348067028859',
       description: 'Mon-Fri, 9AM-6PM WAT',
-      action: 'tel:08035428870'
+      action: 'tel:+2348067028859'
     },
     {
       icon: MapPin,
@@ -88,7 +88,7 @@ const Contact: React.FC = () => {
     },
     {
       q: 'Do you offer phone support?',
-      a: 'Yes! Call us at 08035428870. Our team is available Monday-Friday, 9AM-6PM WAT.'
+      a: 'Yes! Call us at +2348067028859. Our team is available Monday-Friday, 9AM-6PM WAT.'
     },
     {
       q: 'Can I schedule a demo?',

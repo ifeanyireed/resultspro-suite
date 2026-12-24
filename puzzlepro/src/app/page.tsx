@@ -309,8 +309,8 @@ export default function LandingPage() {
                 <IconPhone className="w-5 h-5 shrink-0 mt-0.5" style={{ color: 'var(--color-nets-navy)' }} />
                 <div>
                   <div className="text-xs fw-700 uppercase tracking-wider text-gray-900">Phone</div>
-                  <a href="tel:+2348035428870" className="text-xs text-navy fw-600 mt-1 block hover:underline">
-                    +234 803 542 8870
+                  <a href="tel:+2348067028859" className="text-xs text-navy fw-600 mt-1 block hover:underline">
+                    +2348067028859
                   </a>
                 </div>
               </div>

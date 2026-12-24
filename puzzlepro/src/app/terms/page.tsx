@@ -202,7 +202,7 @@ export default function TermsPage() {
                   </div>
                   <div className="flex items-center gap-2.5 text-gray-700">
                     <IconPhone className="w-4 h-4 text-navy shrink-0" />
-                    <span><strong>Phone:</strong> +234 803 542 8870</span>
+                    <span><strong>Phone:</strong> +2348067028859</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-gray-700">
                     <IconMail className="w-4 h-4 text-navy shrink-0" />

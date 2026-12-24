@@ -74,7 +74,7 @@ export default function ContactPage() {
                 </div>
                 <h3 className="text-xl fw-600 text-navy mb-2">Call Us</h3>
                 <p className="text-muted text-sm mb-4">Mon-Fri from 8am to 5pm.</p>
-                <a href="tel:+2348000000000" className="block text-navy fw-500 hover:text-emerald-600 transition-colors">+234 (0) 800 000 0000</a>
+                <a href="tel:+2348067028859" className="block text-navy fw-500 hover:text-emerald-600 transition-colors">+2348067028859</a>
               </div>
 
               <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-200">
