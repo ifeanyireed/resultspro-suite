@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { getCdnUrl } from '@/utils/cdn';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
@@ -85,7 +86,7 @@ export default function ContactPage() {
         }}
       >
         <div aria-hidden className="absolute inset-0 z-0 opacity-20">
-          <img src="/photo02.jpeg" alt="" className="w-full h-full object-cover" />
+          <img src={getCdnUrl('/photo02.jpeg')} alt="" className="w-full h-full object-cover" />
         </div>
         <div
           aria-hidden
@@ -137,7 +138,7 @@ export default function ContactPage() {
                     <div>
                       <h3 className="text-xs fw-700 uppercase tracking-wider text-gray-900">Office Address</h3>
                       <p className="text-sm text-muted mt-1 leading-relaxed">
-                        House 5, B Close, 206 Road, Festac Lagos, Nigeria
+                        4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria
                       </p>
                     </div>
                   </div>
@@ -148,8 +149,8 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <h3 className="text-xs fw-700 uppercase tracking-wider text-gray-900">Phone / WhatsApp</h3>
-                      <a href="tel:+2348035428870" className="text-sm fw-600 text-navy hover:underline mt-1 block">
-                        +234 803 542 8870
+                      <a href="tel:+2348067028859" className="text-sm fw-600 text-navy hover:underline mt-1 block">
+                        +2348067028859
                       </a>
                     </div>
                   </div>

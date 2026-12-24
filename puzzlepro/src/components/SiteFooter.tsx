@@ -9,7 +9,7 @@ const footerSections = [
   {
     title: 'Platform',
     links: [
-      { label: 'Home & Code Studio', href: '/' },
+      { label: 'Code Studio', href: '/studio' },
       { label: 'Student Access Codes', href: '/codes' },
       { label: 'School Portal', href: '/schools' },
       { label: 'Family Portal', href: '/families' },
@@ -19,7 +19,7 @@ const footerSections = [
   {
     title: 'Company',
     links: [
-      { label: 'About PuzzlePRO', href: '/about' },
+      { label: 'About PuzzlePRO', href: '/' },
       { label: 'Admin Controls', href: '/controls' },
       { label: 'Contact & FAQ', href: '/contact' },
     ],
@@ -92,7 +92,7 @@ export const SiteFooter: React.FC = () => {
             {[
               { label: 'Email', value: 'hello@resultspro.ng' },
               { label: 'Phone', value: '+234 803 542 8870' },
-              { label: 'Office', value: 'House 5, B Close, 206 Road, Festac Lagos, Nigeria' },
+              { label: 'Office', value: '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria' },
             ].map((c) => (
               <div key={c.label} style={{ display: 'flex', gap: '1rem', marginBottom: '0.625rem', alignItems: 'flex-start' }}>
                 <span

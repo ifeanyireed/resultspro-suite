@@ -78,7 +78,7 @@ func TestPhoneOTPSendAndVerifyWithTermii(t *testing.T) {
 			APIKey:     "test-termii-key",
 			BaseURL:    mockServer.URL,
 			SenderID:   "ResultsPRO",
-			Channel:    "dnd",
+			Channel:    "generic",
 			HTTPClient: mockServer.Client(),
 		}
 	}
@@ -103,7 +103,7 @@ func TestPhoneOTPSendAndVerifyWithTermii(t *testing.T) {
 	if capturedReq.To != normalized {
 		t.Fatalf("expected normalized phone %q, got %q", normalized, capturedReq.To)
 	}
-	if capturedReq.Channel != "dnd" || capturedReq.Type != "plain" {
+	if capturedReq.Channel != "generic" || capturedReq.Type != "plain" {
 		t.Fatalf("unexpected channel/type: %+v", capturedReq)
 	}
 
@@ -169,7 +169,7 @@ func TestSendPhoneOTPFailsGracefullyWhenTermiiUnconfigured(t *testing.T) {
 		return &services.TermiiClient{
 			APIKey:   "",
 			SenderID: "ResultsPRO",
-			Channel:  "dnd",
+			Channel:  "generic",
 		}
 	}
 

@@ -1,6 +1,6 @@
 # Scholars.ng / ResultsPRO Suite — Release Status
 
-**Last Updated:** 2026-12-10  
+**Last Updated:** 2026-12-11  
 **Overall Release Assessment:** `NOT READY`  
 **Scope Note:** `examspro` (`service_examspro`) and `coursespro` (`service_coursespro`) are **excluded from the CampusPRO integration matrix** per developer directive.
 
@@ -14,7 +14,7 @@
 | Phase 1 | Architecture & Dependency Audit | `PASSED` | [ARCHITECTURE_AUDIT.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/ARCHITECTURE_AUDIT.md) | 6 in-scope apps + `service_users` + mobile audited; P0/P1 gaps identified |
 | Phase 2 | Application Readiness Audit | `PASSED` | [APPLICATION_READINESS.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/APPLICATION_READINESS.md) | Audited all in-scope web/Go apps + Flutter mobile app; `BUG-007`..`BUG-010` logged |
 | Phase 3 | Automated Testing (Level 1: Code/API) | `PASSED (Local)` | [AUTOMATED_TEST_REPORT.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/AUTOMATED_TEST_REPORT.md) | Go tests (`service_tutorspro` incl. `lesson_assessment_test.go`) & `tutorspro` `tsc` + `eslint` (`0` errors) re-verified 2026-12-10. Live HTTP smoke deferred to Phase 4. |
-| Phase 4 | Interactive Frontend Testing (Level 2: Browser) | `IN PROGRESS` | [FRONTEND_TEST_REPORT.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/FRONTEND_TEST_REPORT.md) · [MODULE_TEST_MATRIX.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/MODULE_TEST_MATRIX.md) | Batches 1 & 2 (`FT-001`–`FT-006`) `PASSED`; Batch 3 (`FT-007`–`FT-009`) pending developer run (`BUG-015`/`BUG-016` flagged in `tutorspro`). |
+| Phase 4 | Interactive Frontend Testing (Level 2: Browser) | `IN PROGRESS` | [FRONTEND_TEST_REPORT.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/FRONTEND_TEST_REPORT.md) · [MODULE_TEST_MATRIX.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/MODULE_TEST_MATRIX.md) | `FT-001`–`FT-007` `PASSED`; `FT-008` (`puzzlepro`) & `FT-009` (`admin`) pending developer run (`BUG-015`/`BUG-016` remain open in `tutorspro`). |
 | Phase 5 | Cross-App E2E Testing (Level 3: Ecosystem) | `NOT STARTED` | `END_TO_END_TEST_REPORT.md` | — |
 | Phase 6 | Bug Management & Fixing | `IN PROGRESS` | [BUG_REGISTER.md](file:///Volumes/ReedBreedCC/resultspro-suite/docs/release/BUG_REGISTER.md) | `BUG-001`..`BUG-004`, `BUG-007`, `BUG-009`..`BUG-014` fixed; `BUG-005`, `BUG-006`, `BUG-015`, `BUG-016` open; `BUG-008` needs Flutter re-verification. |
 | Phase 7 | Security & Production Readiness | `NOT STARTED` | `PRODUCTION_READINESS.md` | — |

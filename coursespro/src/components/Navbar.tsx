@@ -273,7 +273,7 @@ export default function Navbar({ hideInstructorLink = false, isPlatform = false,
                   </a>
                   <div style={{ fontSize: '0.875rem', color: '#fff', display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
                     <span style={{ color: 'rgba(255,255,255,0.5)' }}>HQ</span> 
-                    <span>{contactLocation || 'Lagos, Nigeria'}</span>
+                    <span>{contactLocation || '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria'}</span>
                   </div>
                 </div>
               </motion.div>

@@ -398,7 +398,7 @@ export default function StudentCodesPage() {
 
                     <div className="pt-3 border-t border-gray-200 flex items-center justify-between text-xs">
                       <span className="text-muted">Got your code?</span>
-                      <Link href="/" className="text-navy fw-700 hover:underline">
+                      <Link href="/studio" className="text-navy fw-700 hover:underline">
                         Open Code Studio →
                       </Link>
                     </div>

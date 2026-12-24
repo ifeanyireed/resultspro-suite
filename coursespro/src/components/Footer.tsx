@@ -94,7 +94,7 @@ export default function Footer({ hideInstructorLink = false, isPlatform = false,
             {[
               { label: 'Email',    value: contactEmail || 'hello@resultspro.ng' },
               { label: 'Phone',    value: contactPhone },
-              { label: 'Location', value: contactLocation || 'Lagos, Nigeria' },
+              { label: 'Location', value: contactLocation || '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria' },
             ].filter(c => c.value).map(c => (
               <div key={c.label} style={{ display: 'flex', gap: '1rem', marginBottom: '0.625rem', alignItems: 'flex-start' }}>
                 <span style={{

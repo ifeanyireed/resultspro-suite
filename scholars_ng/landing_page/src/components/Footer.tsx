@@ -57,7 +57,7 @@ export default function Footer() {
             {/* Contact quick */}
             {[
               { label: 'Email',    value: 'hello@resultspro.ng', href: 'mailto:hello@resultspro.ng' },
-              { label: 'Location', value: 'Lagos, Nigeria' },
+              { label: 'Location', value: '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria' },
             ].map(c => (
               <div key={c.label} style={{ display: 'flex', gap: '1rem', marginBottom: '0.625rem', alignItems: 'flex-start' }}>
                 <span style={{

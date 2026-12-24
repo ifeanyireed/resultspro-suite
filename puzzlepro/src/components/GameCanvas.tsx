@@ -534,14 +534,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 {/* 1. START Green Warp Pipe (maze_start.svg) - Offset slightly left of the waypoint point */}
                 {wp.type === 'start' && (
                   <div className="w-10 h-10 relative flex items-center justify-center filter drop-shadow-md -translate-x-[65%]">
-                    <Image src="/maze_start.svg" alt="Start Pipe" fill className="object-contain" />
+                    <Image src={getCdnUrl('/maze_start.svg')} alt="Start Pipe" fill className="object-contain" />
                   </div>
                 )}
 
                 {/* 2. FINISH Goal Pipe (maze_finish.svg) */}
                 {wp.type === 'goal' && (
                   <div className="w-10 h-10 relative flex items-center justify-center filter drop-shadow-md animate-bounce">
-                    <Image src="/maze_finish.svg" alt="Finish Pipe" fill className="object-contain" />
+                    <Image src={getCdnUrl('/maze_finish.svg')} alt="Finish Pipe" fill className="object-contain" />
                   </div>
                 )}
 
@@ -552,7 +552,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}
                     className="w-8 h-8 relative flex items-center justify-center filter drop-shadow-md"
                   >
-                    <Image src="/coin.svg" alt="Gold Coin" fill className="object-contain" />
+                    <Image src={getCdnUrl('/coin.svg')} alt="Gold Coin" fill className="object-contain" />
                   </motion.div>
                 )}
 
@@ -563,21 +563,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                     transition={{ repeat: Infinity, duration: 1.8, ease: 'easeInOut' }}
                     className="w-9 h-9 relative flex items-center justify-center filter drop-shadow-lg"
                   >
-                    <Image src="/maze_star.svg" alt="Super Star" fill className="object-contain" />
+                    <Image src={getCdnUrl('/maze_star.svg')} alt="Super Star" fill className="object-contain" />
                   </motion.div>
                 )}
 
                 {/* 5. Danger Hazard Tile (maze_dander.svg) */}
                 {wp.type === 'shell' && (
                   <div className="w-9 h-9 relative flex items-center justify-center filter drop-shadow-lg animate-pulse">
-                    <Image src="/maze_dander.svg" alt="Danger Hazard" fill className="object-contain" />
+                    <Image src={getCdnUrl('/maze_dander.svg')} alt="Danger Hazard" fill className="object-contain" />
                   </div>
                 )}
 
                 {/* 6. Maze Pit Hazard Tile (maze_pit.svg) */}
                 {wp.type === 'pit' && (
                   <div className="w-10 h-10 relative flex items-center justify-center filter drop-shadow-lg animate-pulse">
-                    <Image src="/maze_pit.svg" alt="Maze Pit" fill className="object-contain" />
+                    <Image src={getCdnUrl('/maze_pit.svg')} alt="Maze Pit" fill className="object-contain" />
                   </div>
                 )}
 
@@ -594,8 +594,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                         className="w-7 h-7 transition-transform group-hover:scale-115"
                         style={{
                           backgroundColor: HTML_BLOCK_CONFIGS[wp.type].color,
-                          WebkitMaskImage: 'url(/html.svg)',
-                          maskImage: 'url(/html.svg)',
+                          WebkitMaskImage: `url(${getCdnUrl('/html.svg')})`,
+                          maskImage: `url(${getCdnUrl('/html.svg')})`,
                           WebkitMaskSize: 'contain',
                           maskSize: 'contain',
                           WebkitMaskRepeat: 'no-repeat',

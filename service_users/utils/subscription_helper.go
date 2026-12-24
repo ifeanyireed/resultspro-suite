@@ -80,6 +80,8 @@ func (s *SubscriptionHelper) GetPlanLimits(planName string) models.PlanLimits {
 			MaxResultsPerTerm: 999999,
 			MaxCampuses:       999999,
 			MonthlyAICredits:  5000,
+			StorageGB:         100,
+			MaxFileSizeMB:     2048,
 			Features: []string{
 				"unlimited_students", "unlimited_teachers", "unlimited_results",
 				"multi_campus", "cross_branch_analytics",
@@ -96,6 +98,8 @@ func (s *SubscriptionHelper) GetPlanLimits(planName string) models.PlanLimits {
 			MaxResultsPerTerm: 2000,
 			MaxCampuses:       1,
 			MonthlyAICredits:  1000,
+			StorageGB:         25,
+			MaxFileSizeMB:     500,
 			Features: []string{
 				"up_to_2000_students", "up_to_300_teachers", "up_to_2000_results",
 				"single_campus", "full_analytics",
@@ -110,6 +114,8 @@ func (s *SubscriptionHelper) GetPlanLimits(planName string) models.PlanLimits {
 			MaxResultsPerTerm: 500,
 			MaxCampuses:       1,
 			MonthlyAICredits:  100,
+			StorageGB:         5,
+			MaxFileSizeMB:     250,
 			Features: []string{
 				"up_to_500_students", "up_to_50_teachers", "up_to_500_results",
 				"single_campus", "basic_report_cards", "standard_analytics",

@@ -44,7 +44,7 @@ export default function CareersPage() {
                   </div>
                   <div>
                     <h3 className="text-lg fw-600 text-navy">Senior Full-Stack Engineer (Go/Next.js)</h3>
-                    <p className="text-sm text-muted">Lagos, Nigeria (Hybrid)</p>
+                    <p className="text-sm text-muted">Abuja, Nigeria (Hybrid — Central Business District)</p>
                   </div>
                 </div>
                 <Link href="mailto:careers@resultspro.ng?subject=Senior Full-Stack Engineer" className="btn btn-outline-white text-sm">

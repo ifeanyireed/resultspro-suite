@@ -113,7 +113,7 @@ export default function ContactPage() {
                 </div>
                 <h3 className="text-xl fw-600 text-navy mb-2">Call Us</h3>
                 <p className="text-muted text-sm mb-4">Mon-Fri from 8am to 5pm.</p>
-                <a href="tel:+2348035428870" className="block text-navy fw-500 hover:text-emerald-600 transition-colors">+234 (0) 803 542 8870</a>
+                <a href="tel:+2348067028859" className="block text-navy fw-500 hover:text-emerald-600 transition-colors">+2348067028859</a>
               </div>
 
               <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-200">
@@ -123,8 +123,9 @@ export default function ContactPage() {
                 <h3 className="text-xl fw-600 text-navy mb-2">Visit Us</h3>
                 <p className="text-muted text-sm mb-4">Come say hello at our office HQ.</p>
                 <address className="not-italic text-navy fw-500 leading-relaxed">
-                  Lagos, Nigeria<br />
-                  (Full address available upon appointment)
+                  4th Floor, Tower C, Churchgate Plaza,<br />
+                  Constitution Avenue, Central Business District,<br />
+                  Abuja, Nigeria
                 </address>
               </div>
 

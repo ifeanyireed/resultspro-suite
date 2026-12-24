@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api, { coursesApi, getTenantSlug } from '@/lib/api';
+import { getMediaUsage, formatBytes } from '@/lib/media';
 import { 
   CheckCircleIcon,
   CogIcon,
@@ -39,6 +40,11 @@ export default function SettingsPage() {
       const res = await coursesApi.get('/api/admin/settings');
       return res.data;
     }
+  });
+
+  const { data: mediaUsage } = useQuery({
+    queryKey: ['courses_media_usage'],
+    queryFn: getMediaUsage,
   });
 
   useEffect(() => {
@@ -757,7 +763,7 @@ const { data: tenantData, isLoading } = useQuery({
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Public HQ Address</label>
-                <input type="text" name="address" placeholder="e.g., Lagos, Nigeria" value={formData.address} onChange={handleChange} className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#146ef5] transition-colors" />
+                <input type="text" name="address" placeholder="e.g., 4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria" value={formData.address} onChange={handleChange} className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#146ef5] transition-colors" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Plan Details</label>
@@ -901,6 +907,73 @@ const { data: tenantData, isLoading } = useQuery({
               </div>
             )}
           </div>
+        </div>
+
+        {/* Media Storage & Plan Quota */}
+        <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100 flex flex-col">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <PhotoIcon className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-medium text-gray-900">Media Storage &amp; Plan Quota</h3>
+                <p className="text-xs text-gray-500">Platform-managed video, audio, and document storage</p>
+              </div>
+            </div>
+            {mediaUsage?.plan && (
+              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+                {mediaUsage.plan}
+              </span>
+            )}
+          </div>
+
+          {mediaUsage ? (() => {
+            const pct = mediaUsage.quota_bytes > 0
+              ? Math.min(100, Math.round((mediaUsage.used_bytes / mediaUsage.quota_bytes) * 100))
+              : 0;
+            const isNearLimit = pct >= 80;
+            return (
+              <div className="space-y-4">
+                <div>
+                  <div className="flex items-center justify-between text-sm mb-2">
+                    <span className="font-medium text-gray-700">
+                      {formatBytes(mediaUsage.used_bytes)} of {formatBytes(mediaUsage.quota_bytes)} used
+                    </span>
+                    <span className={`font-semibold ${isNearLimit ? 'text-amber-600' : 'text-gray-600'}`}>
+                      {pct}%
+                    </span>
+                  </div>
+                  <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${isNearLimit ? 'bg-amber-500' : 'bg-[#146ef5]'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {isNearLimit && (
+                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                    <ExclamationTriangleIcon className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                    <span>Your academy has used over 80% of its plan storage. Upgrade your plan or remove unused media to avoid upload interruptions.</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-4 pt-2 border-t border-gray-100 text-sm">
+                  <div>
+                    <p className="text-xs text-gray-500">Max Single File Size</p>
+                    <p className="font-semibold text-gray-900 mt-0.5">{formatBytes(mediaUsage.max_file_size_bytes)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Uploaded Assets</p>
+                    <p className="font-semibold text-gray-900 mt-0.5">{mediaUsage.asset_count} files</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })() : (
+            <p className="text-sm text-gray-400">Loading storage usage...</p>
+          )}
         </div>
 
         {/* AI Config */}

@@ -67,7 +67,7 @@ export default function SupportPage() {
                   <a href="mailto:support@resultspro.ng" className="btn" style={{ background: '#0D1060', color: 'white', width: '100%', justifyContent: 'center', marginBottom: '1rem', textDecoration: 'none' }}>
                     Email Us
                   </a>
-                  <a href="https://wa.me/2349167919439" target="_blank" rel="noopener noreferrer" className="btn" style={{ background: 'transparent', color: '#0D1060', border: '1px solid #0D1060', width: '100%', justifyContent: 'center', textDecoration: 'none', fontWeight: 600 }}>
+                  <a href="https://wa.me/2348067028859" target="_blank" rel="noopener noreferrer" className="btn" style={{ background: 'transparent', color: '#0D1060', border: '1px solid #0D1060', width: '100%', justifyContent: 'center', textDecoration: 'none', fontWeight: 600 }}>
                     Chat on WhatsApp
                   </a>
                 </div>
@@ -75,7 +75,7 @@ export default function SupportPage() {
                 <div>
                   <h3 className="overline" style={{ color: 'rgba(255,255,255,0.5)', marginBottom: '1rem' }}>Office</h3>
                   <p style={{ color: 'var(--color-nets-navy-dark)', fontSize: '0.875rem', lineHeight: 1.6 }}>
-                    Lagos, Nigeria
+                    4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria
                   </p>
                 </div>
               </div>
