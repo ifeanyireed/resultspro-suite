@@ -12,6 +12,7 @@ import (
 	"service_coursespro/cron"
 	"service_coursespro/handlers"
 	"service_coursespro/middleware"
+	"service_coursespro/storage"
 	"service_coursespro/ws"
 )
 
@@ -22,6 +23,7 @@ func main() {
 
 	db.InitDB()
 	db.InitRedis()
+	storage.Init()
 
 	// Start background tasks
 	cron.StartCronJobs()
@@ -159,6 +161,13 @@ func main() {
 		// Admin Settings (Courses Specific)
 		protected.GET("/admin/settings", h.AdminGetSettings)
 		protected.PUT("/admin/settings", h.AdminUpdateSettings)
+
+		// Platform-Managed Multi-Provider Media Storage
+		protected.POST("/admin/media/presign", h.AdminPresignMediaUpload)
+		protected.POST("/admin/media/:id/confirm", h.AdminConfirmMediaUpload)
+		protected.DELETE("/admin/media/:id", h.AdminDeleteMediaAsset)
+		protected.GET("/admin/media/usage", h.AdminGetMediaUsage)
+		protected.GET("/media/:assetId/playback", h.GetMediaPlaybackURL)
 
 		// Store
 		protected.GET("/admin/store", h.AdminGetStoreProducts)

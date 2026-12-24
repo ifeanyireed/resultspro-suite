@@ -2,6 +2,7 @@ package cron
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 
 	"service_coursespro/db"
 	"service_coursespro/models"
+	"service_coursespro/storage"
 )
 
 // StartCronJobs starts all background jobs for the coursespro service
@@ -25,10 +27,12 @@ func runSubscriptionBilling() {
 
 	// Run immediately on start, then wait for ticker
 	processBilling()
+	cleanupStalePendingMedia()
 
 	for {
 		<-ticker.C
 		processBilling()
+		cleanupStalePendingMedia()
 	}
 }
 
@@ -111,5 +115,26 @@ func processBilling() {
 		} else {
 			log.Printf("[Cron Error] service_users returned status %d for user %s", resp.StatusCode, enrollment.UserID)
 		}
+	}
+}
+
+func cleanupStalePendingMedia() {
+	if db.DB == nil {
+		return
+	}
+	cutoff := time.Now().UTC().Add(-2 * time.Hour)
+	var stale []models.MediaAsset
+	if err := db.DB.Where("status = ? AND created_at < ?", "PENDING", cutoff).Limit(100).Find(&stale).Error; err != nil {
+		log.Printf("[Cron Error] Failed to fetch stale pending media: %v", err)
+		return
+	}
+	for _, asset := range stale {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		_ = storage.GlobalS3.DeleteObject(ctx, asset.StorageKey)
+		cancel()
+		_ = db.DB.Model(&asset).Update("status", "DELETED").Error
+	}
+	if len(stale) > 0 {
+		log.Printf("[Cron] Cleaned up %d stale pending media uploads", len(stale))
 	}
 }

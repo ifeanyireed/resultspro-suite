@@ -32,6 +32,8 @@ type PlanLimits struct {
 	MaxResultsPerTerm int      `json:"max_results_per_term"`
 	MaxCampuses       int      `json:"max_campuses"`
 	MonthlyAICredits  int      `json:"monthly_ai_credits"`
+	StorageGB         int      `json:"storage_gb"`
+	MaxFileSizeMB     int      `json:"max_file_size_mb"`
 	Features          []string `json:"features"`
 }
 

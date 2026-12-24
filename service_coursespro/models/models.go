@@ -354,6 +354,8 @@ type TenantSettings struct {
 	UpfrontDiscountAmount float64   `gorm:"default:15000" json:"upfront_discount_amount"`
 	EnableInstallments    bool      `gorm:"default:true" json:"enable_installments"`
 	RequireCardForInstallments bool `gorm:"default:false" json:"require_card_for_installments"`
+	StorageQuotaGBOverride int      `gorm:"default:0" json:"storage_quota_gb_override"`
+	MaxFileSizeMBOverride  int      `gorm:"default:0" json:"max_file_size_mb_override"`
 	UpdatedAt             time.Time `json:"updated_at"`
 }
 
@@ -516,3 +518,23 @@ type MentorApplication struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 func (MentorApplication) TableName() string { return "crs_mentor_applications" }
+
+// MediaAsset tracks platform-managed Amazon S3 objects per tenant for quota and playback gating.
+type MediaAsset struct {
+	ID           string    `gorm:"primaryKey;size:64" json:"id"`
+	TenantID     string    `gorm:"size:191;index;not null" json:"tenant_id"`
+	UploadedBy   string    `gorm:"size:64;index;not null" json:"uploaded_by"`
+	ScopeType    string    `gorm:"size:32;index;not null" json:"scope_type"` // MODULE_CONTENT, COHORT_RESOURCE, STORE_PRODUCT, SUBMISSION
+	ScopeID      string    `gorm:"size:64;index" json:"scope_id"`
+	Provider     string    `gorm:"size:32;index;default:'s3';not null" json:"provider"` // s3
+	Bucket       string    `gorm:"size:128;not null" json:"bucket"`
+	StorageKey   string    `gorm:"size:512;not null" json:"storage_key"`
+	OriginalName string    `gorm:"size:255;not null" json:"original_name"`
+	MimeType     string    `gorm:"size:128;not null" json:"mime_type"`
+	SizeBytes    int64     `gorm:"not null" json:"size_bytes"`
+	Status       string    `gorm:"size:32;index;default:'PENDING'" json:"status"` // PENDING, READY, DELETED
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+func (MediaAsset) TableName() string { return "crs_media_assets" }

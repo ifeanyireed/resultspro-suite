@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { XMarkIcon, PlayIcon, DocumentTextIcon, VideoCameraIcon, ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
 import { coursesApi } from '@/lib/api';
+import { getMediaPlaybackUrl } from '@/lib/media';
 
 
 const formatEmbedUrl = (url: string, type: string) => {
@@ -216,8 +217,7 @@ function InteractiveQuizPreview({ quizId }: { quizId: string }) {
 
 export function PreviewModal({ isOpen, onClose, programTitle, modules }: any) {
   const [activeModuleIndex, setActiveModuleIndex] = useState(0);
-
-  if (!isOpen) return null;
+  const [resolvedAssetUrls, setResolvedAssetUrls] = useState<Record<string, string>>({});
 
   const activeModule = modules[activeModuleIndex];
   const parseContents = (mod: any) => {
@@ -228,6 +228,42 @@ export function PreviewModal({ isOpen, onClose, programTitle, modules }: any) {
       return [];
     }
   };
+
+  useEffect(() => {
+    if (!isOpen || !activeModule) return;
+    const blocks = parseContents(activeModule);
+    const missingIds = blocks
+      .map((b: any) => b?.asset_id)
+      .filter((id: any) => typeof id === 'string' && id && !resolvedAssetUrls[id]);
+    if (missingIds.length === 0) return;
+
+    let cancelled = false;
+    Promise.all(
+      missingIds.map(async (assetId: string) => {
+        try {
+          const res = await getMediaPlaybackUrl(assetId);
+          return [assetId, res.url] as const;
+        } catch {
+          return [assetId, ''] as const;
+        }
+      })
+    ).then((entries) => {
+      if (cancelled) return;
+      setResolvedAssetUrls((prev) => {
+        const next = { ...prev };
+        for (const [id, url] of entries) {
+          if (url) next[id] = url;
+        }
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, activeModule, resolvedAssetUrls]);
+
+  if (!isOpen) return null;
   const contents = parseContents(activeModule);
 
   return (
@@ -326,38 +362,48 @@ export function PreviewModal({ isOpen, onClose, programTitle, modules }: any) {
                             />
                           )}
                           
-                          {block.type === 'VIDEO' && (
-                            <div className="bg-white aspect-video flex items-center justify-center text-gray-500 relative overflow-hidden rounded-b-xl">
-                              {block.url ? (
-                                (block.url.includes('youtube.com') || block.url.includes('youtu.be') || block.url.includes('vimeo')) ? (
-                                  <iframe 
-                                    src={getEmbedUrl(block.url)} 
-                                    className="w-full h-full border-0 absolute inset-0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowFullScreen
-                                  />
+                          {block.type === 'VIDEO' && (() => {
+                            const videoUrl = block.asset_id ? (resolvedAssetUrls[block.asset_id] || '') : (block.url || '');
+                            return (
+                              <div className="bg-white aspect-video flex items-center justify-center text-gray-500 relative overflow-hidden rounded-b-xl">
+                                {videoUrl ? (
+                                  (videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be') || videoUrl.includes('vimeo')) ? (
+                                    <iframe 
+                                      src={getEmbedUrl(videoUrl)} 
+                                      className="w-full h-full border-0 absolute inset-0"
+                                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                      allowFullScreen
+                                    />
+                                  ) : (
+                                    <video src={getDirectMediaUrl(videoUrl)} controls className="w-full h-full object-contain absolute inset-0 rounded-b-xl bg-black" />
+                                  )
                                 ) : (
-                                  <video src={getDirectMediaUrl(block.url)} controls className="w-full h-full object-contain absolute inset-0 rounded-b-xl bg-black" />
-                                )
-                              ) : (
-                                <span>No video uploaded</span>
-                              )}
-                            </div>
-                          )}
+                                  <span>{block.asset_id ? 'Loading video preview...' : 'No video uploaded'}</span>
+                                )}
+                              </div>
+                            );
+                          })()}
 
-                          {block.type === 'AUDIO' && (
-                            <div className={`p-6 flex flex-col items-center justify-center gap-4 ${isMediaWithoutCard ? '' : 'bg-white'}`}>
-                              {block.url ? (
-                                <audio controls className="w-full max-w-md bg-gray-50 rounded-full shadow-sm">
-                                  <source src={`/api/audio-proxy?url=${encodeURIComponent(getDirectMediaUrl(block.url))}`} type="audio/mpeg" />
-                                  <source src={`/api/audio-proxy?url=${encodeURIComponent(getDirectMediaUrl(block.url))}`} type="audio/wav" />
-                                  Your browser does not support the audio element.
-                                </audio>
-                              ) : (
-                                <span className="text-sm text-gray-500">No audio uploaded</span>
-                              )}
-                            </div>
-                          )}
+                          {block.type === 'AUDIO' && (() => {
+                            const audioUrl = block.asset_id ? (resolvedAssetUrls[block.asset_id] || '') : (block.url || '');
+                            return (
+                              <div className={`p-6 flex flex-col items-center justify-center gap-4 ${isMediaWithoutCard ? '' : 'bg-white'}`}>
+                                {audioUrl ? (
+                                  block.asset_id ? (
+                                    <audio src={audioUrl} controls className="w-full max-w-md bg-gray-50 rounded-full shadow-sm" />
+                                  ) : (
+                                    <audio controls className="w-full max-w-md bg-gray-50 rounded-full shadow-sm">
+                                      <source src={`/api/audio-proxy?url=${encodeURIComponent(getDirectMediaUrl(audioUrl))}`} type="audio/mpeg" />
+                                      <source src={`/api/audio-proxy?url=${encodeURIComponent(getDirectMediaUrl(audioUrl))}`} type="audio/wav" />
+                                      Your browser does not support the audio element.
+                                    </audio>
+                                  )
+                                ) : (
+                                  <span className="text-sm text-gray-500">{block.asset_id ? 'Loading audio preview...' : 'No audio uploaded'}</span>
+                                )}
+                              </div>
+                            );
+                          })()}
 
                           {block.type === 'HTML' && (() => {
                             const isProxyRequired = block.url && (block.url.includes('cloudinary.com') || block.url.includes('drive.google.com') || block.url.includes('docs.google.com'));
@@ -388,11 +434,12 @@ export function PreviewModal({ isOpen, onClose, programTitle, modules }: any) {
                           )}
 
                           {block.type === 'PDF' && (() => {
-                            const embedUrl = formatEmbedUrl(block.url, 'PDF');
+                            const pdfUrl = block.asset_id ? (resolvedAssetUrls[block.asset_id] || '') : (block.url || '');
+                            const embedUrl = block.asset_id ? pdfUrl : formatEmbedUrl(pdfUrl, 'PDF');
                             const isDocsViewer = embedUrl.includes('docs.google.com/viewer');
                             return (
                               <div className={`w-full h-[600px] ${isMediaWithoutCard ? 'py-4' : 'p-4 bg-white'}`}>
-                                {block.url ? (
+                                {pdfUrl ? (
                                   <div className={`w-full h-full relative overflow-hidden ${isMediaWithoutCard ? 'rounded-none' : 'rounded-lg border border-gray-200 bg-white'}`}>
                                     <iframe 
                                       src={embedUrl} 
@@ -401,7 +448,9 @@ export function PreviewModal({ isOpen, onClose, programTitle, modules }: any) {
                                     />
                                   </div>
                                 ) : (
-                                  <div className={`flex-1 h-full flex items-center justify-center text-gray-400 border border-dashed rounded-lg ${isMediaWithoutCard ? 'border-gray-300' : 'border-gray-200 bg-white'}`}>No PDF uploaded</div>
+                                  <div className={`flex-1 h-full flex items-center justify-center text-gray-400 border border-dashed rounded-lg ${isMediaWithoutCard ? 'border-gray-300' : 'border-gray-200 bg-white'}`}>
+                                    {block.asset_id ? 'Loading PDF preview...' : 'No PDF uploaded'}
+                                  </div>
                                 )}
                               </div>
                             );

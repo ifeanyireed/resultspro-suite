@@ -29,6 +29,7 @@ import {
 import { CheckCircleIcon as CheckCircleSolid } from '@heroicons/react/24/solid';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api, { coursesApi } from '@/lib/api';
+import { getMediaPlaybackUrl } from '@/lib/media';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 
 type ContentItem = {
@@ -38,6 +39,8 @@ type ContentItem = {
   description?: string;
   content?: string;
   url?: string;
+  asset_id?: string;
+  file_name?: string;
   is_group_assignment?: boolean;
   attachments?: { url: string; name: string }[];
 };
@@ -375,6 +378,28 @@ export default function LessonPlayerPage() {
 
 
   const queryClient = useQueryClient();
+
+  const rawStageForMedia = journeyData?.stages?.find((s: any) => s.id === moduleId);
+  let activeAssetId = '';
+  if (rawStageForMedia?.contents_json) {
+    try {
+      const parsedItems = JSON.parse(rawStageForMedia.contents_json) as ContentItem[];
+      activeAssetId = parsedItems[activeIndex]?.asset_id || '';
+    } catch {}
+  }
+
+  const {
+    data: mediaPlaybackData,
+    isLoading: mediaPlaybackLoading,
+    error: mediaPlaybackError,
+  } = useQuery({
+    queryKey: ['media-playback', activeAssetId],
+    queryFn: () => getMediaPlaybackUrl(activeAssetId),
+    enabled: Boolean(activeAssetId),
+    staleTime: 60 * 60 * 1000,
+    retry: 1,
+  });
+
   const progressMutation = useMutation({
     mutationFn: async ({ completed, last_active_index, completed_items, quiz_score, quiz_passed }: { completed: boolean, last_active_index: number, completed_items: string, quiz_score?: number, quiz_passed?: boolean }) => {
       const res = await coursesApi.post(`/api/modules/${moduleId}/progress`, {
@@ -531,28 +556,48 @@ export default function LessonPlayerPage() {
             <>
               <MotionRise className="w-full max-w-5xl bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-10 min-h-[60vh] relative">
                 
-                {currentItem?.type === 'VIDEO' && (
-                  <div className="space-y-6">
-                    {currentItem.title && <h2 className="font-bold text-2xl">{currentItem.title}</h2>}
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black shadow-inner">
-                      {currentItem.url?.includes('youtube.com') || currentItem.url?.includes('youtu.be') || currentItem.url?.includes('vimeo') ? (
-                        <iframe src={getEmbedUrl(currentItem.url)} className="absolute inset-0 w-full h-full border-0" allowFullScreen></iframe>
-                      ) : (
-                        <video src={currentItem.url} controls className="absolute inset-0 w-full h-full object-contain" />
-                      )}
+                {currentItem?.type === 'VIDEO' && (() => {
+                  const videoUrl = currentItem.asset_id ? (mediaPlaybackData?.url || '') : (currentItem.url || '');
+                  return (
+                    <div className="space-y-6">
+                      {currentItem.title && <h2 className="font-bold text-2xl">{currentItem.title}</h2>}
+                      <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black shadow-inner">
+                        {currentItem.asset_id && mediaPlaybackLoading ? (
+                          <div className="absolute inset-0 flex items-center justify-center text-white/80 text-sm">Loading secure video stream...</div>
+                        ) : currentItem.asset_id && mediaPlaybackError ? (
+                          <div className="absolute inset-0 flex items-center justify-center text-red-300 text-sm px-6 text-center">Unable to load video stream. Please ensure your cohort enrollment is active.</div>
+                        ) : videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be') || videoUrl.includes('vimeo') ? (
+                          <iframe src={getEmbedUrl(videoUrl)} className="absolute inset-0 w-full h-full border-0" allowFullScreen></iframe>
+                        ) : videoUrl ? (
+                          <video src={videoUrl} controls className="absolute inset-0 w-full h-full object-contain" />
+                        ) : (
+                          <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm">No video attached</div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
-                {currentItem?.type === 'AUDIO' && (
-                  <div className="space-y-6">
-                    {currentItem.title && <h2 className="font-bold text-2xl">{currentItem.title}</h2>}
-                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 flex flex-col items-center justify-center gap-4">
-                      <SpeakerWaveIcon className="w-12 h-12 text-[#146ef5]" />
-                      <audio src={currentItem.url} controls className="w-full max-w-md mt-4" />
+                {currentItem?.type === 'AUDIO' && (() => {
+                  const audioUrl = currentItem.asset_id ? (mediaPlaybackData?.url || '') : (currentItem.url || '');
+                  return (
+                    <div className="space-y-6">
+                      {currentItem.title && <h2 className="font-bold text-2xl">{currentItem.title}</h2>}
+                      <div className="bg-gray-50 border border-gray-200 rounded-xl p-8 flex flex-col items-center justify-center gap-4">
+                        <SpeakerWaveIcon className="w-12 h-12 text-[#146ef5]" />
+                        {currentItem.asset_id && mediaPlaybackLoading ? (
+                          <span className="text-sm text-gray-500">Loading audio...</span>
+                        ) : currentItem.asset_id && mediaPlaybackError ? (
+                          <span className="text-sm text-red-600">Unable to load audio stream.</span>
+                        ) : audioUrl ? (
+                          <audio src={audioUrl} controls className="w-full max-w-md mt-4" />
+                        ) : (
+                          <span className="text-sm text-gray-400">No audio attached</span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {currentItem?.type === 'LIVE_CLASS' && (
                   <div className="space-y-6">
@@ -896,25 +941,33 @@ export default function LessonPlayerPage() {
                   />
                 )}
 
-                {(currentItem?.type === 'PDF' || currentItem?.type === 'PPT') && (
-                  <div className="space-y-6">
-                    {currentItem.title && <h2 className="font-bold text-2xl">{currentItem.title}</h2>}
-                    <div className="w-full h-[600px] border border-gray-200 rounded-xl overflow-hidden bg-gray-50 relative">
-                      {currentItem.url ? (
-                        currentItem.url.toLowerCase().endsWith('.pdf') ? (
-                          <iframe src={`${currentItem.url}#view=FitH`} className="w-full h-full border-0" title="Document" />
+                {(currentItem?.type === 'PDF' || currentItem?.type === 'PPT') && (() => {
+                  const docUrl = currentItem.asset_id ? (mediaPlaybackData?.url || '') : (currentItem.url || '');
+                  const isPdfDoc = currentItem.type === 'PDF' || docUrl.toLowerCase().split('?')[0].endsWith('.pdf');
+                  return (
+                    <div className="space-y-6">
+                      {currentItem.title && <h2 className="font-bold text-2xl">{currentItem.title}</h2>}
+                      <div className="w-full h-[600px] border border-gray-200 rounded-xl overflow-hidden bg-gray-50 relative">
+                        {currentItem.asset_id && mediaPlaybackLoading ? (
+                          <div className="absolute inset-0 flex items-center justify-center text-gray-500 text-sm">Loading document...</div>
+                        ) : currentItem.asset_id && mediaPlaybackError ? (
+                          <div className="absolute inset-0 flex items-center justify-center text-red-600 text-sm">Unable to load document.</div>
+                        ) : docUrl ? (
+                          isPdfDoc ? (
+                            <iframe src={`${docUrl}#view=FitH`} className="w-full h-full border-0" title="Document" />
+                          ) : (
+                            <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(docUrl)}`} className="w-full h-full border-0" title="Document" />
+                          )
                         ) : (
-                          <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(currentItem.url)}`} className="w-full h-full border-0" title="Document" />
-                        )
-                      ) : (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-4">
-                          <DocumentIcon className="w-12 h-12" />
-                          <span>No document attached</span>
-                        </div>
-                      )}
+                          <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400 gap-4">
+                            <DocumentIcon className="w-12 h-12" />
+                            <span>No document attached</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
               </MotionRise>
 

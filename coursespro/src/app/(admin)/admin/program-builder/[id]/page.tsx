@@ -23,6 +23,7 @@ import { RichTextEditor } from '@/components/RichTextEditor';
 import { QuizBuilderModal } from './QuizBuilderModal';
 import { PreviewModal } from './PreviewModal';
 import { MotionRise } from '@/components/ScrollRiseProvider';
+import { uploadCourseMedia, deleteCourseMedia, formatBytes } from '@/lib/media';
 
 
 
@@ -33,6 +34,11 @@ export type ContentItem = {
   description?: string;
   content?: string;
   url?: string;
+  asset_id?: string;
+  storage_provider?: string;
+  storage_key?: string;
+  file_name?: string;
+  file_size?: number;
   is_group_assignment?: boolean;
   date?: string;
   time?: string;
@@ -99,6 +105,66 @@ export default function BuilderOSPage({ params }: { params: Promise<{ id: string
   const [editingTextLessonId, setEditingTextLessonId] = React.useState<string | null>(null);
   const [uploadingHtmlId, setUploadingHtmlId] = React.useState<string | null>(null);
   const [uploadingAttachmentId, setUploadingAttachmentId] = React.useState<string | null>(null);
+  const [uploadingMediaId, setUploadingMediaId] = React.useState<string | null>(null);
+  const [mediaUploadProgress, setMediaUploadProgress] = React.useState<number>(0);
+  const [mediaUploadError, setMediaUploadError] = React.useState<Record<string, string>>({});
+
+  const handleMediaUpload = async (modId: string, blockIndex: number, blockId: string, file: File) => {
+    setUploadingMediaId(blockId);
+    setMediaUploadProgress(0);
+    setMediaUploadError(prev => {
+      const next = { ...prev };
+      delete next[blockId];
+      return next;
+    });
+    try {
+      const asset = await uploadCourseMedia(file, 'MODULE_CONTENT', modId, (pct) => {
+        setMediaUploadProgress(pct);
+      });
+      setModules(prev => prev.map(m => {
+        if (m.id !== modId) return m;
+        const items = parseContents(m);
+        if (!items[blockIndex]) return m;
+        items[blockIndex] = {
+          ...items[blockIndex],
+          asset_id: asset.id,
+          storage_provider: asset.provider,
+          storage_key: asset.storage_key,
+          file_name: asset.original_name,
+          file_size: asset.size_bytes,
+          url: '',
+        };
+        const json = JSON.stringify(items);
+        handleUpdateModule(modId, { contents_json: json, content_markdown: null, video_url: null });
+        return { ...m, contents_json: json };
+      }));
+    } catch (err: any) {
+      setMediaUploadError(prev => ({ ...prev, [blockId]: err?.message || 'Upload failed' }));
+    } finally {
+      setUploadingMediaId(null);
+      setMediaUploadProgress(0);
+    }
+  };
+
+  const handleRemoveMediaAsset = async (modId: string, blockIndex: number, assetId?: string) => {
+    if (assetId) {
+      try {
+        await deleteCourseMedia(assetId);
+      } catch (err) {
+        console.error('Failed to delete media asset from storage', err);
+      }
+    }
+    setModules(prev => prev.map(m => {
+      if (m.id !== modId) return m;
+      const items = parseContents(m);
+      if (!items[blockIndex]) return m;
+      const { asset_id: _a, storage_provider: _p, storage_key: _k, file_name: _fn, file_size: _fs, ...rest } = items[blockIndex];
+      items[blockIndex] = { ...rest, url: '' };
+      const json = JSON.stringify(items);
+      handleUpdateModule(modId, { contents_json: json });
+      return { ...m, contents_json: json };
+    }));
+  };
   const [quizzes, setQuizzes] = React.useState<any[]>([]);
   const [isQuizModalOpen, setIsQuizModalOpen] = React.useState<string | null>(null);
   const [moduleTextContext, setModuleTextContext] = React.useState('');
@@ -498,7 +564,58 @@ export default function BuilderOSPage({ params }: { params: Promise<{ id: string
                             {item.type === 'VIDEO' && (
                               <div className="w-full text-left space-y-4" onClick={e => e.stopPropagation()}>
                                 <div>
-                                  <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-2"><VideoCameraIcon className="w-4 h-4 text-purple-500"/> Video URL</label>
+                                  <label className="block text-xs font-medium text-slate-700 mb-1.5 flex items-center gap-2"><VideoCameraIcon className="w-4 h-4 text-purple-500"/> Upload Video File (or paste URL below)</label>
+                                  {item.asset_id ? (
+                                    <div className="flex items-center justify-between gap-3 bg-purple-50/70 border border-purple-200 rounded-md p-2.5 text-xs mb-3">
+                                      <div className="min-w-0">
+                                        <p className="font-semibold text-slate-800 truncate">{item.file_name || 'Uploaded Video'}</p>
+                                        <p className="text-slate-500">{item.file_size ? formatBytes(item.file_size) : 'Amazon S3 Storage'}</p>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveMediaAsset(mod.id, index, item.asset_id)}
+                                        className="text-red-600 font-semibold hover:text-red-700 whitespace-nowrap px-2 py-1"
+                                      >
+                                        Remove
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <div className="mb-3">
+                                      <input
+                                        type="file"
+                                        accept="video/mp4,video/webm,video/quicktime,video/*"
+                                        className="hidden"
+                                        id={'video-upload-' + item.id}
+                                        onChange={(e) => {
+                                          const f = e.target.files?.[0];
+                                          if (f) handleMediaUpload(mod.id, index, item.id, f);
+                                          e.target.value = '';
+                                        }}
+                                      />
+                                      <label
+                                        htmlFor={'video-upload-' + item.id}
+                                        className="cursor-pointer flex flex-col items-center justify-center w-full px-4 py-3 border border-dashed border-slate-300 rounded-md text-xs font-medium text-slate-600 hover:border-purple-500 hover:text-purple-600 transition-colors bg-white"
+                                      >
+                                        {uploadingMediaId === item.id ? (
+                                          <div className="w-full space-y-1.5">
+                                            <div className="flex justify-between text-purple-600 font-semibold">
+                                              <span>Uploading video...</span>
+                                              <span>{mediaUploadProgress}%</span>
+                                            </div>
+                                            <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                              <div className="h-full bg-purple-600 transition-all" style={{ width: `${mediaUploadProgress}%` }} />
+                                            </div>
+                                          </div>
+                                        ) : (
+                                          <span>Click to upload MP4 / WebM video directly to CoursesPRO Storage</span>
+                                        )}
+                                      </label>
+                                      {mediaUploadError[item.id] && (
+                                        <p className="text-xs text-red-600 mt-1.5">{mediaUploadError[item.id]}</p>
+                                      )}
+                                    </div>
+                                  )}
+                                  <label className="block text-xs font-medium text-slate-500 mb-1">Or External Video URL (YouTube / Vimeo / Direct MP4)</label>
                                   <input 
                                     type="text" 
                                     className="w-full border border-slate-300 rounded-md shadow-sm p-2 text-sm focus:ring-blue-500 outline-none"
@@ -553,7 +670,58 @@ export default function BuilderOSPage({ params }: { params: Promise<{ id: string
 
                             {item.type === 'AUDIO' && (
                               <div className="w-full text-left" onClick={e => e.stopPropagation()}>
-                                <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-2"><svg className="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" /></svg> Audio URL</label>
+                                <label className="block text-xs font-medium text-slate-700 mb-1.5 flex items-center gap-2"><svg className="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" /></svg> Upload Audio File (or paste URL below)</label>
+                                {item.asset_id ? (
+                                  <div className="flex items-center justify-between gap-3 bg-emerald-50/70 border border-emerald-200 rounded-md p-2.5 text-xs mb-3">
+                                    <div className="min-w-0">
+                                      <p className="font-semibold text-slate-800 truncate">{item.file_name || 'Uploaded Audio'}</p>
+                                      <p className="text-slate-500">{item.file_size ? formatBytes(item.file_size) : 'Amazon S3 Storage'}</p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveMediaAsset(mod.id, index, item.asset_id)}
+                                      className="text-red-600 font-semibold hover:text-red-700 whitespace-nowrap px-2 py-1"
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="mb-3">
+                                    <input
+                                      type="file"
+                                      accept="audio/mpeg,audio/mp4,audio/wav,audio/*"
+                                      className="hidden"
+                                      id={'audio-upload-' + item.id}
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) handleMediaUpload(mod.id, index, item.id, f);
+                                        e.target.value = '';
+                                      }}
+                                    />
+                                    <label
+                                      htmlFor={'audio-upload-' + item.id}
+                                      className="cursor-pointer flex flex-col items-center justify-center w-full px-4 py-3 border border-dashed border-slate-300 rounded-md text-xs font-medium text-slate-600 hover:border-emerald-500 hover:text-emerald-600 transition-colors bg-white"
+                                    >
+                                      {uploadingMediaId === item.id ? (
+                                        <div className="w-full space-y-1.5">
+                                          <div className="flex justify-between text-emerald-600 font-semibold">
+                                            <span>Uploading audio...</span>
+                                            <span>{mediaUploadProgress}%</span>
+                                          </div>
+                                          <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                            <div className="h-full bg-emerald-600 transition-all" style={{ width: `${mediaUploadProgress}%` }} />
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <span>Click to upload MP3 / M4A / WAV audio directly to CoursesPRO Storage</span>
+                                      )}
+                                    </label>
+                                    {mediaUploadError[item.id] && (
+                                      <p className="text-xs text-red-600 mt-1.5">{mediaUploadError[item.id]}</p>
+                                    )}
+                                  </div>
+                                )}
+                                <label className="block text-xs font-medium text-slate-500 mb-1">Or External Audio URL</label>
                                 <input type="text" className="w-full border border-slate-300 rounded-md p-2 text-sm" value={item.url || ''} onChange={e => { const i = parseContents(mod); i[index].url = e.target.value; setModules(modules.map(m => m.id === mod.id ? { ...m, contents_json: JSON.stringify(i) } : m)); }} onBlur={() => handleUpdateModule(mod.id, { contents_json: JSON.stringify(parseContents(mod)), content_markdown: null, video_url: null })} />
                                 <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
                                   <div>
@@ -571,7 +739,58 @@ export default function BuilderOSPage({ params }: { params: Promise<{ id: string
 
                             {item.type === 'PDF' && (
                               <div className="w-full text-left" onClick={e => e.stopPropagation()}>
-                                <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-2"><svg className="w-4 h-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg> PDF Document URL</label>
+                                <label className="block text-xs font-medium text-slate-700 mb-1.5 flex items-center gap-2"><svg className="w-4 h-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg> Upload PDF Document (or paste URL below)</label>
+                                {item.asset_id ? (
+                                  <div className="flex items-center justify-between gap-3 bg-red-50/70 border border-red-200 rounded-md p-2.5 text-xs mb-3">
+                                    <div className="min-w-0">
+                                      <p className="font-semibold text-slate-800 truncate">{item.file_name || 'Uploaded PDF'}</p>
+                                      <p className="text-slate-500">{item.file_size ? formatBytes(item.file_size) : 'Amazon S3 Storage'}</p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveMediaAsset(mod.id, index, item.asset_id)}
+                                      className="text-red-600 font-semibold hover:text-red-700 whitespace-nowrap px-2 py-1"
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="mb-3">
+                                    <input
+                                      type="file"
+                                      accept=".pdf,application/pdf"
+                                      className="hidden"
+                                      id={'pdf-upload-' + item.id}
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) handleMediaUpload(mod.id, index, item.id, f);
+                                        e.target.value = '';
+                                      }}
+                                    />
+                                    <label
+                                      htmlFor={'pdf-upload-' + item.id}
+                                      className="cursor-pointer flex flex-col items-center justify-center w-full px-4 py-3 border border-dashed border-slate-300 rounded-md text-xs font-medium text-slate-600 hover:border-red-500 hover:text-red-600 transition-colors bg-white"
+                                    >
+                                      {uploadingMediaId === item.id ? (
+                                        <div className="w-full space-y-1.5">
+                                          <div className="flex justify-between text-red-600 font-semibold">
+                                            <span>Uploading PDF...</span>
+                                            <span>{mediaUploadProgress}%</span>
+                                          </div>
+                                          <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                            <div className="h-full bg-red-600 transition-all" style={{ width: `${mediaUploadProgress}%` }} />
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <span>Click to upload PDF document directly to CoursesPRO Storage</span>
+                                      )}
+                                    </label>
+                                    {mediaUploadError[item.id] && (
+                                      <p className="text-xs text-red-600 mt-1.5">{mediaUploadError[item.id]}</p>
+                                    )}
+                                  </div>
+                                )}
+                                <label className="block text-xs font-medium text-slate-500 mb-1">Or External PDF Document URL</label>
                                 <input type="text" className="w-full border border-slate-300 rounded-md p-2 text-sm" value={item.url || ''} onChange={e => { const i = parseContents(mod); i[index].url = e.target.value; setModules(modules.map(m => m.id === mod.id ? { ...m, contents_json: JSON.stringify(i) } : m)); }} onBlur={() => handleUpdateModule(mod.id, { contents_json: JSON.stringify(parseContents(mod)), content_markdown: null, video_url: null })} />
                                 <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
                                   <div>

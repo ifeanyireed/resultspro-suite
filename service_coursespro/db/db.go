@@ -75,6 +75,7 @@ func InitDB() {
 		&models.UserAchievement{},
 		&models.MentorApplication{},
 		&models.MentorPayoutRequest{},
+		&models.MediaAsset{},
 	)
 
 	log.Println("CoursesPRO connected to MySQL with GORM successfully")

@@ -61,7 +61,7 @@ export default function PlatformPricingPage() {
               Simple, transparent <span style={{ fontWeight: 700, color: 'white' }}>pricing.</span>
             </h1>
             <p className="text-body-lg text-white/70 mt-6 max-w-2xl mx-auto">
-              Start building your academy for free. Upgrade when you need more storage and advanced features.
+              Choose the plan that fits your academy. Scale seamlessly as your students, courses, and media library grow.
             </p>
           </div>
         </MotionRise>
