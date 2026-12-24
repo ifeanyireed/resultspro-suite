@@ -61,8 +61,8 @@ function VerifyEmailContent({ tenant }: { tenant: any }) {
     return () => clearInterval(timer);
   }, [countdown]);
 
-  const processLoginToken = async (authToken: string, authUser: any) => {
-    setAuth(authUser, authToken);
+  const processLoginToken = async (authToken: string, authUser: any, refreshToken?: string | null) => {
+    setAuth(authUser, authToken, refreshToken);
     try {
       const base64Url = authToken.split('.')[1];
       const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
@@ -136,7 +136,7 @@ function VerifyEmailContent({ tenant }: { tenant: any }) {
 
           const token = loginRes.data.access_token || loginRes.data.token;
           if (token) {
-            await processLoginToken(token, loginRes.data.user);
+            await processLoginToken(token, loginRes.data.user, loginRes.data.refresh_token);
             return;
           }
         } catch (loginErr) {

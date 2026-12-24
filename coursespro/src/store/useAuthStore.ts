@@ -31,7 +31,7 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
+  setAuth: (user: User, token: string, refreshToken?: string | null) => void;
   logout: () => void;
   updateUser: (user: Partial<User>) => void;
   fetchUser: () => Promise<void>; // Kept for backwards compatibility if needed elsewhere
@@ -44,7 +44,7 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       isAuthenticated: false,
       
-      setAuth: (user, token) => {
+      setAuth: (user, token, refreshToken) => {
         let rootDomain: string | undefined = undefined;
         if (typeof window !== 'undefined') {
           const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'localhost';
@@ -55,9 +55,20 @@ export const useAuthStore = create<AuthState>()(
         }
         
         if (rootDomain) {
-          Cookies.set('token', token, { expires: 7, domain: rootDomain, path: '/' });
+          Cookies.set('token', token, { expires: 1 / 24, domain: rootDomain, path: '/' });
         } else {
-          Cookies.set('token', token, { expires: 7, path: '/' });
+          Cookies.set('token', token, { expires: 1 / 24, path: '/' });
+        }
+
+        if (refreshToken) {
+          if (rootDomain) {
+            Cookies.set('refresh_token', refreshToken, { expires: 7, domain: rootDomain, path: '/' });
+          } else {
+            Cookies.set('refresh_token', refreshToken, { expires: 7, path: '/' });
+          }
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('refresh_token', refreshToken);
+          }
         }
         
         // Also keep a fallback in localStorage just in case, though persist handles state
@@ -78,10 +89,16 @@ export const useAuthStore = create<AuthState>()(
         
         if (rootDomain) {
           Cookies.remove('token', { domain: rootDomain, path: '/' });
+          Cookies.remove('refresh_token', { domain: rootDomain, path: '/' });
         }
         Cookies.remove('token', { path: '/' });
         Cookies.remove('token');
-        if (typeof window !== 'undefined') localStorage.removeItem('token');
+        Cookies.remove('refresh_token', { path: '/' });
+        Cookies.remove('refresh_token');
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('token');
+          localStorage.removeItem('refresh_token');
+        }
         
         set({ user: null, token: null, isAuthenticated: false });
         

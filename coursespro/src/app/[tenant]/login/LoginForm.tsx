@@ -101,8 +101,8 @@ export default function LoginForm({ tenant }: { tenant: any }) {
     }
   }, []);
 
-  const processLoginToken = async (authToken: string, authUser: any) => {
-    setAuth(authUser, authToken);
+  const processLoginToken = async (authToken: string, authUser: any, refreshToken?: string | null) => {
+    setAuth(authUser, authToken, refreshToken);
     
     try {
       const base64Url = authToken.split('.')[1];
@@ -161,7 +161,7 @@ export default function LoginForm({ tenant }: { tenant: any }) {
       
       const token = res.data.access_token || res.data.token;
       if (token) {
-        await processLoginToken(token, res.data.user);
+        await processLoginToken(token, res.data.user, res.data.refresh_token);
       }
     } catch (err: any) {
       console.error("Login failed", err);

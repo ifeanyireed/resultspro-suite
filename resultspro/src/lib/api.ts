@@ -3,6 +3,8 @@ import axios from 'axios';
 import {
   clearClientSession,
   getStoredAccessToken,
+  getStoredRefreshToken,
+  redirectToLogin,
   refreshFromServiceUsers,
 } from './auth/clientSession';
 
@@ -120,10 +122,16 @@ function attachRefreshInterceptor(client: ReturnType<typeof axios.create>) {
     (response) => response,
     async (error) => {
       const originalRequest = error.config;
+      const hadAuth = Boolean(
+        originalRequest?.headers?.Authorization ||
+        getStoredAccessToken() ||
+        getStoredRefreshToken()
+      );
       if (
         error.response?.status === 401 &&
         typeof window !== 'undefined' &&
         originalRequest &&
+        hadAuth &&
         !originalRequest._retry &&
         !String(originalRequest.url || '').includes('/auth/refresh') &&
         !String(originalRequest.url || '').includes('/auth/login')
@@ -136,6 +144,7 @@ function attachRefreshInterceptor(client: ReturnType<typeof axios.create>) {
           return client(originalRequest);
         }
         await clearClientSession();
+        redirectToLogin();
       }
       return Promise.reject(error);
     }

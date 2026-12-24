@@ -45,6 +45,161 @@ export function getTenantSlug(): string {
   return hostname.split('.')[0];
 }
 
+function resolveCookieRootDomain(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'localhost';
+  const hostname = window.location.hostname;
+  if (
+    platformDomain !== 'localhost' &&
+    (hostname === platformDomain || hostname.endsWith(`.${platformDomain}`))
+  ) {
+    return `.${platformDomain}`;
+  }
+  return undefined;
+}
+
+const COURSES_AUTH_ROUTES = ['/login', '/signup', '/verify-email', '/apply'];
+
+let inFlightRefresh: Promise<string | null> | null = null;
+
+async function refreshCoursesSession(): Promise<string | null> {
+  if (typeof window === 'undefined' || !USERS_API) return null;
+  if (inFlightRefresh) return inFlightRefresh;
+
+  inFlightRefresh = (async () => {
+    const refreshToken =
+      localStorage.getItem('refresh_token') || Cookies.get('refresh_token') || '';
+    try {
+      const res = await axios.post(
+        `${USERS_API}/api/v1/auth/refresh`,
+        {
+          ...(refreshToken ? { refresh_token: refreshToken } : {}),
+          tenant_slug: getTenantSlug(),
+        },
+        {
+          withCredentials: true,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+
+      const nextAccessToken = res.data?.access_token || res.data?.token;
+      const nextRefreshToken = res.data?.refresh_token;
+      if (!nextAccessToken) return null;
+
+      const rootDomain = resolveCookieRootDomain();
+      if (rootDomain) {
+        Cookies.set('token', nextAccessToken, { expires: 1 / 24, domain: rootDomain, path: '/' });
+      } else {
+        Cookies.set('token', nextAccessToken, { expires: 1 / 24, path: '/' });
+      }
+      localStorage.setItem('token', nextAccessToken);
+
+      if (nextRefreshToken) {
+        if (rootDomain) {
+          Cookies.set('refresh_token', nextRefreshToken, { expires: 7, domain: rootDomain, path: '/' });
+        } else {
+          Cookies.set('refresh_token', nextRefreshToken, { expires: 7, path: '/' });
+        }
+        localStorage.setItem('refresh_token', nextRefreshToken);
+      }
+
+      import('@/store/useAuthStore')
+        .then(({ useAuthStore }) => {
+          const currentUser = res.data?.user || useAuthStore.getState().user;
+          if (currentUser) {
+            useAuthStore.getState().setAuth(currentUser, nextAccessToken, nextRefreshToken);
+          }
+        })
+        .catch(() => {});
+
+      return nextAccessToken;
+    } catch {
+      return null;
+    }
+  })();
+
+  try {
+    return await inFlightRefresh;
+  } finally {
+    inFlightRefresh = null;
+  }
+}
+
+function clearCoursesAuthAndRedirect() {
+  if (typeof window === 'undefined') return;
+  const rootDomain = resolveCookieRootDomain();
+  if (rootDomain) {
+    Cookies.remove('token', { domain: rootDomain, path: '/' });
+    Cookies.remove('refresh_token', { domain: rootDomain, path: '/' });
+  }
+  Cookies.remove('token', { path: '/' });
+  Cookies.remove('token');
+  Cookies.remove('refresh_token', { path: '/' });
+  Cookies.remove('refresh_token');
+  localStorage.removeItem('token');
+  localStorage.removeItem('refresh_token');
+
+  import('@/store/useAuthStore')
+    .then(({ useAuthStore }) => {
+      useAuthStore.setState({ user: null, token: null, isAuthenticated: false });
+    })
+    .catch(() => {});
+
+  const pathname = window.location.pathname || '';
+  if (COURSES_AUTH_ROUTES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    return;
+  }
+  const next = encodeURIComponent(`${pathname}${window.location.search || ''}`);
+  window.location.replace(`/login?next=${next}`);
+}
+
+function attachRefreshResponseInterceptor(client: ReturnType<typeof axios.create>) {
+  client.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      // Only clear auth on explicit token/session failures, not on tenant resolution issues
+      const errorStr = JSON.stringify(error.response?.data || {}).toLowerCase();
+      const isTenantIssue = errorStr.includes('tenant');
+      const originalRequest = error.config;
+      const reqUrl = String(originalRequest?.url || '');
+      const isAuthEndpoint =
+        reqUrl.includes('/auth/login') ||
+        reqUrl.includes('/auth/signup') ||
+        reqUrl.includes('/auth/refresh');
+
+      if (
+        error.response?.status === 401 &&
+        !isTenantIssue &&
+        typeof window !== 'undefined' &&
+        originalRequest &&
+        !originalRequest._retry &&
+        !isAuthEndpoint
+      ) {
+        const hadAuth = Boolean(
+          originalRequest.headers?.Authorization ||
+            Cookies.get('token') ||
+            localStorage.getItem('token') ||
+            localStorage.getItem('refresh_token') ||
+            Cookies.get('refresh_token')
+        );
+
+        if (hadAuth) {
+          originalRequest._retry = true;
+          const refreshedToken = await refreshCoursesSession();
+          if (refreshedToken) {
+            originalRequest.headers = originalRequest.headers || {};
+            originalRequest.headers.Authorization = `Bearer ${refreshedToken}`;
+            return client(originalRequest);
+          }
+          clearCoursesAuthAndRedirect();
+        }
+      }
+
+      return Promise.reject(error);
+    }
+  );
+}
+
 const api = axios.create({
   baseURL: USERS_API,
   headers: {
@@ -67,34 +222,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    // Only clear auth on explicit token/session failures, not on tenant resolution issues
-    const errorStr = JSON.stringify(error.response?.data || {}).toLowerCase();
-    const isTenantIssue = errorStr.includes('tenant');
-    
-    if (error.response?.status === 401 && !isTenantIssue) {
-      console.error("api interceptor caught 401 and wiped token. error.response.data:", error.response?.data);
-      if (typeof window !== 'undefined') {
-        const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'localhost';
-        const hostname = window.location.hostname;
-        let rootDomain: string | undefined = undefined;
-        if (platformDomain !== 'localhost' && (hostname === platformDomain || hostname.endsWith(`.${platformDomain}`))) {
-           rootDomain = `.${platformDomain}`;
-        }
-        if (rootDomain) {
-          Cookies.remove('token', { domain: rootDomain, path: '/' });
-        }
-        Cookies.remove('token', { path: '/' });
-        Cookies.remove('token');
-        localStorage.removeItem('token');
-      }
-    }
-    return Promise.reject(error);
-  }
-);
-
+attachRefreshResponseInterceptor(api);
 
 export const COURSES_API = process.env.NEXT_PUBLIC_COURSES_API || '';
 
@@ -120,32 +248,6 @@ coursesApi.interceptors.request.use((config) => {
   return config;
 });
 
-coursesApi.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    // Only clear auth on explicit token/session failures, not on tenant resolution issues
-    const errorStr = JSON.stringify(error.response?.data || {}).toLowerCase();
-    const isTenantIssue = errorStr.includes('tenant');
-
-    if (error.response?.status === 401 && !isTenantIssue) {
-      console.error("api interceptor caught 401 and wiped token. error.response.data:", error.response?.data);
-      if (typeof window !== 'undefined') {
-        const platformDomain = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN || 'localhost';
-        const hostname = window.location.hostname;
-        let rootDomain: string | undefined = undefined;
-        if (platformDomain !== 'localhost' && (hostname === platformDomain || hostname.endsWith(`.${platformDomain}`))) {
-           rootDomain = `.${platformDomain}`;
-        }
-        if (rootDomain) {
-          Cookies.remove('token', { domain: rootDomain, path: '/' });
-        }
-        Cookies.remove('token', { path: '/' });
-        Cookies.remove('token');
-        localStorage.removeItem('token');
-      }
-    }
-    return Promise.reject(error);
-  }
-);
+attachRefreshResponseInterceptor(coursesApi);
 
 export default api;

@@ -13,6 +13,92 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let inFlightAdminRefresh: Promise<string | null> | null = null;
+
+async function refreshAdminSession(): Promise<string | null> {
+  if (typeof window === 'undefined' || !USERS_API) return null;
+  if (inFlightAdminRefresh) return inFlightAdminRefresh;
+
+  inFlightAdminRefresh = (async () => {
+    const refreshToken = localStorage.getItem('resultspro_admin_refresh_token') || '';
+    try {
+      const res = await fetch(`${USERS_API}/api/v1/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const nextToken = data?.access_token;
+      if (!nextToken) return null;
+      localStorage.setItem('resultspro_admin_token', nextToken);
+      localStorage.setItem('accessToken', nextToken);
+      if (data?.refresh_token) {
+        localStorage.setItem('resultspro_admin_refresh_token', data.refresh_token);
+      }
+      return nextToken;
+    } catch {
+      return null;
+    }
+  })();
+
+  try {
+    return await inFlightAdminRefresh;
+  } finally {
+    inFlightAdminRefresh = null;
+  }
+}
+
+function clearAdminAuthAndRedirect() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('resultspro_admin_token');
+  localStorage.removeItem('resultspro_admin_refresh_token');
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('user');
+
+  const pathname = window.location.pathname || '';
+  if (pathname === '/login' || pathname.startsWith('/login/')) {
+    return;
+  }
+  const next = encodeURIComponent(`${pathname}${window.location.search || ''}`);
+  window.location.replace(`/login?next=${next}`);
+}
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    const reqUrl = String(originalRequest?.url || '');
+    const hadAuth = Boolean(
+      originalRequest?.headers?.Authorization ||
+        localStorage.getItem('resultspro_admin_token') ||
+        localStorage.getItem('resultspro_admin_refresh_token')
+    );
+
+    if (
+      error.response?.status === 401 &&
+      typeof window !== 'undefined' &&
+      originalRequest &&
+      hadAuth &&
+      !originalRequest._retry &&
+      !reqUrl.includes('/auth/refresh') &&
+      !reqUrl.includes('/auth/admin-login') &&
+      !reqUrl.includes('/auth/login')
+    ) {
+      originalRequest._retry = true;
+      const nextToken = await refreshAdminSession();
+      if (nextToken) {
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${nextToken}`;
+        return api(originalRequest);
+      }
+      clearAdminAuthAndRedirect();
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;
 
 const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';

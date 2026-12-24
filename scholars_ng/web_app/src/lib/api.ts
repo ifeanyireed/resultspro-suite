@@ -2,6 +2,8 @@ import axios from 'axios';
 import {
   clearClientSession,
   getStoredAccessToken,
+  getStoredRefreshToken,
+  redirectToLogin,
   refreshFromServiceUsers,
 } from './auth/clientSession';
 import { resolveTenantFromHostname } from './tenantHost';
@@ -130,10 +132,16 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const hadAuth = Boolean(
+      originalRequest?.headers?.Authorization ||
+      getStoredAccessToken() ||
+      getStoredRefreshToken()
+    );
     if (
       error.response?.status === 401 &&
       typeof window !== 'undefined' &&
       originalRequest &&
+      hadAuth &&
       !originalRequest._retry &&
       !String(originalRequest.url || '').includes('/auth/refresh') &&
       !String(originalRequest.url || '').includes('/auth/login')
@@ -146,6 +154,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       }
       await clearClientSession();
+      redirectToLogin();
     }
     return Promise.reject(error);
   }
