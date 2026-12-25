@@ -42,6 +42,7 @@ function CampusOSRedirector() {
       'facilities',
       'alumni',
       'mobile-app',
+      'voice-ai',
     ];
 
     const targetTab = tabParam && validTabs.includes(tabParam) ? tabParam : 'academic';

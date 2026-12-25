@@ -216,12 +216,19 @@ func main() {
 		"/api/campus/exam-scores/sync":        handlers.HandleCampusOfficialExamScoresSync,
 		"/api/v1/campus/exam-scores/official": handlers.HandleCampusOfficialExamScoresList,
 		"/api/campus/exam-scores/official":    handlers.HandleCampusOfficialExamScoresList,
+
+		// Voice AI Operational Hooks (Payment Promises, Tier-1 Parent PIN Verification, Public School Brief)
+		"/api/v1/campus/fees/payment-promises": handlers.HandleCampusFeePaymentPromises,
+		"/api/v1/campus/voice/verify-parent":   handlers.HandleCampusVoiceVerifyParent,
+		"/api/v1/campus/voice/school-brief":    handlers.HandleCampusVoiceSchoolBrief,
+		"/api/public/campus/voice/school-brief": handlers.HandleCampusVoiceSchoolBrief,
 	}
 
 	publicRoutes := map[string]bool{
-		"/api/public/campus/website-config":   true,
-		"/api/public/campus/webinar/register": true,
-		"/api/public/campus/admissions/apply": true,
+		"/api/public/campus/website-config":    true,
+		"/api/public/campus/webinar/register":  true,
+		"/api/public/campus/admissions/apply":  true,
+		"/api/public/campus/voice/school-brief": true,
 	}
 
 	for path, handler := range routes {

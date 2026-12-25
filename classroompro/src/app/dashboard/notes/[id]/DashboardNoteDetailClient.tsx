@@ -1,18 +1,20 @@
 "use client";
 
-import { IconArrowLeft as ArrowLeft, IconBook as BookOpen, IconShare2 as Share2, IconDownload as Download, IconBrain as BrainCircuit, IconStack2 as Layers, IconChevronRight as ChevronRight, IconChevronLeft as ChevronLeft, IconCircleCheck as CheckCircle2, IconClock as Clock, IconEye as Eye, IconLoader2 as Loader2, IconBookmark as Bookmark, IconBookmark as BookmarkCheck } from '@tabler/icons-react';
+import { IconArrowLeft as ArrowLeft, IconBook as BookOpen, IconShare2 as Share2, IconDownload as Download, IconBrain as BrainCircuit, IconStack2 as Layers, IconChevronRight as ChevronRight, IconChevronLeft as ChevronLeft, IconCircleCheck as CheckCircle2, IconClock as Clock, IconEye as Eye, IconLoader2 as Loader2, IconBookmark as Bookmark, IconBookmark as BookmarkCheck, IconMicrophone as MicrophoneIcon } from '@tabler/icons-react';
 import Link from "next/link";
 import { Button } from "../../../../components/ui/button";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import api from "../../../../lib/api";
 import { toast } from "../../../../lib/toast";
+import { AskAITutorDrawer } from "../../../../components/voice/AskAITutorDrawer";
 
 export default function DashboardNoteDetailClient() {
   const { id } = useParams();
   const [note, setNote] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isBookmarked, setIsBookmarked] = useState(false);
+  const [tutorOpen, setTutorOpen] = useState(false);
 
   useEffect(() => {
     const fetchNote = async () => {
@@ -92,6 +94,14 @@ export default function DashboardNoteDetailClient() {
           </Button>
           <Button variant="outline" size="sm" className="border-gray-100 text-gray-900 hover:bg-gray-50">
             <Download className="w-4 h-4 mr-2" /> Save Offline
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setTutorOpen(true)}
+            className="border-blue-200 bg-blue-50 text-[#146ef5] hover:bg-blue-100 font-semibold"
+          >
+            <MicrophoneIcon className="w-4 h-4 mr-2" /> Ask AI Voice Tutor
           </Button>
           <Button className="bg-emerald-600 text-white font-bold" size="sm">
             <CheckCircle2 className="w-4 h-4 mr-2" /> Mark Completed
@@ -190,6 +200,16 @@ export default function DashboardNoteDetailClient() {
           </div>
         </div>
       </div>
+
+      <AskAITutorDrawer
+        open={tutorOpen}
+        onClose={() => setTutorOpen(false)}
+        contentId={String(id || '')}
+        topicId={note.topic_id || note.topic?.id}
+        subjectId={note.subject_id || note.topic?.subject?.id}
+        title={note.title || 'Lesson Note'}
+        subjectName={note.topic?.subject?.name}
+      />
     </div>
   );
 }

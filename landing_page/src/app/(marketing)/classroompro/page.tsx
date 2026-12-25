@@ -7,13 +7,14 @@ import {
   IconBooks, 
   IconListCheck, 
   IconChartArcs, 
+  IconMicrophone,
   IconCheck, 
   IconArrowRight 
 } from '@tabler/icons-react';
 
 export const metadata = {
-  title: 'ClassroomPRO | NERDC Digital Learning & Formative Assessment Hub',
-  description: 'Offline-first NERDC Markdown lesson notes, AI storybooks, linked YouTube video lessons, spaced-repetition flashcards, AI-moderated CBT quizzes, and traceable score synchronization to CampusPRO.',
+  title: 'ClassroomPRO | NERDC Digital Learning, AI Voice Tutor & Formative Hub',
+  description: 'Offline-first NERDC Markdown lesson notes, AI storybooks, linked YouTube video lessons, spaced-repetition flashcards, AI Voice Tutor & oral revision, AI-moderated CBT quizzes, and traceable score synchronization to CampusPRO.',
 };
 
 const FEATURES = [
@@ -36,6 +37,11 @@ const FEATURES = [
     icon: IconChartArcs,
     title: 'Multi-Year Topic-Gap Analytics & Remedial Loops',
     desc: 'Retain multi-year attempt history and question-level mastery telemetry, automatically receiving 1-click remedial revision packs triggered from ResultsPRO report card diagnostics.'
+  },
+  {
+    icon: IconMicrophone,
+    title: 'AI Voice Tutor & Oral Revision (WebRTC)',
+    desc: 'Socratic NERDC concept walkthroughs, oral quiz & flashcard drills, and reading/pronunciation coaching—grounded in class notes with parental consent toggles, daily minute caps, and graceful offline fallback.'
   }
 ];
 
@@ -57,7 +63,7 @@ export default function ClassroomProPage() {
               The classroom that works <span style={{ fontWeight: 700, color: 'white' }}>offline.</span>
             </h1>
             <p className="text-body-lg text-white/70 mt-6 max-w-2xl">
-              Synced read-only with your CampusPRO class rosters, ClassroomPRO powers daily teaching and formative assessment with NERDC Markdown lesson notes, AI storybooks, linked YouTube video lessons, spaced-repetition flashcards, and traceable CA score synchronization.
+              Synced read-only with your CampusPRO class rosters, ClassroomPRO powers daily teaching and formative assessment with NERDC Markdown lesson notes, AI storybooks, linked YouTube video lessons, spaced-repetition flashcards, AI Voice Tutor oral revision, and traceable CA score synchronization.
             </p>
             
             <div className="flex flex-col sm:flex-row items-center gap-4 mt-10">
@@ -89,7 +95,8 @@ export default function ClassroomProPage() {
                   'NERDC Markdown notes, AI storybooks & linked YouTube video lessons',
                   'Spaced-repetition (SRS) flashcards & offline-first PWA caching',
                   'Traceable teacher score-approval sync to CampusPRO Exam Ledger',
-                  '1-click remedial revision loop connected directly to ResultsPRO'
+                  '1-click remedial revision loop connected directly to ResultsPRO',
+                  'AI Voice Tutor for Socratic NERDC walkthroughs, oral drills & pronunciation coaching (formative-only)'
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <div className="mt-1 bg-green-100 text-green-700 p-1 rounded-full">

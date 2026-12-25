@@ -22,6 +22,7 @@ import {
   IconBuildingCommunity,
   IconCertificate,
   IconDeviceMobile,
+  IconMicrophone,
   IconSearch,
   IconCheck,
   IconArrowRight,
@@ -411,6 +412,24 @@ export const CAMPUSPRO_MODULES: CampusModule[] = [
     highlights: ['Biometric App Security (FaceID)', 'Offline Sync For Poor Connectivity', 'Role-Based Mobile Experiences'],
     keyStakeholders: ['Parents', 'Students', 'Faculty & Bus Drivers'],
   },
+  {
+    id: 'voice-ai',
+    number: '21',
+    title: 'Scholars Voice AI & School Assistants',
+    category: 'Campus & Community',
+    icon: IconMicrophone,
+    badge: 'Voice AI',
+    color: {
+      bg: 'bg-blue-50',
+      text: 'text-blue-700',
+      border: 'border-blue-200',
+      gradient: 'from-blue-600 to-indigo-800',
+    },
+    desc: '24/7 AI Admissions Assistant, Parent Engagement & Receptionist, Live-Balance Fee Reminders, and Internal Staff Briefings over Nigerian PSTN & WebRTC.',
+    deepDive: 'Connects directly to live CampusPRO admissions, bursary invoices, and school notices—enforcing NDPC call disclosure, opt-out registry, WAT quiet hours (08:00–19:00), and Tier-1 4-digit Parent Pickup PIN verification.',
+    highlights: ['AI Admissions & Tour Booking', 'Live-Balance Fee Reminders & Promises', 'Tier-1 Parent PIN & WAT Quiet Hours'],
+    keyStakeholders: ['School Proprietors', 'Admissions & Bursary', 'Parents & Guardians'],
+  },
 ];
 
 type CategoryFilter = 'All' | 'Academics & SIS' | 'Bursary & Administration' | 'Safety & Logistics' | 'Student Welfare & Life' | 'Campus & Community';
@@ -516,7 +535,7 @@ export default function CampusProModulesGrid() {
           <IconAdjustmentsHorizontal size={40} className="mx-auto text-gray-400 mb-3" />
           <h3 className="text-lg font-bold text-navy mb-1">No matching campus modules found</h3>
           <p className="text-sm text-gray-500 mb-4">
-            Try adjusting your search query or reset the filter to view all 20 modules.
+            Try adjusting your search query or reset the filter to view all {CAMPUSPRO_MODULES.length} modules.
           </p>
           <button
             onClick={() => {

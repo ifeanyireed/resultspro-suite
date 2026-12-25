@@ -68,6 +68,8 @@ func InitDB() {
 				&models.PackOrder{},
 				&models.PackEntitlement{},
 				&models.PackDownload{},
+				&models.VoiceLearningSession{},
+				&models.VoiceLearningGuardrail{},
 			); err != nil {
 				log.Printf("ClassroomPRO AutoMigrate warning: %v", err)
 			}

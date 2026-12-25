@@ -110,7 +110,8 @@ export type CampusOSTab =
   | 'cafeteria'
   | 'co-curricular'
   | 'facilities'
-  | 'alumni';
+  | 'alumni'
+  | 'voice-ai';
 
 type AcademicSubtab = 'overview' | 'session' | 'classes' | 'subjects' | 'assigned-tutors' | 'timetable';
 

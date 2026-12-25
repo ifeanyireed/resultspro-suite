@@ -25,8 +25,10 @@ import {
   TrophyIcon,
   IdentificationIcon,
   BuildingOfficeIcon,
+  PhoneIcon,
 } from '@heroicons/react/24/outline';
 import { MotionRise } from '@/components/ScrollRiseProvider';
+import { useTenant } from '@/components/TenantProvider';
 import api from '@/lib/api';
 import { CampusOSProvider, type CampusOSTab, type CampusBranch } from './components';
 import CampusBranchModal from './CampusBranchModal';
@@ -37,6 +39,7 @@ export default function CampusOSLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { hasModule } = useTenant();
   const [campuses, setCampuses] = useState<CampusBranch[]>([]);
   const [isLoadingCampuses, setIsLoadingCampuses] = useState(false);
   const [selectedCampusId, setSelectedCampusId] = useState<string>('all');
@@ -133,6 +136,9 @@ export default function CampusOSLayout({
     { id: 'facilities', label: 'Facilities', icon: BuildingOfficeIcon, badge: summaryCounts.facilities ? `${summaryCounts.facilities} Venues` : 'Venues', href: '/admin/campus-os/facilities' },
     { id: 'alumni', label: 'Alumni', icon: IdentificationIcon, badge: summaryCounts.alumni ? `${summaryCounts.alumni} Alumni` : 'Registry', href: '/admin/campus-os/alumni' },
     { id: 'mobile-app', label: 'Mobile App', icon: DevicePhoneMobileIcon, badge: summaryCounts.mobile_accounts ? `${summaryCounts.mobile_accounts} IDs` : 'App IDs', href: '/admin/campus-os/mobile-app' },
+    ...(hasModule('voice_education')
+      ? [{ id: 'voice-ai' as CampusOSTab, label: 'Voice AI', icon: PhoneIcon, badge: 'AI Staff', href: '/admin/campus-os/voice-ai' }]
+      : []),
   ];
 
   // Active tab determination based on current route path

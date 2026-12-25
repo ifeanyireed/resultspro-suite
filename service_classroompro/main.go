@@ -90,6 +90,7 @@ func main() {
 			content.GET("/campus/summary", h.ProxyCampusSummary)
 			content.GET("/campus/users", h.ProxyCampusUsersDirectory)
 			content.GET("/topics", h.GetTopics)
+			content.GET("/voice/context", h.GetVoiceCurriculumContext)
 		}
 
 		// Protected Student & Teacher Actions
@@ -114,6 +115,12 @@ func main() {
 			// Connected Trio: Teacher Score Approval Sync to CampusPRO & Topic Learning-Gap Telemetry
 			protected.POST("/teacher/assessments/:id/approve-and-sync", h.ApproveAndSyncAssessment)
 			protected.GET("/learning-gaps/student/:studentId", h.GetStudentLearningGaps)
+
+			// Voice AI Formative Learning Sync & Parental Guardrails
+			protected.POST("/voice/session-summary", h.RecordVoiceSessionSummary)
+			protected.GET("/voice/sessions", h.ListVoiceLearningSessions)
+			protected.GET("/voice/guardrails", h.GetVoiceGuardrails)
+			protected.PUT("/voice/guardrails", h.UpdateVoiceGuardrails)
 		}
 	}
 

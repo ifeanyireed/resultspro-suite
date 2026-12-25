@@ -9,6 +9,7 @@ import {
   AnalyticsUpIcon,
   Folder01Icon,
   UserGroupIcon,
+  Mic01Icon,
 } from 'hugeicons-react';
 import { SpecialistAppContainer, AppSubtab } from '@/components/SpecialistAppContainer';
 import {
@@ -19,6 +20,7 @@ import {
   TeacherCreateVideoView,
   TeacherCreateQuizView,
   TeacherAnalyticsView,
+  VoiceLearningOversightView,
 } from '@classroompro/modules';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 
@@ -65,6 +67,13 @@ export default function TeacherClassroomHub() {
       label: 'Topic Mastery & CampusPRO Score Sync',
       icon: AnalyticsUpIcon,
       component: TeacherAnalyticsView,
+    },
+    {
+      id: 'voice-oversight',
+      label: 'AI Voice Safeguards & Progress',
+      icon: Mic01Icon,
+      badge: 'Voice AI',
+      component: VoiceLearningOversightView,
     },
   ];
 
