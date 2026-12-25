@@ -12,6 +12,7 @@ interface User {
   id: string;
   email: string;
   full_name: string;
+  name?: string;
   role: Role;
   school_id?: string;
   tenant_id?: string;

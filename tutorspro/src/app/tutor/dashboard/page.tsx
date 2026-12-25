@@ -6,7 +6,7 @@ import api from "@/lib/api";
 import { getStoredAccessToken } from "@/lib/auth/clientSession";
 import { useAuthStore } from "@/store/useAuthStore";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
-import LessonAssessmentForm from "@/components/LessonAssessmentForm";
+import LessonAssessmentForm from "../../../components/LessonAssessmentForm";
 import {
   CalendarIcon,
   VideoCameraIcon,

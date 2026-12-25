@@ -36,6 +36,7 @@
       "gsap": ["./node_modules/gsap"],
       "axios": ["./node_modules/axios"],
       "zustand": ["./node_modules/zustand"],
+      "react-hot-toast": ["./node_modules/react-hot-toast"],
       "@heroicons/react/*": ["./node_modules/@heroicons/react/*"],
       "hugeicons-react": ["./node_modules/hugeicons-react"]
     }
