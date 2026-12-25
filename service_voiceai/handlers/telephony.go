@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"service_voiceai.resultspro.ng/clients"
+	"service_voiceai.resultspro.ng/config"
 	"service_voiceai.resultspro.ng/db"
 	"service_voiceai.resultspro.ng/middleware"
 )
@@ -326,4 +328,334 @@ func HandleTelephonyInbound(w http.ResponseWriter, r *http.Request) {
 		"opt_out_dtmf":     "9",
 		"escalation_dtmf":  "0",
 	})
+}
+
+func getVoicebipConfig(tenantID string) db.VoicebipConfig {
+	cfg := db.VoicebipConfig{
+		TenantID:            tenantID,
+		VoicebipSIPEndpoint: "sip.voicebip.com:5060",
+	}
+	if db.SQLDB != nil {
+		err := db.SQLDB.QueryRow(`
+			SELECT tenant_id, COALESCE(campus_id,''), COALESCE(voicebip_api_key,''), COALESCE(voicebip_api_secret,''),
+			       COALESCE(voicebip_workspace_id,''), COALESCE(voicebip_agent_id,''), COALESCE(from_phone_number,''),
+			       COALESCE(voicebip_sip_endpoint,'sip.voicebip.com:5060'), updated_at
+			FROM voice_provider_configs WHERE tenant_id = $1`, tenantID).
+			Scan(&cfg.TenantID, &cfg.CampusID, &cfg.VoicebipAPIKey, &cfg.VoicebipAPISecret,
+				&cfg.VoicebipWorkspaceID, &cfg.VoicebipAgentID, &cfg.FromPhoneNumber,
+				&cfg.VoicebipSIPEndpoint, &cfg.UpdatedAt)
+		if err == nil {
+			return cfg
+		}
+	}
+	db.Mem.Mu.RLock()
+	if memCfg, ok := db.Mem.ProviderConfigs[tenantID]; ok {
+		db.Mem.Mu.RUnlock()
+		return memCfg
+	}
+	db.Mem.Mu.RUnlock()
+	return cfg
+}
+
+// HandleVoicebipConfig gets (masked) or updates per-tenant Voicebip PSTN credentials.
+func HandleVoicebipConfig(w http.ResponseWriter, r *http.Request) {
+	tenantID := middleware.ResolveTenantID(r)
+	if tenantID == "" {
+		JSONError(w, http.StatusBadRequest, "X-Tenant-ID is required")
+		return
+	}
+	campusID := middleware.ResolveCampusID(r)
+
+	switch r.Method {
+	case http.MethodGet:
+		cfg := getVoicebipConfig(tenantID)
+		JSONResponse(w, http.StatusOK, map[string]interface{}{
+			"success": true,
+			"config": map[string]interface{}{
+				"tenant_id":             cfg.TenantID,
+				"campus_id":             cfg.CampusID,
+				"voicebip_workspace_id": cfg.VoicebipWorkspaceID,
+				"voicebip_agent_id":     cfg.VoicebipAgentID,
+				"from_phone_number":     cfg.FromPhoneNumber,
+				"voicebip_sip_endpoint": cfg.VoicebipSIPEndpoint,
+				"has_api_key":           strings.TrimSpace(cfg.VoicebipAPIKey) != "",
+				"has_api_secret":        strings.TrimSpace(cfg.VoicebipAPISecret) != "",
+			},
+		})
+	case http.MethodPut, http.MethodPost:
+		var req db.VoicebipConfig
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			JSONError(w, http.StatusBadRequest, "Invalid JSON payload")
+			return
+		}
+		existing := getVoicebipConfig(tenantID)
+		if strings.TrimSpace(req.VoicebipAPIKey) == "" {
+			req.VoicebipAPIKey = existing.VoicebipAPIKey
+		}
+		if strings.TrimSpace(req.VoicebipAPISecret) == "" {
+			req.VoicebipAPISecret = existing.VoicebipAPISecret
+		}
+		if strings.TrimSpace(req.VoicebipSIPEndpoint) == "" {
+			req.VoicebipSIPEndpoint = "sip.voicebip.com:5060"
+		}
+		req.TenantID = tenantID
+		if req.CampusID == "" && campusID != "all" {
+			req.CampusID = campusID
+		}
+		req.FromPhoneNumber = clients.FormatNigerianE164(req.FromPhoneNumber)
+		req.UpdatedAt = time.Now().UTC()
+
+		if db.SQLDB != nil {
+			_, _ = db.SQLDB.Exec(`
+				INSERT INTO voice_provider_configs (
+					tenant_id, campus_id, voicebip_api_key, voicebip_api_secret,
+					voicebip_workspace_id, voicebip_agent_id, from_phone_number, voicebip_sip_endpoint, updated_at
+				) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+				ON CONFLICT (tenant_id) DO UPDATE SET
+					campus_id = EXCLUDED.campus_id,
+					voicebip_api_key = EXCLUDED.voicebip_api_key,
+					voicebip_api_secret = EXCLUDED.voicebip_api_secret,
+					voicebip_workspace_id = EXCLUDED.voicebip_workspace_id,
+					voicebip_agent_id = EXCLUDED.voicebip_agent_id,
+					from_phone_number = EXCLUDED.from_phone_number,
+					voicebip_sip_endpoint = EXCLUDED.voicebip_sip_endpoint,
+					updated_at = EXCLUDED.updated_at`,
+				req.TenantID, req.CampusID, req.VoicebipAPIKey, req.VoicebipAPISecret,
+				req.VoicebipWorkspaceID, req.VoicebipAgentID, req.FromPhoneNumber, req.VoicebipSIPEndpoint, req.UpdatedAt)
+		}
+		db.Mem.Mu.Lock()
+		db.Mem.ProviderConfigs[tenantID] = req
+		db.Mem.Mu.Unlock()
+
+		JSONResponse(w, http.StatusOK, map[string]interface{}{
+			"success": true,
+			"config": map[string]interface{}{
+				"tenant_id":             req.TenantID,
+				"voicebip_workspace_id": req.VoicebipWorkspaceID,
+				"voicebip_agent_id":     req.VoicebipAgentID,
+				"from_phone_number":     req.FromPhoneNumber,
+				"voicebip_sip_endpoint": req.VoicebipSIPEndpoint,
+				"has_api_key":           strings.TrimSpace(req.VoicebipAPIKey) != "",
+				"has_api_secret":        strings.TrimSpace(req.VoicebipAPISecret) != "",
+			},
+		})
+	default:
+		JSONError(w, http.StatusMethodNotAllowed, "Method not allowed")
+	}
+}
+
+// HandleVoicebipOutbound initiates a single compliant outbound PSTN call via Voicebip.
+func HandleVoicebipOutbound(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		JSONError(w, http.StatusMethodNotAllowed, "Method not allowed")
+		return
+	}
+	tenantID := middleware.ResolveTenantID(r)
+	if tenantID == "" {
+		JSONError(w, http.StatusBadRequest, "X-Tenant-ID is required")
+		return
+	}
+	campusID := middleware.ResolveCampusID(r)
+
+	var req struct {
+		TargetPhone   string `json:"target_phone"`
+		RecipientName string `json:"recipient_name"`
+		AgentID       string `json:"agent_id"`
+		ForceTest     bool   `json:"force_test"`
+		Strict        bool   `json:"strict"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		JSONError(w, http.StatusBadRequest, "Invalid JSON payload")
+		return
+	}
+
+	formattedTo := clients.FormatNigerianE164(req.TargetPhone)
+	if !strings.HasPrefix(formattedTo, "+") || len(formattedTo) < 10 {
+		JSONError(w, http.StatusBadRequest, "Valid E.164 or Nigerian phone number is required")
+		return
+	}
+	if isPhoneOptedOut(tenantID, formattedTo) {
+		JSONError(w, http.StatusForbidden, "Destination phone is on the DNC opt-out list")
+		return
+	}
+	if !req.ForceTest && !IsWithinWATQuietHours(time.Now().UTC(), config.VoiceDefaultQuietStart, config.VoiceDefaultQuietEnd) {
+		JSONError(w, http.StatusConflict, "Outbound PSTN calls are restricted to 08:00-19:00 WAT")
+		return
+	}
+
+	allowed, _, reason, quotaErr := clients.CheckVoiceQuota(r.Context(), tenantID, "pstn", "education")
+	if quotaErr == nil && !allowed {
+		JSONError(w, http.StatusPaymentRequired, reason)
+		return
+	}
+
+	cfg := getVoicebipConfig(tenantID)
+	callRes, err := clients.InitiateVoicebipCall(r.Context(), cfg, formattedTo, req.AgentID, req.Strict)
+	if err != nil {
+		JSONError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+
+	now := time.Now().UTC()
+	sess := db.VoiceCallSession{
+		ID:              "vsess-" + uuid.New().String()[:10],
+		TenantID:        tenantID,
+		CampusID:        campusID,
+		AgentID:         req.AgentID,
+		Channel:         "PSTN_OUTBOUND",
+		CallerPhoneHash: HashPhone(formattedTo),
+		ExternalRefID:   callRes.CallID,
+		Outcome:         "DIALING",
+		SummaryJSON:     "{}",
+		TranscriptJSON:  "[]",
+		CreatedAt:       now,
+	}
+	saveSession(sess)
+
+	JSONResponse(w, http.StatusCreated, map[string]interface{}{
+		"success":    true,
+		"session_id": sess.ID,
+		"call":       callRes,
+	})
+}
+
+// HandleVoicebipWebhook processes Voicebip call.inbound routing and idempotent call.completed billing/opt-outs.
+func HandleVoicebipWebhook(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		JSONError(w, http.StatusMethodNotAllowed, "Method not allowed")
+		return
+	}
+	tenantID := middleware.ResolveTenantID(r)
+	var body map[string]interface{}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		JSONError(w, http.StatusBadRequest, "Invalid webhook JSON")
+		return
+	}
+	if tenantID == "" {
+		if t, ok := body["tenant_id"].(string); ok {
+			tenantID = strings.TrimSpace(t)
+		}
+	}
+	if tenantID == "" {
+		JSONError(w, http.StatusBadRequest, "tenant_id is required")
+		return
+	}
+
+	eventType := strings.ToLower(strings.TrimSpace(strFromMap(body, "event", "status")))
+	if eventType == "" {
+		eventType = "call.completed"
+	}
+	toNum := clients.FormatNigerianE164(strFromMap(body, "to_number", "toNumber"))
+	fromNum := clients.FormatNigerianE164(strFromMap(body, "from_number", "fromNumber"))
+	callID := strings.TrimSpace(strFromMap(body, "call_id", "callId", "sid"))
+
+	if eventType == "call.inbound" || eventType == "inbound" {
+		agents := listAgentsForTenant(tenantID, "")
+		if len(agents) == 0 {
+			agents = defaultScholarsTemplates(tenantID, "")
+		}
+		selected := agents[0]
+		sess := db.VoiceCallSession{
+			ID:              "vsess-" + uuid.New().String()[:10],
+			TenantID:        tenantID,
+			AgentID:         selected.ID,
+			Channel:         "PSTN_INBOUND",
+			CallerPhoneHash: HashPhone(fromNum),
+			ExternalRefID:   callID,
+			Outcome:         "IN_PROGRESS",
+			SummaryJSON:     "{}",
+			TranscriptJSON:  "[]",
+			CreatedAt:       time.Now().UTC(),
+		}
+		saveSession(sess)
+		JSONResponse(w, http.StatusOK, map[string]interface{}{
+			"success":    true,
+			"provider":   "voicebip",
+			"session_id": sess.ID,
+			"to_number":  toNum,
+			"agent": map[string]interface{}{
+				"id":                selected.ID,
+				"name":              selected.Name,
+				"voice_id":          selected.VoiceID,
+				"greeting":          selected.Greeting,
+				"escalation_number": selected.EscalationNumber,
+			},
+		})
+		return
+	}
+
+	// Idempotency deduplication for call.completed
+	if callID != "" {
+		dedupKey := tenantID + "_" + callID
+		db.Mem.Mu.Lock()
+		if _, exists := db.Mem.WebhookDedup[dedupKey]; exists {
+			db.Mem.Mu.Unlock()
+			JSONResponse(w, http.StatusOK, map[string]interface{}{"success": true, "deduplicated": true})
+			return
+		}
+		db.Mem.WebhookDedup[dedupKey] = time.Now().UTC()
+		db.Mem.Mu.Unlock()
+	}
+
+	durSec := int(numFromMap(body, "duration_seconds", "connectedSeconds"))
+	outcome := strings.ToUpper(strings.TrimSpace(strFromMap(body, "outcome")))
+	if outcome == "" {
+		outcome = "COMPLETED"
+	}
+	if outcome == "OPT_OUT" && fromNum != "" {
+		_ = addOptOut(tenantID, fromNum, "PSTN_INBOUND", "VOICEBIP_WEBHOOK_OPT_OUT")
+	}
+
+	mins := (durSec + 59) / 60
+	if durSec > 0 && mins < 1 {
+		mins = 1
+	}
+	costKobo := int64(mins) * 3500
+	sessionID := callID
+	if sessionID == "" {
+		sessionID = "vb-" + uuid.New().String()[:8]
+	}
+
+	now := time.Now().UTC()
+	saveSession(db.VoiceCallSession{
+		ID:              sessionID,
+		TenantID:        tenantID,
+		Channel:         "PSTN_OUTBOUND",
+		CallerPhoneHash: HashPhone(fromNum),
+		ExternalRefID:   callID,
+		DurationSec:     durSec,
+		Outcome:         outcome,
+		SummaryJSON:     "{}",
+		TranscriptJSON:  "[]",
+		CostKobo:        costKobo,
+		CreatedAt:       now,
+		EndedAt:         &now,
+	})
+
+	_ = clients.ConsumeVoiceMinutes(r.Context(), tenantID, "", sessionID, "PSTN_OUTBOUND", durSec, costKobo)
+
+	JSONResponse(w, http.StatusOK, map[string]interface{}{
+		"success":          true,
+		"provider":         "voicebip",
+		"billable_minutes": mins,
+		"outcome":          outcome,
+	})
+}
+
+func strFromMap(m map[string]interface{}, keys ...string) string {
+	for _, k := range keys {
+		if v, ok := m[k].(string); ok && strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func numFromMap(m map[string]interface{}, keys ...string) float64 {
+	for _, k := range keys {
+		if v, ok := m[k].(float64); ok {
+			return v
+		}
+	}
+	return 0
 }

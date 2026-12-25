@@ -21,7 +21,7 @@ description: >-
 ## Transport Split (Nigerian Unit Economics)
 
 1. **WebRTC (In-App Browser & Flutter)**: Default for **ClassroomPRO Learning Support** and public **Web Admissions Widgets**. Zero PSTN telco termination cost per minute; enables live visual sync.
-2. **Nigerian PSTN / SIP Trunk**: Used for **CampusPRO School Operations** (inbound school hotlines, outbound fee reminders, event broadcasts) and Ofia enterprise receptionists.
+2. **Nigerian PSTN / SIP Trunk (Voicebip)**: Used for **CampusPRO School Operations** (inbound school hotlines, outbound fee reminders, event broadcasts) and Ofia enterprise receptionists via `https://api.voicebip.com/v1/calls` (`sip.voicebip.com:5060`), paired with **Google Gemini** (`GEMINI_MODEL`, default `gemini-2.5-flash`) for conversational turns & transcript extraction with deterministic fallback.
 3. **Fail-Closed Metering**: Before starting any PSTN call or WebRTC session, `service_voiceai` calls `GET /api/v1/subscriptions/voice/check` on `service_users`. On completion, it posts idempotent usage to `POST /api/v1/subscriptions/voice/consume`.
 
 ## Non-Negotiable Guardrails

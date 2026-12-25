@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -265,6 +266,11 @@ func HandleVoiceSessionTurn(w http.ResponseWriter, r *http.Request) {
 		} else {
 			reply = "Let's break this NERDC topic down step by step. Tell me what you already know about it, and we will build the solution together."
 		}
+
+		if geminiReply, ok := tryGeminiConversationalReply(tenantID, session.Channel, noteTitle, turns, req.Utterance); ok {
+			reply = geminiReply
+			toolUsed = "gemini_nerdc_tutor"
+		}
 	} else {
 		// 3. CampusPRO Operational Support
 		if req.ParentPIN != "" {
@@ -323,6 +329,10 @@ func HandleVoiceSessionTurn(w http.ResponseWriter, r *http.Request) {
 			if reply == "" {
 				reply = "I can help with school admissions, campus tours, term calendar dates, PTA notices, or verified parent fee enquiries. How would you like to proceed?"
 			}
+			if geminiReply, ok := tryGeminiConversationalReply(tenantID, session.Channel, "", turns, req.Utterance); ok {
+				reply = geminiReply
+				toolUsed = "gemini_school_assistant"
+			}
 		}
 	}
 
@@ -380,6 +390,26 @@ func HandleEndVoiceSession(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	session.DurationSec = req.DurationSeconds
+	if req.Summary == "" {
+		var turns []TranscriptTurn
+		_ = json.Unmarshal([]byte(session.TranscriptJSON), &turns)
+		hist := make([]clients.GeminiTurn, 0, len(turns))
+		for _, t := range turns {
+			hist = append(hist, clients.GeminiTurn{Speaker: t.Speaker, Text: t.Text})
+		}
+		if ext, ok := clients.ExtractCallOutcome(r.Context(), session.Channel, hist); ok {
+			req.Summary = ext.Summary
+			if req.Outcome == "" && ext.Outcome != "" {
+				req.Outcome = ext.Outcome
+			}
+			if req.MasteryDelta == 0 {
+				req.MasteryDelta = ext.MasteryDelta
+			}
+			if len(req.Misconceptions) == 0 {
+				req.Misconceptions = ext.Misconceptions
+			}
+		}
+	}
 	if req.Outcome != "" {
 		session.Outcome = req.Outcome
 	} else if session.Outcome == "IN_PROGRESS" {
@@ -524,4 +554,31 @@ func HandleVoiceAnalytics(w http.ResponseWriter, r *http.Request) {
 		"cost_per_minute_ngn":   costPerMin,
 		"outcomes":              outcomes,
 	})
+}
+
+func tryGeminiConversationalReply(tenantID, channel, topicTitle string, turns []TranscriptTurn, userInput string) (string, bool) {
+	hist := make([]clients.GeminiTurn, 0, len(turns))
+	for _, t := range turns {
+		hist = append(hist, clients.GeminiTurn{Speaker: t.Speaker, Text: t.Text})
+	}
+	docs := listKnowledgeDocs(tenantID, "")
+	var kbSnippet strings.Builder
+	for i, d := range docs {
+		if i >= 3 {
+			break
+		}
+		kbSnippet.WriteString(d.Title)
+		kbSnippet.WriteString(": ")
+		kbSnippet.WriteString(d.ContentBody)
+		kbSnippet.WriteString("\n")
+	}
+
+	sysPrompt := "You are the Scholars Voice AI School Assistant speaking in warm, concise Nigerian English (1-3 spoken sentences). Never fabricate fees or official exam scores."
+	if channel == "WEBRTC_LEARNING" {
+		sysPrompt = fmt.Sprintf("You are the ClassroomPRO AI Study Tutor for Nigerian NERDC students (%s). Guide the student Socratically in 1-3 clear spoken sentences. Formative practice only.", topicTitle)
+	} else if kbSnippet.Len() > 0 {
+		sysPrompt += "\nApproved School Knowledge:\n" + kbSnippet.String()
+	}
+
+	return clients.GenerateVoiceTurn(context.Background(), sysPrompt, hist, userInput)
 }
