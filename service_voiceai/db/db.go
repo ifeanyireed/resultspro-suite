@@ -118,26 +118,42 @@ type VoiceStudentGuardrail struct {
 	UpdatedAt            time.Time `json:"updated_at"`
 }
 
+type VoicebipConfig struct {
+	TenantID            string    `json:"tenant_id"`
+	CampusID            string    `json:"campus_id"`
+	VoicebipAPIKey      string    `json:"voicebip_api_key,omitempty"`
+	VoicebipAPISecret   string    `json:"voicebip_api_secret,omitempty"`
+	VoicebipWorkspaceID string    `json:"voicebip_workspace_id"`
+	VoicebipAgentID     string    `json:"voicebip_agent_id"`
+	FromPhoneNumber     string    `json:"from_phone_number"`
+	VoicebipSIPEndpoint string    `json:"voicebip_sip_endpoint"`
+	UpdatedAt           time.Time `json:"updated_at"`
+}
+
 type MemoryStore struct {
-	Mu         sync.RWMutex
-	Agents     map[string]VoiceAgent
-	Numbers    map[string]VoicePhoneNumber
-	Docs       map[string]VoiceKnowledgeDoc
-	Campaigns  map[string]VoiceCampaign
-	Sessions   map[string]VoiceCallSession
-	OptOuts    map[string]VoiceOptOut
-	Guardrails map[string]VoiceStudentGuardrail
+	Mu              sync.RWMutex
+	Agents          map[string]VoiceAgent
+	Numbers         map[string]VoicePhoneNumber
+	Docs            map[string]VoiceKnowledgeDoc
+	Campaigns       map[string]VoiceCampaign
+	Sessions        map[string]VoiceCallSession
+	OptOuts         map[string]VoiceOptOut
+	Guardrails      map[string]VoiceStudentGuardrail
+	ProviderConfigs map[string]VoicebipConfig
+	WebhookDedup    map[string]time.Time
 }
 
 func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{
-		Agents:     make(map[string]VoiceAgent),
-		Numbers:    make(map[string]VoicePhoneNumber),
-		Docs:       make(map[string]VoiceKnowledgeDoc),
-		Campaigns:  make(map[string]VoiceCampaign),
-		Sessions:   make(map[string]VoiceCallSession),
-		OptOuts:    make(map[string]VoiceOptOut),
-		Guardrails: make(map[string]VoiceStudentGuardrail),
+		Agents:          make(map[string]VoiceAgent),
+		Numbers:         make(map[string]VoicePhoneNumber),
+		Docs:            make(map[string]VoiceKnowledgeDoc),
+		Campaigns:       make(map[string]VoiceCampaign),
+		Sessions:        make(map[string]VoiceCallSession),
+		OptOuts:         make(map[string]VoiceOptOut),
+		Guardrails:      make(map[string]VoiceStudentGuardrail),
+		ProviderConfigs: make(map[string]VoicebipConfig),
+		WebhookDedup:    make(map[string]time.Time),
 	}
 }
 
@@ -275,6 +291,17 @@ func initSchema() {
 			updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 		);`,
 		`CREATE UNIQUE INDEX IF NOT EXISTS idx_voice_guardrails_unique ON voice_student_guardrails(tenant_id, student_id);`,
+		`CREATE TABLE IF NOT EXISTS voice_provider_configs (
+			tenant_id VARCHAR(191) PRIMARY KEY,
+			campus_id VARCHAR(191) DEFAULT '',
+			voicebip_api_key TEXT DEFAULT '',
+			voicebip_api_secret TEXT DEFAULT '',
+			voicebip_workspace_id VARCHAR(191) DEFAULT '',
+			voicebip_agent_id VARCHAR(191) DEFAULT '',
+			from_phone_number VARCHAR(64) DEFAULT '',
+			voicebip_sip_endpoint VARCHAR(191) DEFAULT 'sip.voicebip.com:5060',
+			updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+		);`,
 	}
 
 	for _, s := range stmts {

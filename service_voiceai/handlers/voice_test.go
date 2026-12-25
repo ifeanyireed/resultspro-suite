@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"service_voiceai.resultspro.ng/clients"
 	"service_voiceai.resultspro.ng/config"
 	"service_voiceai.resultspro.ng/db"
 	"service_voiceai.resultspro.ng/middleware"
@@ -95,5 +96,72 @@ func TestTier1ParentGateAndLearningTutorSession(t *testing.T) {
 	middleware.RequireTenantAndOptionalAuth(HandleStartVoiceSession)(learnRec, learnReq)
 	if learnRec.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 when parental consent is false, got %d", learnRec.Code)
+	}
+}
+
+func TestVoicebipE164WebhookAndToolWhitelist(t *testing.T) {
+	config.InitConfig()
+	db.Mem = db.NewMemoryStore()
+
+	// 1. E.164 normalization
+	if got := clients.FormatNigerianE164("0803 123-4567"); got != "+2348031234567" {
+		t.Fatalf("expected +2348031234567, got %s", got)
+	}
+
+	// 2. Voicebip inbound routing webhook
+	inReq := httptest.NewRequest(http.MethodPost, "/api/v1/voice/webhooks/voicebip",
+		bytes.NewBufferString(`{"tenant_id":"tenant-vb","event":"call.inbound","to_number":"+23418880000","from_number":"08031112222","call_id":"vb-call-1"}`))
+	inRec := httptest.NewRecorder()
+	middleware.RequireTenantAndOptionalAuth(HandleVoicebipWebhook)(inRec, inReq)
+	if inRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on inbound webhook, got %d: %s", inRec.Code, inRec.Body.String())
+	}
+
+	// 3. Voicebip call.completed idempotency + opt-out auto-DNC
+	compBody := `{"tenant_id":"tenant-vb","event":"call.completed","call_id":"vb-call-2","from_number":"08091112222","duration_seconds":95,"outcome":"opt_out"}`
+	cReq1 := httptest.NewRequest(http.MethodPost, "/api/v1/voice/webhooks/voicebip", bytes.NewBufferString(compBody))
+	cRec1 := httptest.NewRecorder()
+	middleware.RequireTenantAndOptionalAuth(HandleVoicebipWebhook)(cRec1, cReq1)
+	if cRec1.Code != http.StatusOK {
+		t.Fatalf("expected 200 on completed webhook, got %d", cRec1.Code)
+	}
+	if !isPhoneOptedOut("tenant-vb", "+2348091112222") {
+		t.Fatalf("expected phone to be auto-added to DNC opt-outs")
+	}
+
+	// Duplicate webhook must deduplicate
+	cReq2 := httptest.NewRequest(http.MethodPost, "/api/v1/voice/webhooks/voicebip", bytes.NewBufferString(compBody))
+	cRec2 := httptest.NewRecorder()
+	middleware.RequireTenantAndOptionalAuth(HandleVoicebipWebhook)(cRec2, cReq2)
+	if !bytes.Contains(cRec2.Body.Bytes(), []byte(`"deduplicated":true`)) {
+		t.Fatalf("expected deduplicated:true on duplicate webhook, got %s", cRec2.Body.String())
+	}
+
+	// 4. Mid-call tool whitelist enforcement
+	_ = saveAgent(db.VoiceAgent{
+		ID:               "va-admissions-vb",
+		TenantID:         "tenant-vb",
+		TemplateType:     "ADMISSIONS_ASSISTANT",
+		Name:             "Admissions",
+		Greeting:         "Hello",
+		AllowedToolsJSON: `["get_school_brief"]`,
+		IsActive:         true,
+	})
+	disallowedReq := httptest.NewRequest(http.MethodPost, "/api/v1/voice/tools/lookup_live_fee_balance",
+		bytes.NewBufferString(`{"agent_id":"va-admissions-vb","parent_verified":true}`))
+	disallowedReq.Header.Set("X-Tenant-ID", "tenant-vb")
+	disallowedRec := httptest.NewRecorder()
+	middleware.RequireTenantAndOptionalAuth(HandleVoiceToolCall)(disallowedRec, disallowedReq)
+	if disallowedRec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for disallowed tool, got %d", disallowedRec.Code)
+	}
+
+	allowedReq := httptest.NewRequest(http.MethodPost, "/api/v1/voice/tools/get_school_brief",
+		bytes.NewBufferString(`{"agent_id":"va-admissions-vb"}`))
+	allowedReq.Header.Set("X-Tenant-ID", "tenant-vb")
+	allowedRec := httptest.NewRecorder()
+	middleware.RequireTenantAndOptionalAuth(HandleVoiceToolCall)(allowedRec, allowedReq)
+	if allowedRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 for allowed tool, got %d: %s", allowedRec.Code, allowedRec.Body.String())
 	}
 }

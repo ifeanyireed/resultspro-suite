@@ -28,6 +28,7 @@
 - `voice_call_sessions`: `id`, `tenant_id`, `campus_id`, `agent_id`, `channel`, `caller_user_id`, `caller_role`, `caller_phone_hash`, `external_ref_id`, `duration_sec`, `outcome`, `summary_json`, `transcript_json`, `transcript_storage_key`, `cost_kobo`, `escalated_to`, `parent_verified`, `created_at`, `ended_at`
 - `voice_opt_outs`: `id`, `tenant_id`, `phone_hash`, `channel`, `opted_out_at`, `reason`
 - `voice_student_guardrails`: `id`, `tenant_id`, `student_id`, `parent_consent_granted`, `daily_minute_cap`, `minutes_used_today`, `last_reset_date`, `updated_at`
+- `voice_provider_configs`: `tenant_id` (PK), `campus_id`, `voicebip_api_key`, `voicebip_api_secret`, `voicebip_workspace_id`, `voicebip_agent_id`, `from_phone_number`, `voicebip_sip_endpoint`, `updated_at`
 
 ---
 
@@ -37,7 +38,7 @@
 - **Knowledge**: `GET|POST /api/v1/voice/knowledge`, `DELETE /api/v1/voice/knowledge/{id}`, `POST /api/v1/voice/knowledge/sync`
 - **Campaigns**: `GET|POST /api/v1/voice/campaigns`, `POST /api/v1/voice/campaigns/dispatch`
 - **Sessions & Analytics**: `POST /api/v1/voice/sessions/start`, `POST /api/v1/voice/sessions/turn`, `POST /api/v1/voice/sessions/end`, `GET /api/v1/voice/sessions`, `GET /api/v1/voice/analytics`
-- **Telephony & Compliance**: `POST /api/v1/voice/telephony/inbound`, `GET|POST /api/v1/voice/phone-numbers`, `GET|POST|DELETE /api/v1/voice/opt-outs`, `GET|PUT /api/v1/voice/guardrails`
+- **Telephony & Compliance**: `POST /api/v1/voice/telephony/inbound`, `GET|PUT /api/v1/voice/voicebip/config`, `POST /api/v1/voice/voicebip/outbound`, `POST /api/v1/voice/webhooks/voicebip`, `POST /api/v1/voice/tools/{toolName}`, `GET|POST /api/v1/voice/phone-numbers`, `GET|POST|DELETE /api/v1/voice/opt-outs`, `GET|PUT /api/v1/voice/guardrails`
 
 ---
 

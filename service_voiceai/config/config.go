@@ -6,18 +6,26 @@ import (
 )
 
 var (
-	Port                    string
-	DatabaseURL             string
-	JWTSecret               string
-	ServiceUsersURL         string
-	ServiceCampusProURL     string
-	ServiceClassroomProURL  string
-	OpenAIAPIKey            string
-	GeminiAPIKey            string
-	AppID                   string
-	AppSecret               string
-	VoiceDefaultQuietStart  int
-	VoiceDefaultQuietEnd    int
+	Port                   string
+	DatabaseURL            string
+	JWTSecret              string
+	ServiceUsersURL        string
+	ServiceCampusProURL    string
+	ServiceClassroomProURL string
+	OpenAIAPIKey           string
+	GeminiAPIKey           string
+	GeminiModel            string
+	VoicebipAPIURL         string
+	VoicebipAPIKey         string
+	VoicebipAPISecret      string
+	VoicebipWorkspaceID    string
+	VoicebipAgentID        string
+	VoicebipFromNumber     string
+	VoicebipSIPEndpoint    string
+	AppID                  string
+	AppSecret              string
+	VoiceDefaultQuietStart int
+	VoiceDefaultQuietEnd   int
 )
 
 func InitConfig() {
@@ -29,6 +37,14 @@ func InitConfig() {
 	ServiceClassroomProURL = getEnv("SERVICE_CLASSROOMPRO_URL", "http://localhost:8080")
 	OpenAIAPIKey = getEnv("OPENAI_API_KEY", "")
 	GeminiAPIKey = getEnv("GEMINI_API_KEY", "")
+	GeminiModel = getEnv("GEMINI_MODEL", "gemini-2.5-flash")
+	VoicebipAPIURL = getEnv("VOICEBIP_API_URL", "https://api.voicebip.com/v1/calls")
+	VoicebipAPIKey = getEnv("VOICEBIP_API_KEY", "")
+	VoicebipAPISecret = getEnv("VOICEBIP_API_SECRET", "")
+	VoicebipWorkspaceID = getEnv("VOICEBIP_WORKSPACE_ID", "")
+	VoicebipAgentID = getEnv("VOICEBIP_AGENT_ID", "")
+	VoicebipFromNumber = getEnv("VOICEBIP_FROM_NUMBER", "")
+	VoicebipSIPEndpoint = getEnv("VOICEBIP_SIP_ENDPOINT", "sip.voicebip.com:5060")
 	AppID = getEnv("APP_ID", "voiceai_engine")
 	AppSecret = getEnv("APP_SECRET", "voiceai_internal_secret")
 	VoiceDefaultQuietStart = getEnvInt("VOICE_DEFAULT_QUIET_START", 8)

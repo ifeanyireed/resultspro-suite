@@ -215,32 +215,50 @@ func HandleDispatchVoiceCampaign(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	eval, err := EvaluateCampaignDispatch(r.Context(), tenantID, req.CampaignType, time.Now().UTC(), req.ForceTest, req.Candidates)
-	if err != nil {
+	if eval, err := EvaluateCampaignDispatch(r.Context(), tenantID, req.CampaignType, time.Now().UTC(), req.ForceTest, req.Candidates); err != nil {
 		JSONError(w, http.StatusConflict, err.Error())
 		return
-	}
-
-	if req.CampaignID != "" {
-		db.Mem.Mu.Lock()
-		if c, ok := db.Mem.Campaigns[req.CampaignID]; ok && c.TenantID == tenantID {
-			c.Status = "DISPATCHED"
-			c.DispatchedCount = len(eval.Dispatched)
-			c.SkippedCount = len(eval.Skipped)
-			db.Mem.Campaigns[req.CampaignID] = c
+	} else {
+		vbCfg := getVoicebipConfig(tenantID)
+		for _, cand := range eval.Dispatched {
+			callRes, callErr := clients.InitiateVoicebipCall(r.Context(), vbCfg, cand.Phone, "", false)
+			if callErr == nil {
+				saveSession(db.VoiceCallSession{
+					ID:              "vsess-" + uuid.New().String()[:10],
+					TenantID:        tenantID,
+					AgentID:         req.CampaignID,
+					Channel:         "PSTN_OUTBOUND",
+					CallerPhoneHash: HashPhone(cand.Phone),
+					ExternalRefID:   callRes.CallID,
+					Outcome:         "DIALING",
+					SummaryJSON:     "{}",
+					TranscriptJSON:  "[]",
+					CreatedAt:       time.Now().UTC(),
+				})
+			}
 		}
-		db.Mem.Mu.Unlock()
-		if db.SQLDB != nil {
-			_, _ = db.SQLDB.Exec("UPDATE voice_campaigns SET status = 'DISPATCHED', dispatched_count = $1, skipped_count = $2 WHERE id = $3 AND tenant_id = $4",
-				len(eval.Dispatched), len(eval.Skipped), req.CampaignID, tenantID)
-		}
-	}
 
-	JSONResponse(w, http.StatusOK, map[string]interface{}{
-		"success":          true,
-		"dispatched_count": len(eval.Dispatched),
-		"skipped_count":    len(eval.Skipped),
-		"dispatched":       eval.Dispatched,
-		"skipped":          eval.Skipped,
-	})
+		if req.CampaignID != "" {
+			db.Mem.Mu.Lock()
+			if c, ok := db.Mem.Campaigns[req.CampaignID]; ok && c.TenantID == tenantID {
+				c.Status = "DISPATCHED"
+				c.DispatchedCount = len(eval.Dispatched)
+				c.SkippedCount = len(eval.Skipped)
+				db.Mem.Campaigns[req.CampaignID] = c
+			}
+			db.Mem.Mu.Unlock()
+			if db.SQLDB != nil {
+				_, _ = db.SQLDB.Exec("UPDATE voice_campaigns SET status = 'DISPATCHED', dispatched_count = $1, skipped_count = $2 WHERE id = $3 AND tenant_id = $4",
+					len(eval.Dispatched), len(eval.Skipped), req.CampaignID, tenantID)
+			}
+		}
+
+		JSONResponse(w, http.StatusOK, map[string]interface{}{
+			"success":          true,
+			"dispatched_count": len(eval.Dispatched),
+			"skipped_count":    len(eval.Skipped),
+			"dispatched":       eval.Dispatched,
+			"skipped":          eval.Skipped,
+		})
+	}
 }

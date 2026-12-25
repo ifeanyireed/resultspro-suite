@@ -231,4 +231,36 @@ export async function topUpVoiceWallet(topup_minutes: number) {
   return res.data;
 }
 
+export interface VoicebipConfig {
+  tenant_id?: string;
+  voicebip_workspace_id: string;
+  voicebip_agent_id: string;
+  from_phone_number: string;
+  voicebip_sip_endpoint: string;
+  voicebip_api_key?: string;
+  voicebip_api_secret?: string;
+  has_api_key?: boolean;
+  has_api_secret?: boolean;
+}
+
+export async function fetchVoicebipConfig(): Promise<VoicebipConfig | null> {
+  const res = await voiceClient.get('/voicebip/config');
+  return res.data?.config || null;
+}
+
+export async function saveVoicebipConfig(cfg: VoicebipConfig) {
+  const res = await voiceClient.put('/voicebip/config', cfg);
+  return res.data;
+}
+
+export async function triggerVoicebipOutboundCall(payload: {
+  target_phone: string;
+  recipient_name?: string;
+  agent_id?: string;
+  force_test?: boolean;
+}) {
+  const res = await voiceClient.post('/voicebip/outbound', payload);
+  return res.data;
+}
+
 export default voiceClient;

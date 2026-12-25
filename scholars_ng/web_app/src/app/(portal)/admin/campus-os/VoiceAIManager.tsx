@@ -30,6 +30,9 @@ import {
   registerVoicePhoneNumber,
   fetchVoiceWallet,
   topUpVoiceWallet,
+  fetchVoicebipConfig,
+  saveVoicebipConfig,
+  triggerVoicebipOutboundCall,
   startVoiceSession,
   sendVoiceTurn,
   endVoiceSession,
@@ -37,6 +40,7 @@ import {
   type VoiceKnowledgeDoc,
   type VoiceCampaign,
   type VoiceCallSession,
+  type VoicebipConfig,
 } from '@/lib/voiceApi';
 
 type VoiceSubtab = 'agents' | 'knowledge' | 'campaigns' | 'numbers' | 'logs' | 'billing';
@@ -71,6 +75,17 @@ export default function VoiceAIManager({
   // Phone number form
   const [newNumber, setNewNumber] = useState('+2348090001122');
 
+  // Voicebip PSTN Config & Test Dialer
+  const [vbConfig, setVbConfig] = useState<VoicebipConfig>({
+    voicebip_workspace_id: '',
+    voicebip_agent_id: '',
+    from_phone_number: '',
+    voicebip_sip_endpoint: 'sip.voicebip.com:5060',
+    voicebip_api_key: '',
+    voicebip_api_secret: '',
+  });
+  const [testDialPhone, setTestDialPhone] = useState('');
+
   // Live Call Simulator
   const [simOpen, setSimOpen] = useState(false);
   const [simAgent, setSimAgent] = useState<VoiceAgent | null>(null);
@@ -87,7 +102,7 @@ export default function VoiceAIManager({
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [agRes, kbRes, campRes, sessRes, numRes, anaRes, walRes] = await Promise.all([
+      const [agRes, kbRes, campRes, sessRes, numRes, anaRes, walRes, vbRes] = await Promise.all([
         fetchVoiceAgents().catch(() => ({ agents: [] })),
         fetchVoiceKnowledge().catch(() => []),
         fetchVoiceCampaigns().catch(() => []),
@@ -95,7 +110,11 @@ export default function VoiceAIManager({
         fetchVoicePhoneNumbers().catch(() => []),
         fetchVoiceAnalytics().catch(() => null),
         fetchVoiceWallet().catch(() => null),
+        fetchVoicebipConfig().catch(() => null),
       ]);
+      if (vbRes) {
+        setVbConfig((prev) => ({ ...prev, ...vbRes, voicebip_api_key: '', voicebip_api_secret: '' }));
+      }
       setAgents(agRes.agents || []);
       if (!campAgentId && agRes.agents?.length) {
         setCampAgentId(agRes.agents[0].id);
@@ -415,36 +434,136 @@ export default function VoiceAIManager({
         </div>
       )}
 
-      {/* 4. Phone Numbers */}
+      {/* 4. Phone Numbers & Voicebip Telephony */}
       {subtab === 'numbers' && (
-        <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
-          <h3 className="font-bold text-gray-900 text-sm">Nigerian Virtual Numbers & SIP Routing</h3>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={newNumber}
-              onChange={(e) => setNewNumber(e.target.value)}
-              className="px-3.5 py-2 text-xs rounded-xl border border-gray-200"
-              placeholder="+234809..."
-            />
-            <button
-              onClick={async () => {
-                await registerVoicePhoneNumber(newNumber, agents[0]?.id || '');
-                notify('Virtual number registered');
-                loadAll();
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#146ef5] text-white text-xs font-semibold cursor-pointer"
-            >
-              <PlusIcon className="w-4 h-4" /> Assign Number
-            </button>
-          </div>
-          <div className="divide-y divide-gray-100">
-            {numbers.map((n: any) => (
-              <div key={n.id} className="py-2.5 flex items-center justify-between text-xs">
-                <span className="font-bold text-gray-900">{n.e164_number}</span>
-                <span className="text-gray-500">{n.provider} • {n.status}</span>
+        <div className="space-y-6">
+          <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-gray-900 text-sm">Voicebip PSTN Telephony Integration</h3>
+                <p className="text-xs text-gray-500">Connect your school&apos;s Voicebip workspace for Nigerian inbound &amp; outbound calls.</p>
               </div>
-            ))}
+              <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${vbConfig.has_api_key ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                {vbConfig.has_api_key ? 'Credentials Configured' : 'Sandbox Mode'}
+              </span>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={vbConfig.voicebip_workspace_id}
+                onChange={(e) => setVbConfig({ ...vbConfig, voicebip_workspace_id: e.target.value })}
+                placeholder="Voicebip Workspace ID"
+                className="px-3.5 py-2 text-xs rounded-xl border border-gray-200"
+              />
+              <input
+                type="text"
+                value={vbConfig.voicebip_agent_id}
+                onChange={(e) => setVbConfig({ ...vbConfig, voicebip_agent_id: e.target.value })}
+                placeholder="Default Voicebip Agent ID"
+                className="px-3.5 py-2 text-xs rounded-xl border border-gray-200"
+              />
+              <input
+                type="text"
+                value={vbConfig.from_phone_number}
+                onChange={(e) => setVbConfig({ ...vbConfig, from_phone_number: e.target.value })}
+                placeholder="Outbound Caller ID (+234...)"
+                className="px-3.5 py-2 text-xs rounded-xl border border-gray-200"
+              />
+              <input
+                type="text"
+                value={vbConfig.voicebip_sip_endpoint}
+                onChange={(e) => setVbConfig({ ...vbConfig, voicebip_sip_endpoint: e.target.value })}
+                placeholder="sip.voicebip.com:5060"
+                className="px-3.5 py-2 text-xs rounded-xl border border-gray-200"
+              />
+              <input
+                type="password"
+                value={vbConfig.voicebip_api_key || ''}
+                onChange={(e) => setVbConfig({ ...vbConfig, voicebip_api_key: e.target.value })}
+                placeholder={vbConfig.has_api_key ? 'API Key saved (leave blank to keep)' : 'Voicebip API Key'}
+                className="px-3.5 py-2 text-xs rounded-xl border border-gray-200"
+              />
+              <input
+                type="password"
+                value={vbConfig.voicebip_api_secret || ''}
+                onChange={(e) => setVbConfig({ ...vbConfig, voicebip_api_secret: e.target.value })}
+                placeholder={vbConfig.has_api_secret ? 'API Secret saved (leave blank to keep)' : 'Voicebip API Secret'}
+                className="px-3.5 py-2 text-xs rounded-xl border border-gray-200"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="text-[11px] text-gray-500">
+                Webhook: <code className="bg-gray-100 px-1.5 py-0.5 rounded">/api/v1/voice/webhooks/voicebip</code> • Tools: <code className="bg-gray-100 px-1.5 py-0.5 rounded">/api/v1/voice/tools/{'{toolName}'}</code>
+              </div>
+              <button
+                onClick={async () => {
+                  await saveVoicebipConfig(vbConfig);
+                  notify('Voicebip configuration saved');
+                  loadAll();
+                }}
+                className="px-4 py-2 rounded-xl bg-[#146ef5] text-white text-xs font-semibold cursor-pointer"
+              >
+                Save Voicebip Settings
+              </button>
+            </div>
+
+            <div className="pt-3 border-t border-gray-100 flex flex-wrap gap-2 items-center">
+              <input
+                type="text"
+                value={testDialPhone}
+                onChange={(e) => setTestDialPhone(e.target.value)}
+                placeholder="Test dial Nigerian number (e.g. 0803...)"
+                className="px-3.5 py-2 text-xs rounded-xl border border-gray-200 flex-1 min-w-[220px]"
+              />
+              <button
+                onClick={async () => {
+                  if (!testDialPhone.trim()) return;
+                  try {
+                    const res = await triggerVoicebipOutboundCall({ target_phone: testDialPhone, force_test: true });
+                    notify(`Voicebip call queued (${res?.call?.call_id || 'OK'})`);
+                    loadAll();
+                  } catch (err: any) {
+                    notify(err?.response?.data?.error || 'Failed to place Voicebip test call');
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+              >
+                Place Test Voicebip Call
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
+            <h3 className="font-bold text-gray-900 text-sm">Nigerian Virtual Numbers &amp; SIP Routing</h3>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newNumber}
+                onChange={(e) => setNewNumber(e.target.value)}
+                className="px-3.5 py-2 text-xs rounded-xl border border-gray-200"
+                placeholder="+234809..."
+              />
+              <button
+                onClick={async () => {
+                  await registerVoicePhoneNumber(newNumber, agents[0]?.id || '');
+                  notify('Virtual number registered');
+                  loadAll();
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#146ef5] text-white text-xs font-semibold cursor-pointer"
+              >
+                <PlusIcon className="w-4 h-4" /> Assign Number
+              </button>
+            </div>
+            <div className="divide-y divide-gray-100">
+              {numbers.map((n: any) => (
+                <div key={n.id} className="py-2.5 flex items-center justify-between text-xs">
+                  <span className="font-bold text-gray-900">{n.e164_number}</span>
+                  <span className="text-gray-500">{n.provider} • {n.status}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
