@@ -8,6 +8,7 @@ import {
   IconCash,
   IconCheck,
   IconMessage2,
+  IconMicrophone,
   IconPhoto,
   IconUsers,
 } from "@tabler/icons-react";
@@ -142,7 +143,7 @@ const CAMPUSPRO_SCREENS = [
     id: "command",
     shortLabel: "Command Center",
     icon: IconBuildingCommunity,
-    eyebrow: "20-Module System of Record ERP",
+    eyebrow: "21-Module System of Record ERP",
     title: "Multi-Campus Governance & Academic Setup in One View.",
     description:
       "Configure campuses, academic sessions, terms, and class arms from a single institutional command center—keeping Ikeja, Lekki, and Abuja branches isolated yet centrally visible.",
@@ -156,7 +157,7 @@ const CAMPUSPRO_SCREENS = [
     demo: {
       label: "CampusPRO Multi-Campus OS & Module Directory",
       caption:
-        "Place screenshot of /admin/campus-os showing the 20-module CampusPRO grid, active session/term controls, and campus switcher.",
+        "Place screenshot of /admin/campus-os showing the 21-module CampusPRO grid, active session/term controls, and campus switcher.",
       routeHint: "portal.scholars.ng/admin/campus-os",
       fileHint: "public/demos/campuspro-command.png",
     },
@@ -228,6 +229,29 @@ const CAMPUSPRO_SCREENS = [
         "Place screenshot of /admin/campus-os/messaging showing targeted parent circulars, delivery status, and notice history.",
       routeHint: "portal.scholars.ng/admin/campus-os/messaging",
       fileHint: "public/demos/campuspro-messaging.png",
+    },
+  },
+  {
+    id: "voice-ai",
+    shortLabel: "Voice AI Assistants",
+    icon: IconMicrophone,
+    eyebrow: "24/7 AI Admissions, Parent & Fees Voice Staff",
+    title: "Never Miss an Admission Call or Fee Follow-Up Again.",
+    description:
+      "Deploy AI Admissions, Parent Engagement, Fees & Receivables, and Internal Staff Voice Assistants—connected to live CampusPRO records with NDPC compliance and WAT quiet-hour guardrails.",
+    bullets: [
+      "Captures admission inquiries and books campus tours via PSTN or WebRTC widget",
+      "Verifies parents via 4-digit Pickup PIN before sharing live fee balances & promises",
+      "Enforces 08:00–19:00 WAT quiet hours, opt-out registry, and minute wallet caps",
+    ],
+    href: "/admin/campus-os/voice-ai",
+    ctaLabel: "Open Voice AI Console",
+    demo: {
+      label: "CampusPRO Voice AI Command Center & Live Simulator",
+      caption:
+        "Place screenshot of /admin/campus-os/voice-ai showing school voice agents, live call simulator, campaigns, and minute wallet.",
+      routeHint: "portal.scholars.ng/admin/campus-os/voice-ai",
+      fileHint: "public/demos/campuspro-voice-ai.png",
     },
   },
 ];

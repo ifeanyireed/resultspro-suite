@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  experimental: {
+    turbopackPluginRuntimeStrategy: "forceWorkerThreads",
+  },
   turbopack: {
     resolveAlias: {
       "@tabler/icons-react": "./node_modules/@tabler/icons-react",

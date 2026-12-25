@@ -14,9 +14,9 @@ import {
 } from '@tabler/icons-react';
 
 export const metadata = {
-  title: 'CampusPRO | 20 Integrated Modules School Operations & ERP System of Record',
+  title: 'CampusPRO | 21 Integrated Modules School Operations & ERP System of Record',
   description:
-    'The canonical System of Record for modern schools: 20 integrated operational modules owning Multi-Campus Setup, Academic Sessions & Terms, Classes, Manage Teachers, Manage Students, Manage Parents, Biometric Attendance, Bursary Invoicing, and All School Messaging.',
+    'The canonical System of Record for modern schools: 21 integrated operational modules owning Multi-Campus Setup, Academic Sessions & Terms, Classes, Manage Teachers, Manage Students, Manage Parents, Biometric Attendance, Bursary Invoicing, AI Voice Assistants, and All School Messaging.',
 };
 
 export default function CampusProPage() {
@@ -35,7 +35,7 @@ export default function CampusProPage() {
             <div className="max-w-4xl">
               <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs sm:text-sm font-semibold mb-6 backdrop-blur-md text-amber-300">
                 <IconBuildingCommunity size={16} />
-                <span>ResultsPro CampusPRO · 20 Enterprise Modules</span>
+                <span>ResultsPro CampusPRO · 21 Enterprise Modules</span>
               </div>
               <h1
                 className="font-light tracking-tight"
@@ -44,13 +44,13 @@ export default function CampusProPage() {
                 Run your entire campus on <span style={{ fontWeight: 800, color: 'white' }}>autopilot.</span>
               </h1>
               <p className="text-body-lg text-white/80 mt-6 max-w-2xl text-base sm:text-lg leading-relaxed">
-                CampusPRO is the canonical System of Record across the ResultsPRO Suite—owning Multi-Campus Setup, Academic Sessions &amp; Terms, Classes &amp; Arms, Manage Teachers, Manage Students, Manage Parents &amp; Wards, Biometric Attendance, Bursary Invoicing, Official Exam Score Ledgers, and All School Messaging across all 20 operational departments.
+                CampusPRO is the canonical System of Record across the ResultsPRO Suite—owning Multi-Campus Setup, Academic Sessions &amp; Terms, Classes &amp; Arms, Manage Teachers, Manage Students, Manage Parents &amp; Wards, Biometric Attendance, Bursary Invoicing, Official Exam Score Ledgers, AI School Voice Assistants, and All School Messaging across all 21 operational departments.
               </p>
 
               {/* Stats Bar */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 mt-8 pt-8 border-t border-white/10 max-w-3xl">
                 <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-white">20</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-white">21</div>
                   <div className="text-xs text-white/60 font-medium mt-0.5">Built-in Modules</div>
                 </div>
                 <div>
@@ -97,7 +97,7 @@ export default function CampusProPage() {
                   className="btn btn-outline-white w-full sm:w-auto text-center"
                   style={{ padding: '0.9rem 2rem', fontSize: '1rem', borderRadius: '12px' }}
                 >
-                  Browse All 20 Modules ↓
+                  Browse All 21 Modules ↓
                 </Link>
               </div>
             </div>
@@ -127,6 +127,7 @@ export default function CampusProPage() {
                   'Live school bus telemetry with parent proximity push notifications',
                   'Strict child safeguarding with single-use dismissal PIN authentication',
                   'Cashless tuck shop & cafeteria RFID wristbands with parental spending limits',
+                  '24/7 AI School Voice Assistants for admissions, parent enquiries & live-balance fee reminders',
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <div className="mt-1 bg-emerald-100 text-emerald-700 p-1 rounded-full flex-shrink-0">

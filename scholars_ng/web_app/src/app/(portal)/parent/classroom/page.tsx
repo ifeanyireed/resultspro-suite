@@ -7,6 +7,7 @@ import {
   HelpCircleIcon,
   AnalyticsUpIcon,
   Folder01Icon,
+  Mic01Icon,
 } from 'hugeicons-react';
 import { SpecialistAppContainer, AppSubtab } from '@/components/SpecialistAppContainer';
 import {
@@ -15,6 +16,7 @@ import {
   NotesListView,
   VideosListView,
   QuizzesListView,
+  VoiceLearningOversightView,
 } from '@classroompro/modules';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 
@@ -49,6 +51,13 @@ export default function ParentClassroomHub() {
       label: 'Quizzes & Practice',
       icon: HelpCircleIcon,
       component: QuizzesListView,
+    },
+    {
+      id: 'voice-oversight',
+      label: 'AI Voice Safeguards & Progress',
+      icon: Mic01Icon,
+      badge: 'Voice AI',
+      component: VoiceLearningOversightView,
     },
   ];
 

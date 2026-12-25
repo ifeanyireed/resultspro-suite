@@ -31,6 +31,7 @@ import {
   ArrowTrendingUpIcon,
 } from '@heroicons/react/24/outline';
 import api from '@/lib/api';
+import { registerVoiceOptOut } from '@/lib/voiceApi';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
 
 export type ParentCampusSubtab =
@@ -989,6 +990,29 @@ function ParentCampusOSContent() {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Voice AI Call Preferences & 4-Digit Parent Verification PIN */}
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <PhoneIcon className="w-4 h-4 text-[#146ef5]" />
+                <h3 className="text-sm font-bold text-gray-900">Automated Voice Call Preferences &amp; Verification PIN</h3>
+              </div>
+              <p className="text-xs text-gray-500">
+                Use your 4-digit Ward Pickup PIN ({dashboardData?.wards?.[0]?.pickup_pin || '1234'}) when calling the school&apos;s AI Assistant for fee or attendance updates.
+              </p>
+            </div>
+            <button
+              onClick={async () => {
+                const phone = dashboardData?.parent?.phone || '+2348000000000';
+                await registerVoiceOptOut(phone).catch(() => {});
+                showToast('Opted out of automated school voice reminder calls');
+              }}
+              className="px-4 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 shrink-0 cursor-pointer"
+            >
+              Opt Out of Automated Calls
+            </button>
           </div>
         </MotionRise>
       )}

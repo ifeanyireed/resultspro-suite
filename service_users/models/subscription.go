@@ -161,3 +161,37 @@ type SuitePackEntitlement struct {
 }
 
 func (SuitePackEntitlement) TableName() string { return "suite_pack_entitlements" }
+
+// TenantVoiceWallet tracks per-tenant Voice AI minute allowances, top-ups, and module flags.
+type TenantVoiceWallet struct {
+	TenantID              string    `json:"tenant_id" gorm:"primaryKey;size:191"`
+	PlanTier              string    `json:"plan_tier" gorm:"size:64"` // VOICE_STARTER, VOICE_BUSINESS, VOICE_PROFESSIONAL, VOICE_ENTERPRISE, VOICE_EDUCATION, VOICE_LEARNING, VOICE_BUNDLE
+	VoiceEducationEnabled bool      `json:"voice_education_enabled"`
+	VoiceLearningEnabled  bool      `json:"voice_learning_enabled"`
+	SetupFeePaid          bool      `json:"setup_fee_paid"`
+	MonthlyIncludedMins   int       `json:"monthly_included_minutes" gorm:"column:monthly_included_minutes"`
+	MinutesUsed           int       `json:"minutes_used"`
+	TopupMinutes          int       `json:"topup_minutes"`
+	HardCapEnabled        bool      `json:"hard_cap_enabled"`
+	CycleStart            time.Time `json:"cycle_start"`
+	CycleEnd              time.Time `json:"cycle_end"`
+	UpdatedAt             time.Time `json:"updated_at"`
+}
+
+func (TenantVoiceWallet) TableName() string { return "tenant_voice_wallets" }
+
+// VoiceUsageLedger provides an idempotent audit trail of Voice AI minutes consumed per call session.
+type VoiceUsageLedger struct {
+	ID              string    `json:"id" gorm:"primaryKey;size:191"`
+	TenantID        string    `json:"tenant_id" gorm:"size:191;index"`
+	CampusID        string    `json:"campus_id,omitempty" gorm:"size:191"`
+	CallSessionID   string    `json:"call_session_id" gorm:"size:191;index"`
+	Channel         string    `json:"channel" gorm:"size:64"` // PSTN_INBOUND, PSTN_OUTBOUND, WEBRTC_LEARNING, WEBRTC_ADMISSIONS
+	DurationSeconds int       `json:"duration_seconds"`
+	BillableMinutes int       `json:"billable_minutes"`
+	ProviderCostKobo int64    `json:"provider_cost_kobo"`
+	IdempotencyKey  string    `json:"idempotency_key" gorm:"size:191;uniqueIndex"`
+	CreatedAt       time.Time `json:"created_at"`
+}
+
+func (VoiceUsageLedger) TableName() string { return "voice_usage_ledger" }

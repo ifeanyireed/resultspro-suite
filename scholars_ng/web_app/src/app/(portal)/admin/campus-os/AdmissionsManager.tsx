@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import {
   UserGroupIcon,
   CalendarIcon,
@@ -461,6 +462,12 @@ export default function AdmissionsManager({
 
         {/* Global Action Buttons */}
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <Link
+            href="/admin/campus-os/voice-ai?subtab=campaigns&type=ADMISSIONS_FOLLOWUP"
+            className="bg-blue-50 hover:bg-blue-100 text-[#146ef5] border border-blue-200 text-xs font-semibold px-4 py-2.5 rounded-full transition-all flex items-center gap-1.5"
+          >
+            Voice AI Follow-Up
+          </Link>
           <button
             onClick={() => setShowInquiryModal(true)}
             className="bg-[#146ef5] hover:bg-[#105bd1] text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-sm shadow-[#146ef5]/20 transition-all flex items-center gap-1.5 cursor-pointer"

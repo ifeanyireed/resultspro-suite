@@ -10,8 +10,10 @@ import {
   Folder01Icon,
   Task01Icon,
   CloudDownloadIcon,
+  Mic01Icon,
 } from 'hugeicons-react';
 import { SpecialistAppContainer, AppSubtab } from '@/components/SpecialistAppContainer';
+import { useTenant } from '@/components/TenantProvider';
 import {
   StudentDashboardView,
   OfflineDownloadsView,
@@ -20,11 +22,13 @@ import {
   QuizzesListView,
   FlashcardsListView,
   ExamsListView,
+  VoiceTutorView,
 } from '@classroompro/modules';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 
 export default function StudentClassroomHub() {
-  const tabs: AppSubtab[] = [
+  const { hasModule } = useTenant();
+  const baseTabs: AppSubtab[] = [
     {
       id: 'dashboard',
       label: 'Student Dashboard',
@@ -74,6 +78,19 @@ export default function StudentClassroomHub() {
       component: ExamsListView,
     },
   ];
+
+  const tabs: AppSubtab[] = hasModule('voice_learning')
+    ? [
+        ...baseTabs,
+        {
+          id: 'voice-tutor',
+          label: 'AI Voice Tutor',
+          icon: Mic01Icon,
+          badge: 'Voice AI',
+          component: VoiceTutorView,
+        },
+      ]
+    : baseTabs;
 
   return (
     <MotionRise>

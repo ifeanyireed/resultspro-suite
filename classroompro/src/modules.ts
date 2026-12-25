@@ -28,3 +28,6 @@ export { default as ParentProgressView } from './app/dashboard/parent/progress/p
 export { default as AdminCurriculumConsoleView } from './app/dashboard/admin/page';
 export { default as AdminStudyPacksView } from './app/dashboard/admin/study-packs/page';
 export { StudyPackCreatorStudio } from './components/StudyPackCreatorStudio';
+export { default as VoiceTutorView } from './app/dashboard/voice-tutor/page';
+export { VoiceLearningOversightView } from './components/voice/VoiceLearningOversightView';
+export { AskAITutorDrawer } from './components/voice/AskAITutorDrawer';

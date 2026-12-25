@@ -390,3 +390,35 @@ func (StudyPackVersion) TableName() string      { return "cls_study_pack_version
 func (PackOrder) TableName() string             { return "cls_pack_orders" }
 func (PackEntitlement) TableName() string       { return "cls_pack_entitlements" }
 func (PackDownload) TableName() string          { return "cls_pack_downloads" }
+
+// VoiceLearningSession records formative-only AI Voice Tutor sessions (never mutates official exam scores).
+type VoiceLearningSession struct {
+	ID                 string    `gorm:"primaryKey;size:191" json:"id"`
+	TenantID           string    `gorm:"size:64;index" json:"tenant_id"`
+	StudentID          string    `gorm:"size:128;index" json:"student_id"`
+	SubjectID          string    `gorm:"size:64;index" json:"subject_id"`
+	TopicID            string    `gorm:"size:128;index" json:"topic_id"`
+	ContentID          string    `gorm:"size:128;index" json:"content_id"`
+	Mode               string    `gorm:"size:64" json:"mode"` // CONCEPT_WALKTHROUGH, ORAL_QUIZ, PRONUNCIATION_COACH
+	DurationSeconds    int       `json:"duration_seconds"`
+	MasteryDelta       int       `json:"mastery_delta"`
+	MisconceptionsJSON string    `gorm:"type:text" json:"misconceptions_json"`
+	Summary            string    `gorm:"type:text" json:"summary"`
+	VoiceSessionID     string    `gorm:"size:191;index" json:"voice_session_id"`
+	CreatedAt          time.Time `json:"created_at"`
+}
+
+// VoiceLearningGuardrail stores parental consent and daily voice tutoring limits per student.
+type VoiceLearningGuardrail struct {
+	ID                   string    `gorm:"primaryKey;size:191" json:"id"`
+	TenantID             string    `gorm:"size:64;index" json:"tenant_id"`
+	StudentID            string    `gorm:"size:128;uniqueIndex:idx_cls_voice_guardrail" json:"student_id"`
+	ParentConsentGranted bool      `json:"parent_consent_granted"`
+	DailyMinuteCap       int       `json:"daily_minute_cap"`
+	AllowedModesJSON     string    `gorm:"type:text" json:"allowed_modes_json"`
+	UpdatedBy            string    `gorm:"size:128" json:"updated_by"`
+	UpdatedAt            time.Time `json:"updated_at"`
+}
+
+func (VoiceLearningSession) TableName() string   { return "cls_voice_learning_sessions" }
+func (VoiceLearningGuardrail) TableName() string { return "cls_voice_learning_guardrails" }

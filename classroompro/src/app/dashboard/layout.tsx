@@ -14,6 +14,7 @@ import {
   IconChartBar as BarChart3,
   IconTrophy as Trophy,
   IconLibrary as Library,
+  IconMicrophone as MicrophoneIcon,
 } from "@tabler/icons-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { Role } from "@/lib/roles";
@@ -253,6 +254,7 @@ export default function DashboardLayout({
     { icon: <Layers className="w-6 h-6 shrink-0" />, label: "Flashcards", href: "/dashboard/flashcards" },
     { icon: <Download className="w-6 h-6 shrink-0" />, label: "Offline Packs", href: "/dashboard/downloads" },
     { icon: <GraduationCap className="w-6 h-6 shrink-0" />, label: "My Exams", href: "/dashboard/exams" },
+    { icon: <MicrophoneIcon className="w-6 h-6 shrink-0" />, label: "AI Voice Tutor", href: "/dashboard/voice-tutor" },
     { icon: <TrendingUp className="w-6 h-6 shrink-0" />, label: "My Progress", href: "/dashboard/progress" },
     { icon: <Trophy className="w-6 h-6 shrink-0" />, label: "Leaderboard", href: "/dashboard/leaderboard" },
   ];

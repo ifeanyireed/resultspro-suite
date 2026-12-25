@@ -16,7 +16,9 @@ import {
   IconSchool, 
   IconShieldCheck, 
   IconCertificate, 
-  IconBolt 
+  IconBolt,
+  IconMicrophone,
+  IconPhoneCall,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 
@@ -27,8 +29,8 @@ export default function Home() {
       title: 'CampusPRO',
       badge: 'System of Record ERP',
       icon: IconBuildingCommunity,
-      desc: '20-module institutional ERP owning Multi-Campus Setup, Sessions/Terms, Classes, Manage Teachers, Manage Students, Manage Parents, Attendance, Bursary & All Messaging.',
-      features: ['Single System of Record for rosters & classes', 'Bursary invoicing, HR payroll & biometric gates', 'Unified school messaging, notices & circulars'],
+      desc: '21-module institutional ERP owning Multi-Campus Setup, Sessions/Terms, Classes, Manage Teachers, Manage Students, Manage Parents, Attendance, Bursary, Messaging & Voice AI.',
+      features: ['Single System of Record for rosters & classes', 'Bursary invoicing, HR payroll & biometric gates', '24/7 AI Admissions, Parent & Fees Voice Assistants'],
       href: '/admin/campus-os'
     },
     {
@@ -36,8 +38,8 @@ export default function Home() {
       title: 'ClassroomPRO',
       badge: 'NERDC Learning Hub',
       icon: IconBook2,
-      desc: 'Offline-first NERDC Markdown lesson notes, AI storybooks, linked YouTube video lessons, SRS flashcards, CBT quizzes, and traceable CA score sync to CampusPRO.',
-      features: ['Markdown notes, AI stories & YouTube lessons', 'Spaced-repetition (SRS) flashcards & CBT quizzes', 'Teacher-approved CA score sync to CampusPRO'],
+      desc: 'Offline-first NERDC Markdown lesson notes, AI storybooks, linked YouTube video lessons, SRS flashcards, CBT quizzes, AI Voice Tutor & traceable CA score sync to CampusPRO.',
+      features: ['Markdown notes, AI stories & YouTube lessons', 'Guided AI Voice Tutor, oral drills & pronunciation coach', 'Teacher-approved CA score sync to CampusPRO'],
       href: '/classroom'
     },
     {
@@ -100,7 +102,7 @@ export default function Home() {
       bullets: [
         'Multi-campus isolation (e.g. Ikeja, Lekki, Abuja)',
         'AI Results-Processing Officer & conversational queries',
-        'NERDC curriculum coverage & content moderation',
+        '24/7 AI Admissions, Fee Reminders & Voice Briefings',
         'Bursary invoicing, HR payroll & unified messaging'
       ],
       href: '/admin/campus-os',
@@ -136,7 +138,7 @@ export default function Home() {
       bullets: [
         'AI Result Interpreter with plain-language guidance',
         '1-click ClassroomPRO remedial revision packs',
-        'Unified teacher messaging & bursary in CampusPRO',
+        'Verified AI School Hotline with 4-digit Pickup PIN & opt-out controls',
         '1-on-1 TutorsPRO bookings & PuzzlePRO coding tracker'
       ],
       href: '/admin/campus-os/parents',
@@ -153,7 +155,7 @@ export default function Home() {
       desc: 'An inspiring digital campus equipped with offline Markdown notes, linked YouTube video lessons, SRS flashcards, practice quizzes, and 636 coding quests.',
       bullets: [
         'NERDC Markdown notes, AI stories & YouTube lessons',
-        'Spaced-repetition (SRS) flashcards & practice CBT',
+        'Guided AI Voice Tutor for spoken NERDC revision & oral drills',
         'Targeted remedial revision loops from ResultsPRO',
         '636 PuzzlePRO coding quests across 6 worlds'
       ],
@@ -230,6 +232,37 @@ export default function Home() {
               );
             })}
           </div>
+
+          {/* Scholars Voice AI Spotlight */}
+          <MotionRise delay={0.12} className="mt-10 card p-8 bg-white border border-gray-200">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+              <div>
+                <div className="overline mb-2" style={{ color: 'var(--color-nets-red)' }}>Scholars Voice AI</div>
+                <h3 className="text-xl fw-600 mb-2">AI Assistants for Every School.</h3>
+                <p className="text-xs text-muted leading-relaxed">
+                  Shared Voice AI infrastructure connecting CampusPRO operations and ClassroomPRO learning—with NDPC disclosure, WAT quiet hours, and parental safeguards.
+                </p>
+              </div>
+              <div className="p-4 rounded-sm bg-nets-light border border-gray-100">
+                <div className="flex items-center gap-2 fw-600 text-sm mb-1.5">
+                  <IconPhoneCall className="w-4 h-4" style={{ color: 'var(--color-nets-red)' }} />
+                  <span>CampusPRO Operational Voice</span>
+                </div>
+                <p className="text-xs text-muted leading-relaxed">
+                  Inbound/outbound AI Admissions, Parent Engagement, Live-Balance Fee Reminders &amp; Staff Briefings over PSTN and WebRTC.
+                </p>
+              </div>
+              <div className="p-4 rounded-sm bg-nets-light border border-gray-100">
+                <div className="flex items-center gap-2 fw-600 text-sm mb-1.5">
+                  <IconMicrophone className="w-4 h-4" style={{ color: 'var(--color-nets-red)' }} />
+                  <span>ClassroomPRO AI Voice Tutor</span>
+                </div>
+                <p className="text-xs text-muted leading-relaxed">
+                  WebRTC Socratic walkthroughs, oral quiz drills &amp; pronunciation coaching with parental consent and formative-only mastery sync.
+                </p>
+              </div>
+            </div>
+          </MotionRise>
         </div>
       </section>
 

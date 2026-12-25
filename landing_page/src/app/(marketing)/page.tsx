@@ -2,7 +2,7 @@ import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import Footer from '@/components/Footer';
 import { MotionRise } from '@/components/ScrollRiseProvider';
-import { IconSchool, IconBuildingCommunity, IconBrain, IconBook, IconTrophy, IconUserPlus, IconChartBar, IconDeviceLaptop, IconChalkboard, IconCertificate, IconPuzzle, IconArrowUpRight } from '@tabler/icons-react';
+import { IconSchool, IconBuildingCommunity, IconBrain, IconBook, IconTrophy, IconUserPlus, IconChartBar, IconDeviceLaptop, IconChalkboard, IconCertificate, IconPuzzle, IconArrowUpRight, IconMicrophone, IconPhoneCall } from '@tabler/icons-react';
 import Link from 'next/link';
 
 export default function Home() {
@@ -22,8 +22,8 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { id: 'scholars_ng', title: 'ScholarsNG', desc: 'Unified white-label Digital Campus OS orchestrating CampusPRO, ClassroomPRO, ResultsPRO, TutorsPRO & PuzzlePRO.', icon: IconSchool, href: '/scholars_ng', liveUrl: 'https://scholars.ng' },
-              { id: 'campuspro', title: 'CampusPRO', desc: '20-module School Operations & ERP System of Record: classes, teachers, students, attendance, bursary & all messaging.', icon: IconBuildingCommunity, href: '/campuspro', liveUrl: 'https://scholars.ng' },
-              { id: 'classroompro', title: 'ClassroomPRO', desc: 'Offline-first NERDC Markdown notes, AI storybooks, linked YouTube video lessons, SRS flashcards, CBT quizzes & CampusPRO score sync.', icon: IconDeviceLaptop, href: '/classroompro', liveUrl: 'https://classroom.resultspro.ng' },
+              { id: 'campuspro', title: 'CampusPRO', desc: '21-module School Operations & ERP System of Record: classes, teachers, students, attendance, bursary, messaging & AI Voice Assistants.', icon: IconBuildingCommunity, href: '/campuspro', liveUrl: 'https://scholars.ng' },
+              { id: 'classroompro', title: 'ClassroomPRO', desc: 'Offline-first NERDC Markdown notes, AI storybooks, YouTube video lessons, SRS flashcards, CBT quizzes & AI Voice Tutor.', icon: IconDeviceLaptop, href: '/classroompro', liveUrl: 'https://classroom.resultspro.ng' },
               { id: 'resultspro', title: 'ResultsPRO', desc: 'AI handwritten marksheet OCR, pre-publication result auditor, AI report card remarks, multi-campus intelligence & AI Results Officer.', icon: IconChartBar, href: '/resultspro', liveUrl: 'https://app.resultspro.ng' },
               { id: 'tutorspro', title: 'TutorsPRO', desc: '1-on-1 vetted tutor discovery, session scheduling, live video classroom with interactive whiteboard & tutor payouts.', icon: IconChalkboard, href: '/tutorspro', liveUrl: 'https://tutors.resultspro.ng' },
               { id: 'puzzlepro', title: 'PuzzlePRO', desc: '636 Blockly & coding adventure quests across 6 progressive worlds, synced with CampusPRO class cohorts & XP leaderboards.', icon: IconPuzzle, href: '/puzzlepro', liveUrl: 'https://games.resultspro.ng' },
@@ -52,6 +52,43 @@ export default function Home() {
               </MotionRise>
             ))}
           </div>
+
+          {/* Scholars Voice AI Spotlight */}
+          <MotionRise delay={0.12} className="mt-10 card p-8 md:p-10 border border-gray-200 bg-white">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+              <div className="max-w-2xl">
+                <div className="overline mb-2" style={{ color: 'var(--color-nets-red)' }}>Scholars Voice AI</div>
+                <h3 className="text-2xl fw-600 mb-3">AI Assistants for Every School — Operations &amp; Learning.</h3>
+                <p className="text-muted text-sm leading-relaxed mb-6">
+                  Powered by one shared, NDPC-compliant Voice AI engine with strict multi-tenant isolation, WAT quiet hours, and centralized minute wallets.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="p-4 rounded-sm bg-nets-light border border-gray-100">
+                    <div className="flex items-center gap-2 fw-600 text-sm mb-2">
+                      <IconPhoneCall className="w-4 h-4" style={{ color: 'var(--color-nets-red)' }} />
+                      <span>CampusPRO Voice Staff (PSTN + WebRTC)</span>
+                    </div>
+                    <p className="text-xs text-muted leading-relaxed">
+                      AI Admissions Assistant, Parent Engagement Hotline, Live-Balance Fee Reminders &amp; Internal Staff Briefings.
+                    </p>
+                  </div>
+                  <div className="p-4 rounded-sm bg-nets-light border border-gray-100">
+                    <div className="flex items-center gap-2 fw-600 text-sm mb-2">
+                      <IconMicrophone className="w-4 h-4" style={{ color: 'var(--color-nets-red)' }} />
+                      <span>ClassroomPRO Voice Tutor (WebRTC)</span>
+                    </div>
+                    <p className="text-xs text-muted leading-relaxed">
+                      Guided NERDC concept walkthroughs, oral quiz &amp; flashcard drills, and pronunciation coaching with parental consent.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+                <Link href="/campuspro#modules" className="btn btn-navy text-center">Explore CampusPRO Voice AI</Link>
+                <Link href="/classroompro#features" className="btn btn-outline-navy text-center">Explore AI Voice Tutor</Link>
+              </div>
+            </div>
+          </MotionRise>
         </div>
       </section>
 
