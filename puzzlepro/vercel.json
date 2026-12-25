@@ -1,0 +1,10 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "*": false,
+      "**/*": false,
+      "dev": false,
+      "main": true
+    }
+  }
+}
