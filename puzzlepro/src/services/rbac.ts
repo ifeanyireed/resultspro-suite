@@ -72,12 +72,43 @@ export async function authenticateUser(
             };
           }
           if (lowerRoles.includes('student')) {
+            let matchedStudent: any = null;
+            try {
+              const orgUsers = await fetchUsers(orgId || undefined);
+              matchedStudent = orgUsers.find(
+                (u) =>
+                  (u.email && u.email.toLowerCase() === cleanId.toLowerCase()) ||
+                  u.name.toLowerCase() === String(data?.user?.name || data?.user?.username || '').toLowerCase()
+              );
+            } catch {}
+
+            const numericId = matchedStudent
+              ? parseInt(String(matchedStudent.id).replace('usr_', ''), 10) || 0
+              : parseInt(String(data?.user?.id || '').replace('usr_', ''), 10) || 0;
+
+            const studentPayload = {
+              id: numericId,
+              username: matchedStudent?.name || data?.user?.name || data?.user?.username || cleanId.split('@')[0],
+              email: matchedStudent?.email || cleanId,
+              role: 'student',
+              organisation_id: matchedStudent?.organisationId || orgId,
+              group_id: 0,
+              group_name: matchedStudent?.groupName || '',
+              avatar: matchedStudent?.avatar || '/images/character1.jpg',
+              assigned_world_id: matchedStudent?.assignedWorldId || 1,
+              total_xp: matchedStudent?.totalXP || 0,
+              studentCode: matchedStudent?.studentCode || '',
+            };
+            const serialized = JSON.stringify(studentPayload);
+            sessionStorage.setItem('puzzlepro_student_user', serialized);
+            localStorage.setItem('puzzlepro_student_user', serialized);
+
             return {
               isAuthenticated: true,
               role: 'student',
-              orgId,
-              user: data.user,
-              redirectUrl: orgId ? `/schools?orgId=${orgId}` : '/',
+              orgId: studentPayload.organisation_id || orgId,
+              user: studentPayload,
+              redirectUrl: (studentPayload.organisation_id || orgId) ? `/studio?orgId=${studentPayload.organisation_id || orgId}` : '/studio',
             };
           }
           localStorage.setItem('puzzlepro_school_session', 'authenticated');
@@ -110,11 +141,14 @@ export async function authenticateUser(
   }
 
   // 3. Check 8-Digit Student Access Code
-  if (/^\d{8}$/.test(cleanId) || (!cleanPass && cleanId.length === 8)) {
+  const normalizedCode = cleanId.replace(/-/g, '');
+  if (/^\d{8}$/.test(normalizedCode) || (!cleanPass && normalizedCode.length === 8)) {
     try {
       const allUsers = await fetchUsers();
       const studentMatch = allUsers.find(
-        (u) => u.studentCode === cleanId || u.name.toLowerCase() === cleanId.toLowerCase()
+        (u) =>
+          (u.studentCode || '').replace(/-/g, '') === normalizedCode ||
+          u.name.toLowerCase() === cleanId.toLowerCase()
       );
 
       if (studentMatch) {
@@ -123,27 +157,76 @@ export async function authenticateUser(
           sessionStorage.setItem('puzzlepro_active_org_id', orgId);
           localStorage.setItem('puzzlepro_active_org_id', orgId);
         }
-        sessionStorage.setItem('puzzlepro_student_user', JSON.stringify(studentMatch));
+        const numericId = parseInt(String(studentMatch.id).replace('usr_', ''), 10) || 0;
+        const studentPayload = {
+          id: numericId,
+          username: studentMatch.name,
+          email: studentMatch.email || '',
+          role: 'student',
+          organisation_id: orgId,
+          group_id: 0,
+          group_name: studentMatch.groupName || '',
+          avatar: studentMatch.avatar || '/images/character1.jpg',
+          assigned_world_id: studentMatch.assignedWorldId || 1,
+          total_xp: studentMatch.totalXP || 0,
+          studentCode: studentMatch.studentCode,
+        };
+        const serialized = JSON.stringify(studentPayload);
+        sessionStorage.setItem('puzzlepro_student_user', serialized);
+        localStorage.setItem('puzzlepro_student_user', serialized);
 
-        // Determine redirect target based on organisation type
-        let targetRole: 'school' | 'family' = 'school';
-        if (orgId) {
-          const orgs = await fetchOrganisations(undefined, orgId);
-          if (orgs && orgs.length > 0) {
-            const org = orgs.find((o) => o.id === orgId) || orgs[0];
-            if (org.type === 'family') {
-              targetRole = 'family';
-            }
-          }
-        }
-
-        const redirectUrl = targetRole === 'family' ? `/families?orgId=${orgId}` : `/schools?orgId=${orgId}`;
+        const redirectUrl = orgId ? `/studio?orgId=${orgId}` : '/studio';
         return {
           isAuthenticated: true,
           role: 'student',
           orgId,
-          user: studentMatch,
+          user: studentPayload,
           redirectUrl,
+        };
+      }
+    } catch (e) {}
+  }
+
+  // 3b. Optional Student Email + 8-Digit Access Code
+  if (cleanId.includes('@') && cleanPass) {
+    try {
+      const normalizedPassCode = cleanPass.replace(/-/g, '');
+      const allUsers = await fetchUsers();
+      const studentMatch = allUsers.find(
+        (u) =>
+          (u.email || '').toLowerCase() === cleanId.toLowerCase() &&
+          (u.studentCode || '').replace(/-/g, '') === normalizedPassCode
+      );
+      if (studentMatch) {
+        const orgId = studentMatch.organisationId || '';
+        if (orgId) {
+          sessionStorage.setItem('puzzlepro_active_org_id', orgId);
+          localStorage.setItem('puzzlepro_active_org_id', orgId);
+        }
+        const numericId = parseInt(String(studentMatch.id).replace('usr_', ''), 10) || 0;
+        const studentPayload = {
+          id: numericId,
+          username: studentMatch.name,
+          email: studentMatch.email || cleanId.toLowerCase(),
+          role: 'student',
+          organisation_id: orgId,
+          group_id: 0,
+          group_name: studentMatch.groupName || '',
+          avatar: studentMatch.avatar || '/images/character1.jpg',
+          assigned_world_id: studentMatch.assignedWorldId || 1,
+          total_xp: studentMatch.totalXP || 0,
+          studentCode: studentMatch.studentCode,
+        };
+        const serialized = JSON.stringify(studentPayload);
+        sessionStorage.setItem('puzzlepro_student_user', serialized);
+        localStorage.setItem('puzzlepro_student_user', serialized);
+
+        return {
+          isAuthenticated: true,
+          role: 'student',
+          orgId,
+          user: studentPayload,
+          redirectUrl: orgId ? `/studio?orgId=${orgId}` : '/studio',
         };
       }
     } catch (e) {}

@@ -19,6 +19,7 @@ import {
   resetPasswordWithCode,
 } from '@/services/api';
 import { authenticateUser } from '@/services/rbac';
+import { clearClientSession } from '@/lib/auth/clientSession';
 import {
   IconBuildingSkyscraper,
   IconUsers,
@@ -90,6 +91,7 @@ export interface Organisation {
 export interface PlatformUser {
   id: string;
   name: string;
+  email?: string;
   avatar?: string;
   studentCode: string; // 8-digit access code (e.g. 84920193)
   role: 'student' | 'teacher' | 'org_admin';
@@ -320,9 +322,12 @@ export default function AdminControlsPage() {
     setIsLoggingIn(false);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await clearClientSession();
     setIsAuthenticated(false);
     localStorage.removeItem('puzzlepro_admin_session');
+    localStorage.removeItem('puzzlepro_school_session');
+    localStorage.removeItem('puzzlepro_family_session');
   };
 
   // Copy iFrame Embed Code
@@ -562,11 +567,11 @@ export default function AdminControlsPage() {
 
             <div>
               <label className="block text-[9px] font-normal text-slate-300 md:text-slate-600 uppercase mb-1 tracking-wider">
-                Admin Email / Username
+                Email or 8-Digit Student Code
               </label>
               <input
                 type="text"
-                placeholder="admin@puzzlepro.com"
+                placeholder="name@school.edu or 84920193"
                 value={loginEmail}
                 onChange={(e) => {
                   setLoginEmail(e.target.value);
@@ -579,7 +584,7 @@ export default function AdminControlsPage() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-[9px] font-normal text-slate-300 md:text-slate-600 uppercase tracking-wider">
-                  Password
+                  Password (or 8-digit code for email login)
                 </label>
                 <button
                   type="button"

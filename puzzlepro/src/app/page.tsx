@@ -115,15 +115,25 @@ export default function LandingPage() {
           marginTop: '-72px',
         }}
       >
-        <div aria-hidden className="absolute inset-0 z-0 opacity-20">
-          <img src={getCdnUrl('/photo02.jpeg')} alt="" className="w-full h-full object-cover" />
-        </div>
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          poster={getCdnUrl('/images/login_bg_poster.jpg')}
+          aria-hidden="true"
+          tabIndex={-1}
+          className="absolute inset-0 w-full h-full object-cover filter brightness-85 contrast-105 z-0"
+        >
+          <source src={getCdnUrl('/login_bg.mp4')} type="video/mp4" />
+          <source src={getCdnUrl('/login_bg.mov')} type="video/quicktime" />
+        </video>
         <div
           aria-hidden
           className="absolute inset-0 z-0"
           style={{
             background:
-              'linear-gradient(105deg, rgba(13,16,96,0.96) 0%, rgba(13,16,96,0.84) 55%, rgba(13,16,96,0.62) 100%)',
+              'linear-gradient(105deg, rgba(13,16,96,0.92) 0%, rgba(13,16,96,0.78) 55%, rgba(13,16,96,0.52) 100%)',
           }}
         />
         <div className="container-nets relative z-10">
@@ -193,10 +203,10 @@ export default function LandingPage() {
                 Our curriculum bridges visual block coding with professional software development—taking students smoothly from drag-and-drop logic to real HTML, CSS, JavaScript, and Python.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
-                <Link href="/schools" className="btn btn-navy btn-sm">
+                <Link href="/controls" className="btn btn-navy btn-sm">
                   School Portal
                 </Link>
-                <Link href="/families" className="btn btn-red btn-sm">
+                <Link href="/controls" className="btn btn-red btn-sm">
                   Family Portal
                 </Link>
               </div>

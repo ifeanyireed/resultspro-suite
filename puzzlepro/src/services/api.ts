@@ -96,6 +96,7 @@ export async function fetchUsers(organisationId?: string): Promise<PlatformUser[
       return data.users.map((u: any) => ({
         id: u.id ? `usr_${u.id}` : u.id,
         name: u.username,
+        email: u.email || '',
         avatar: u.avatar || '/images/character1.jpg',
         studentCode: u.access_code || '83920193',
         role: u.role || 'student',
@@ -117,6 +118,7 @@ export async function saveUser(user: Partial<PlatformUser>): Promise<PlatformUse
     const body = {
       id: isNaN(numericId) ? 0 : numericId,
       username: user.name,
+      email: (user.email || '').trim().toLowerCase(),
       access_code: user.studentCode,
       role: user.role || 'student',
       organisation_id: user.organisationId,
@@ -134,6 +136,7 @@ export async function saveUser(user: Partial<PlatformUser>): Promise<PlatformUse
       return {
         id: `usr_${data.user.id}`,
         name: data.user.username,
+        email: data.user.email || '',
         avatar: data.user.avatar || '/images/character1.jpg',
         studentCode: data.user.access_code,
         role: data.user.role || 'student',
@@ -153,6 +156,7 @@ export async function saveBatchUsers(organisationId: string, users: Partial<Plat
   try {
     const formattedUsers = users.map((u) => ({
       username: u.name,
+      email: (u.email || '').trim().toLowerCase(),
       access_code: u.studentCode,
       role: 'student',
       organisation_id: organisationId,

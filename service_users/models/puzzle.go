@@ -43,6 +43,7 @@ type PuzzleGroup struct {
 type PuzzleUser struct {
 	ID               int       `json:"id"`
 	Username         string    `json:"username"`
+	Email            string    `json:"email,omitempty"`
 	AccessCode       string    `json:"access_code,omitempty"`
 	Role             string    `json:"role"`
 	OrganisationID   string    `json:"organisation_id,omitempty"`

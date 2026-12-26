@@ -12,7 +12,7 @@ description: >-
 ## Core Architecture & Positioning
 
 - **Product Positioning**: Never position Voice AI as a generic chatbot. Market and build it as an **AI Employee** (Ofia) or **AI School Assistant** (Scholars) backed by one shared platform (`service_voiceai`) with industry-specific templates, knowledge bases, workflows, and pricing.
-- **Shared Engine, Separate Tenants**: `service_voiceai` is a standalone Go microservice (`:8085`) backed by the shared **Neon Serverless PostgreSQL** (`voice_*` tables) and **Upstash Redis** (`resultspro:{env}:voice:*`).
+- **Shared Engine, Separate Tenants**: `service_voiceai` is a standalone Go microservice (`:8085` locally; Render dev deployment `https://resultspro-service-voiceai.onrender.com`) backed by the shared **Neon Serverless PostgreSQL** (`voice_*` tables) and **Upstash Redis** (`resultspro:{env}:voice:*`). Live Voicebip callbacks: `https://resultspro-service-voiceai.onrender.com/api/v1/voice/webhooks/voicebip` and `https://resultspro-service-voiceai.onrender.com/api/v1/voice/tools/{toolName}`.
 - **Source-of-Truth Boundaries**:
   - `service_users`: Owns `tenant_voice_wallets`, `voice_usage_ledger`, `enabled_modules` (`voice_education`, `voice_learning`), and Termii SMS OTP.
   - `service_voiceai`: Owns `voice_agents`, `voice_phone_numbers`, `voice_knowledge_docs`, `voice_campaigns`, `voice_call_sessions`, `voice_opt_outs`, `voice_student_guardrails`.

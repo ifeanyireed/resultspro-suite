@@ -117,6 +117,8 @@ func (db *DB) InitGameEngineSchema() error {
 				created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 				updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 			);`,
+			`ALTER TABLE puzzle_users ADD COLUMN IF NOT EXISTS organisation_id VARCHAR(191) DEFAULT '';`,
+			`ALTER TABLE puzzle_users ADD COLUMN IF NOT EXISTS email VARCHAR(255) DEFAULT '';`,
 			`CREATE TABLE IF NOT EXISTS user_progress (
 				id SERIAL PRIMARY KEY,
 				user_id INT NOT NULL,
@@ -245,6 +247,8 @@ func (db *DB) InitGameEngineSchema() error {
 	if _, err := db.ExecContext(ctx, createUsersTable); err != nil {
 		return err
 	}
+	_, _ = db.ExecContext(ctx, "ALTER TABLE puzzle_users ADD COLUMN organisation_id VARCHAR(191) DEFAULT '';")
+	_, _ = db.ExecContext(ctx, "ALTER TABLE puzzle_users ADD COLUMN email VARCHAR(255) DEFAULT '';")
 	if _, err := db.ExecContext(ctx, createUserProgressTable); err != nil {
 		return err
 	}

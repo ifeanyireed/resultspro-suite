@@ -37,8 +37,9 @@ export default function Home() {
     id: 1,
     username: 'Explorer',
     role: 'user' as 'admin' | 'user', // Default standard user role; updated by Host Platform token or Auth modal
-    groupId: 1,
-    groupName: 'Jungle Explorers Group A',
+    organisationId: '',
+    groupId: 0,
+    groupName: 'Workspace Leaderboard',
     avatar: '/images/character1.jpg',
     totalXP: 0,
     totalScore: 0,
@@ -183,14 +184,15 @@ export default function Home() {
   React.useEffect(() => {
     const handleHostMessage = (event: MessageEvent) => {
       if (event.data && event.data.type === 'HOST_AUTH_HANDSHAKE') {
-        const { username, role, groupName, groupId, xp, worldId, world_id } = event.data;
+        const { username, role, groupName, groupId, xp, worldId, world_id, organisationId, orgId, org_id } = event.data;
         const assignedWorld = worldId || world_id || 1;
         setSelectedWorldId(assignedWorld);
         setUserContext((prev) => ({
           ...prev,
           username: username || prev.username,
           role: role === 'admin' ? 'admin' : 'user',
-          groupId: groupId || prev.groupId,
+          organisationId: organisationId || orgId || org_id || prev.organisationId,
+          groupId: groupId ?? prev.groupId,
           groupName: groupName || prev.groupName,
           totalXP: xp ?? prev.totalXP,
         }));
@@ -220,8 +222,9 @@ export default function Home() {
             id: data.user.id || prev.id || 1,
             username: data.user.username || prev.username,
             role: (data.user.role === 'admin' ? 'admin' : 'user') as 'admin' | 'user',
-            groupId: data.user.group_id || 1,
-            groupName: data.user.group_name || 'Jungle Explorers Group A',
+            organisationId: data.user.organisation_id || prev.organisationId,
+            groupId: data.user.group_id || 0,
+            groupName: data.user.group_name || prev.groupName,
             avatar: data.user.avatar || '/images/character1.jpg',
             totalXP: userXp,
             totalStars: data.user.total_stars ?? 0,
@@ -340,6 +343,7 @@ export default function Home() {
             }
             setUserContext((prev) => ({
               ...prev,
+              organisationId: res.organisation?.id || prev.organisationId,
               groupName: res.organisation?.name || prev.groupName,
             }));
             // Require individual student access code login on SplashScreen for iframe embeds
@@ -397,8 +401,9 @@ export default function Home() {
               id: data.user.id || 1,
               username: data.user.username || 'Explorer',
               role: (data.user.role === 'admin' ? 'admin' : 'user') as 'admin' | 'user',
-              groupId: data.user.group_id || 1,
-              groupName: data.user.group_name || 'Jungle Explorers Group A',
+              organisationId: data.user.organisation_id || '',
+              groupId: data.user.group_id || 0,
+              groupName: data.user.group_name || 'Workspace Leaderboard',
               avatar: data.user.avatar || '/images/character1.jpg',
               totalXP: userXp,
               totalScore: 0,
@@ -417,10 +422,55 @@ export default function Home() {
           setIsGlobalLoading(false);
         });
     } else {
-      const timer = setTimeout(() => {
-        setIsGlobalLoading(false);
-      }, 250);
-      return () => clearTimeout(timer);
+      let hydratedStudent = false;
+      try {
+        if (typeof window !== 'undefined') {
+          const urlParams = new URLSearchParams(window.location.search);
+          const urlOrgId = urlParams.get('orgId') || '';
+          const storedOrgId = urlOrgId || localStorage.getItem('puzzlepro_active_org_id') || '';
+          const rawStudent = sessionStorage.getItem('puzzlepro_student_user') || localStorage.getItem('puzzlepro_student_user');
+          if (rawStudent) {
+            const student = JSON.parse(rawStudent);
+            if (student && (student.id || student.username)) {
+              const numericId = Number(student.id) || 0;
+              const assignedWorld = student.assigned_world_id || student.assignedWorldId || student.world_id || 1;
+              const userXp = student.total_xp ?? 0;
+              setSelectedWorldId(assignedWorld);
+              setTotalXP(userXp);
+              setUserContext({
+                id: numericId || 1,
+                username: student.username || 'Explorer',
+                role: (student.role === 'admin' ? 'admin' : 'user') as 'admin' | 'user',
+                organisationId: student.organisation_id || storedOrgId,
+                groupId: Number(student.group_id) || 0,
+                groupName: student.group_name || 'Workspace Leaderboard',
+                avatar: student.avatar || '/images/character1.jpg',
+                totalXP: userXp,
+                totalScore: 0,
+                totalStars: student.total_stars ?? 0,
+                assignedWorldId: assignedWorld,
+              });
+              setShowSplash(false);
+              setShowWelcomeModal(false);
+              if (numericId > 0) {
+                fetchUserProgressFromDB(numericId);
+              }
+              hydratedStudent = true;
+            }
+          } else if (storedOrgId) {
+            setUserContext((prev) => ({
+              ...prev,
+              organisationId: storedOrgId,
+            }));
+          }
+        }
+      } catch (e) {}
+      if (!hydratedStudent) {
+        const timer = setTimeout(() => {
+          setIsGlobalLoading(false);
+        }, 250);
+        return () => clearTimeout(timer);
+      }
     }
   }, []);
 
@@ -1207,8 +1257,9 @@ export default function Home() {
           id: data.user.id || 1,
           username: data.user.username || 'Explorer',
           role: (data.user.role === 'admin' ? 'admin' : 'user') as 'admin' | 'user',
-          groupId: data.user.group_id || 1,
-          groupName: data.user.group_name || 'Jungle Explorers Group A',
+          organisationId: data.user.organisation_id || '',
+          groupId: data.user.group_id || 0,
+          groupName: data.user.group_name || 'Workspace Leaderboard',
           avatar: data.user.avatar || '/images/character1.jpg',
           totalXP: userXp,
           totalScore: 0,
@@ -1509,6 +1560,7 @@ export default function Home() {
                   onClose={() => setActiveTab('studio')}
                   groupId={userContext.groupId}
                   groupName={userContext.groupName}
+                  organisationId={userContext.organisationId}
                 />
               </MotionRise>
             </div>

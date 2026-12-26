@@ -35,7 +35,7 @@ The ecosystem consists of:
 4. **Classroom Pro** (`classroompro` / `service_classroompro`) — Learning management, learning materials, assessments and student learning activities (`https://classroom.resultspro.ng`).
 5. **Tutors Pro** (`tutorspro` / `service_tutorspro`) — Tutoring, tutor discovery and tutoring workflows (`https://tutors.resultspro.ng`).
 6. **Puzzle Pro** (`puzzlepro` / `service_puzzlepro`) — Interactive educational exercises, editorial landing (`/`), and Code Studio (`/studio`, `https://games.resultspro.ng`).
-7. **Voice AI Platform** (`service_voiceai` — `:8085`) — Shared Ofia Voice / Scholars Voice microservice powering **CampusPRO Operational Support** (`scholars_ng/web_app` + `service_campuspro`: AI Admissions, Parent Engagement, Fees & Receivables, Internal Staff Assistant) and **ClassroomPRO Learning Support** (`classroompro` + `service_classroompro`: `VoiceTutorView`, `AskAITutorDrawer`, `VoiceLearningOversightView`). Uses **Voicebip-only PSTN** (`https://api.voicebip.com/v1/calls`, `sip.voicebip.com:5060`) + **Gemini / Vertex AI Express** (`AQ.*`, `gemini-2.5-flash`) multi-provider LLM routing with deterministic fallback. Governed by `.agents/skills/voice-ai-platform/SKILL.md` and `.agents/skills/voice-ai-education/SKILL.md`, with centralized `tenant_voice_wallets`/`voice_usage_ledger` and `enabled_modules` (`voice_education`, `voice_learning`) in `service_users`, and Law #3 formative-only boundaries (ClassroomPRO Voice Tutor never mutates `campus_official_exam_scores`).
+7. **Voice AI Platform** (`service_voiceai` — `:8085`, Render: `https://resultspro-service-voiceai.onrender.com`) — Shared Ofia Voice / Scholars Voice microservice powering **CampusPRO Operational Support** (`scholars_ng/web_app` + `service_campuspro`: AI Admissions, Parent Engagement, Fees & Receivables, Internal Staff Assistant) and **ClassroomPRO Learning Support** (`classroompro` + `service_classroompro`: `VoiceTutorView`, `AskAITutorDrawer`, `VoiceLearningOversightView`). Uses **Voicebip-only PSTN** (`https://api.voicebip.com/v1/calls`, `sip.voicebip.com:5060`) + **Gemini / Vertex AI Express** (`AQ.*`, `gemini-2.5-flash`) multi-provider LLM routing with deterministic fallback. Governed by `.agents/skills/voice-ai-platform/SKILL.md` and `.agents/skills/voice-ai-education/SKILL.md`, with centralized `tenant_voice_wallets`/`voice_usage_ledger` and `enabled_modules` (`voice_education`, `voice_learning`) in `service_users`, and Law #3 formative-only boundaries (ClassroomPRO Voice Tutor never mutates `campus_official_exam_scores`).
 *(Note: `service_users` is the central identity & billing engine and `scholars_ng/mobile_app` is the companion mobile app. Production backend services run on `https://resultspro-service-{users,campuspro,resultspro,classroompro,tutorspro,puzzlepro}.vercel.app`, while `*.onrender.com` is the dev backend deployment. **`examspro` and `coursespro` are OUT OF SCOPE of the CampusPRO integration matrix and must NOT be integrated with CampusPRO.**)*
 *(Standalone CoursesPRO note: **CoursesPRO** (`coursespro` / `service_coursespro`, BuilderOS Cohort LMS) is tested as a standalone product integrated ONLY with `service_users` — HS256 `JWT_SECRET` parity, `/api/public/tenant/resolve`, subscription plan storage quotas, and Paystack billing. Consult `.agents/skills/coursespro/SKILL.md` and `coursespro/COURSESPRO_TESTING_GUIDE.html` for its full domain and media QA coverage.)*
 
@@ -233,3 +233,29 @@ Begin in read-only discovery mode:
 5. Create `docs/release/` if it does not exist.
 6. Create the initial `docs/release/PROJECT_INVENTORY.md` and `docs/release/RELEASE_STATUS.md`.
 7. Report your findings and propose the first manageable batch of tests.
+
+## 16. TODOIST LIVE SYNC (`ReedBreedCC`)
+
+- **Connection:** Provided by workspace plugin `.agents/plugins/todoist-qa/` (`todoist` MCP server at `https://ai.todoist.net/mcp`, authenticated via OAuth as `ifeanyireed@gmail.com`).
+- **Project & Sections:** Mirror all 4 trackers in `docs/release/` into Todoist project **`ReedBreedCC`** (ID `6gR7R5FJR8JFgv5P`) with 4 dedicated QA sections:
+  1. `QA: Release Phases` (`RELEASE_STATUS.md`)
+  2. `QA: Bugs` (`BUG_REGISTER.md`)
+  3. `QA: Frontend Tests` (`FRONTEND_TEST_REPORT.md`)
+  4. `QA: Module Test Matrix` (`MODULE_TEST_MATRIX.md`)
+- **Automatic Sync Hooks:** `.agents/plugins/todoist-qa/hooks.json` watches `write_file`/`edit_file` calls via `PostToolUse` and, when any of the 4 tracked `docs/release/*.md` files change, uses a `Stop` hook (`qa_todoist_diff.py hook-stop`) to prompt the agent to sync before ending the turn.
+
+### Automatic Sync Protocol (After Any Edit to `docs/release/*.md`)
+1. Run `python3 .agents/skills/qa-orchestrator/scripts/qa_todoist_diff.py status` to get the JSON diff.
+2. Ensure project `ReedBreedCC` (`6gR7R5FJR8JFgv5P`) and the 4 QA sections exist via `todoist` MCP tools.
+3. Apply each item in `changes`:
+   - **Deduplicate** against existing tasks in the project by stable ID prefix (`[PHASE-N]`, `[BUG-NNN]`, `[FT-NNN]`, `[NG-01]`, etc.) before creating. Do not touch non-QA tasks in `ReedBreedCC`.
+   - `added`: Create the task in its matching section with priority (`p1`–`p4`) and labels; if `completed: true`, immediately close/complete it in Todoist so completed history is accurate.
+   - `completed`: Update description/status and close/complete the task in Todoist.
+   - `reopened`: Reopen the task in Todoist and update description/priority.
+   - `updated`: Update title, description, priority, and labels in Todoist.
+4. Run `python3 .agents/skills/qa-orchestrator/scripts/qa_todoist_diff.py mark-synced` once Todoist is updated.
+
+### Initial Bootstrap & Two-Way Pull
+- **Bootstrap Sync:** Run `python3 .agents/skills/qa-orchestrator/scripts/qa_todoist_diff.py status --full`, populate all 4 sections (closing already-passed/fixed tasks so Completed vs Remaining is accurate from day 1), and run `mark-synced`.
+- **Two-Way Pull / Progress Check:** When the developer asks to check Todoist or pull tasks they checked off in Todoist, query active & completed tasks in `ReedBreedCC` (`6gR7R5FJR8JFgv5P`) via `todoist` MCP, reconcile with `docs/release/`, update the markdown trackers with evidence/confirmation, and run `mark-synced`.
+- **Secret Hygiene:** Never write JWTs, API keys, passwords, or `.env` values into Todoist task titles, descriptions, or comments.

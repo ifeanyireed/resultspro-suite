@@ -11,8 +11,8 @@ const footerSections = [
     links: [
       { label: 'Code Studio', href: '/studio' },
       { label: 'Student Access Codes', href: '/codes' },
-      { label: 'School Portal', href: '/schools' },
-      { label: 'Family Portal', href: '/families' },
+      { label: 'School Portal', href: '/controls' },
+      { label: 'Family Portal', href: '/controls' },
       { label: 'Setup & Onboarding', href: '/onboard' },
     ],
   },
