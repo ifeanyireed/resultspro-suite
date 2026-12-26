@@ -174,6 +174,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   const rawBgPath = level.bgImage || `/${level.worldId || 1}_${level.adventureId || 1}_${level.levelNumber || level.id || 1}.svg`;
   const bgCdnUrl = getCdnUrl(rawBgPath);
+  const [bgFallbackStep, setBgFallbackStep] = useState<number>(0);
+
+  React.useEffect(() => {
+    setBgFallbackStep(0);
+  }, [bgCdnUrl]);
+
+  const resolvedBgUrl = React.useMemo(() => {
+    if (bgFallbackStep === 0) return bgCdnUrl;
+    const worldId = level.worldId || selectedWorldId || 1;
+    const levelIdx = ((Math.max(1, level.levelNumber || level.id || 1) - 1) % 12) + 1;
+    if (bgFallbackStep === 1) {
+      return getCdnUrl(worldId >= 2 ? '/2_1_1.svg' : `/1_1_${levelIdx}.svg`);
+    }
+    return getCdnUrl('/full_maze.jpeg');
+  }, [bgFallbackStep, bgCdnUrl, level.worldId, selectedWorldId, level.levelNumber, level.id]);
 
   // Detached Floating Figma Track Mapper Modal State
   const [calibrationMode, setCalibrationMode] = useState(false);
@@ -487,14 +502,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }`}
         >
           {/* Dynamic Level-Specific SVG / JPEG Background Artwork */}
-          <Image 
-            src={bgCdnUrl} 
-            alt={level.title || "Level Maze Artwork"} 
-            fill 
-            unoptimized
-            className="object-cover opacity-95 filter brightness-105 saturate-110 pointer-events-none select-none"
-            priority
-          />
+          {bgFallbackStep < 3 && (
+            <Image
+              src={resolvedBgUrl}
+              alt={level.title || "Level Maze Artwork"}
+              fill
+              unoptimized
+              onError={() => setBgFallbackStep((prev) => Math.min(3, prev + 1))}
+              className="object-cover opacity-95 filter brightness-105 saturate-110 pointer-events-none select-none"
+              priority
+            />
+          )}
 
           {/* Connected Waypoint Track Path Polyline Overlay - Only visible during Track Mapper calibration */}
           {calibrationMode && (

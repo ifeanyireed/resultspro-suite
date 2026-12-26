@@ -1,7 +1,11 @@
-export const CDN_BASE_URL = (process.env.NEXT_PUBLIC_CDN_URL || '').replace(/\/+$/, '');
+export const CDN_BASE_URL = (
+  process.env.NEXT_PUBLIC_CDN_URL ||
+  'https://res.cloudinary.com/qsdwzejd/image/upload/f_auto,q_auto/puzzlepro/assets'
+).replace(/\/+$/, '');
 
 // Unique version key to manage browser and CDN cache invalidation deterministically
-const ASSET_VERSION_KEY = process.env.NEXT_PUBLIC_BUILD_VERSION || '2.1.1_v1';
+const ASSET_VERSION_KEY = process.env.NEXT_PUBLIC_BUILD_VERSION || '2.2.0';
+const CLOUDINARY_ASSET_VERSION = 'v1798328300';
 
 export const CHARACTER_AVATARS_CDN = Array.from(
   { length: 20 },
@@ -43,13 +47,17 @@ export function getCdnUrl(assetPath: string, cacheBust: boolean = true): string 
   // Route through external Cloudinary CDN whenever configured
   if (CDN_BASE_URL) {
     let base = CDN_BASE_URL;
-    if (
-      base.includes('res.cloudinary.com') &&
-      base.includes('/image/upload') &&
-      !base.includes('f_auto') &&
-      /\.(jpe?g|png|webp)$/i.test(cleanPath)
-    ) {
-      base = base.replace('/image/upload', '/image/upload/f_auto,q_auto');
+    if (base.includes('res.cloudinary.com') && base.includes('/image/upload')) {
+      if (!base.includes('f_auto') && /\.(jpe?g|png|webp)$/i.test(cleanPath)) {
+        base = base.replace('/image/upload', '/image/upload/f_auto,q_auto');
+      }
+      if (!/\/v\d+\//.test(base)) {
+        if (base.includes('/puzzlepro/')) {
+          base = base.replace('/puzzlepro/', `/${CLOUDINARY_ASSET_VERSION}/puzzlepro/`);
+        } else {
+          base = `${base}/${CLOUDINARY_ASSET_VERSION}`;
+        }
+      }
     }
     return `${base}${encodeURI(cleanPath)}${query}`;
   }

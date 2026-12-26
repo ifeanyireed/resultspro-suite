@@ -55,6 +55,7 @@ export default function Home() {
   const [totalXP, setTotalXP] = useState(0);
 
   const [showSplash, setShowSplash] = useState(true);
+  const [bgImgFailed, setBgImgFailed] = useState(false);
   const [embedError, setEmbedError] = useState<string | null>(null);
   const [googleAdsEnabled, setGoogleAdsEnabled] = useState<boolean>(false);
   const [isVerifyingEmbed, setIsVerifyingEmbed] = useState<boolean>(false);
@@ -1337,13 +1338,16 @@ export default function Home() {
 
       {/* Background Image */}
       <div className="fixed inset-0 z-0 overflow-hidden bg-slate-950">
-        <Image
-          src={getCdnUrl('/full_maze.jpeg')}
-          alt="Full Maze Background"
-          fill
-          className="object-cover object-center opacity-35"
-          priority
-        />
+        {!bgImgFailed && (
+          <Image
+            src={getCdnUrl('/full_maze.jpeg')}
+            alt="Full Maze Background"
+            fill
+            onError={() => setBgImgFailed(true)}
+            className="object-cover object-center opacity-35"
+            priority
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/55 to-slate-950/85" />
       </div>
 
