@@ -287,6 +287,39 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* White Section: White-Label iFrame Embed for School Portals */}
+      <section className="section-py bg-white border-b border-gray-200">
+        <div className="container-nets">
+          <MotionRise className="nets-card p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="overline">For Schools &amp; Partner LMS Portals</div>
+              <h2 className="text-d4 fw-400 text-gray-900">
+                Embed PuzzlePRO Directly in Your School Portal
+              </h2>
+              <p className="text-sm text-muted leading-relaxed">
+                Already running a school website or LMS? Drop one signed <code className="px-1.5 py-0.5 bg-gray-100 rounded text-navy">&lt;iframe&gt;</code> snippet into your portal with domain whitelisting, passwordless 8-digit student access codes, and an ad-free white-label experience on paid school plans.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link href="/schools/settings" className="btn btn-navy btn-sm">
+                  Configure Embed &amp; Plan
+                </Link>
+                <Link href="/onboard/school" className="btn btn-red btn-sm">
+                  Onboard Your School
+                </Link>
+              </div>
+            </div>
+            <div className="lg:col-span-5 bg-slate-900 text-slate-100 p-5 rounded-2xl border border-slate-800 font-mono text-xs overflow-x-auto space-y-2">
+              <div className="text-[11px] uppercase tracking-wider text-amber-300 font-sans font-semibold">
+                1-Line Signed iFrame Snippet
+              </div>
+              <code className="block break-all text-slate-200">
+                {`<iframe src="https://games.resultspro.ng/embed?org_token=EMB.your_signed_token" width="100%" height="750px" frameborder="0" allowfullscreen></iframe>`}
+              </code>
+            </div>
+          </MotionRise>
+        </div>
+      </section>
+
       {/* White Section: Headquarters & Contact */}
       <section className="section-py bg-white border-b border-gray-200">
         <div className="container-nets">

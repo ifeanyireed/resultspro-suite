@@ -18,6 +18,7 @@ import {
   IconLayoutDashboard,
   IconPlus,
   IconX,
+  IconSettings,
 } from "@tabler/icons-react";
 import { PuzzleProDashboardLayout, DashboardMenuItem } from "@/components/layout/ModernDashboardLayout";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
@@ -249,6 +250,7 @@ export default function PuzzleProSchoolsConsole() {
   const schoolMenuItems: DashboardMenuItem[] = [
     { key: "schools", label: "Dashboard", icon: <IconLayoutDashboard className="w-6 h-6" />, href: orgId ? `/schools?orgId=${orgId}` : "/schools" },
     { key: "codes", label: "Students & Codes", icon: <IconKey className="w-6 h-6" />, href: orgId ? `/schools/students?orgId=${orgId}` : "/schools/students" },
+    { key: "settings", label: "Settings & Billing", icon: <IconSettings className="w-6 h-6" />, href: orgId ? `/schools/settings?orgId=${orgId}` : "/schools/settings" },
   ];
 
   return (

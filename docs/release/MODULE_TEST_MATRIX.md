@@ -133,8 +133,8 @@
 | `PP-02` | Platform Controls Admin | `/controls` | Admin login + forgot/reset password code flow; CRUD organisations & toggle Google Ads; batch-import/CRUD users & assign Worlds 1–6; manage subscriptions & seats | `PENDING` |
 | `PP-03` | Onboarding | `/onboard`, `/onboard/{school,teacher,parent,agent}`, `/onboarding` | Complete school/teacher/parent/agent onboarding flows | `PENDING` |
 | `PP-04` | Interactive Code Studio, Worlds 1–6 & Redis Streaks | `/studio` | Switch `customizer`, `map` (Worlds 1–6, 636 adventures) & `studio` (Blockly + `GameCanvas`); complete level (`POST /api/v1/player/events`) verifying `GREATEST(stars/score)`, XP, Redis streak & `ZREVRANK` leaderboard; test admin waypoints | `PENDING` |
-| `PP-05` | Schools Console & Families Portal | `/schools`, `/schools/students`, `/families`, `/families/children` | Add/edit/delete students & wards; assign Worlds 1–6 (`PUT /api/v1/users/world`); sync CampusPRO students (`POST /api/v1/users/sync-tenant`); print access codes; poll progress | `PENDING` |
-| `PP-06` | White-Label Iframe Embed & Origin Guard | `/embed`, `/studio` (`embed` mode) | Verify signed iframe handshake (`/api/v1/embed/verify` + `postMessage`); confirm unauthorized parent origin renders refusal screen | `PENDING` |
+| `PP-05` | Schools Console, Settings & Families Portal | `/schools`, `/schools/students`, `/schools/settings`, `/families`, `/families/children` | Add/edit/delete students & wards, assign Worlds 1–6 (`PUT /api/v1/users/world`), sync CampusPRO students & print codes; on `/schools/settings`, save authorised domain (`POST /api/v1/organisations/profile`), rotate `EMB.*` token, toggle Live Preview, check seat bar/ad-free status & Paystack checkout | `PENDING` |
+| `PP-06` | White-Label Iframe Embed, Origin Guard & Landing Docs | `/embed`, `/studio`, `/`, `landing_page` (`/puzzlepro`, `/pricing`) | Verify `/embed?org_token=EMB.*` mounts `StudioPage`, `GET /api/v1/embed/verify` returns `entitlements` on whitelisted origin vs `403` refusal screen on unauthorized host, `TestPuzzleEmbedToken*` passes, and landing/pricing pages document embed & ad-free studio | `PENDING` |
 
 ---
 

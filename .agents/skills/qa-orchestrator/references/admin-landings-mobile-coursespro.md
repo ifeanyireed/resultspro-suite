@@ -48,8 +48,8 @@ Exhaustive QA specification for **Admin / Agent / Support** (`admin/` + `service
 
 ### 1. Main Suite Marketing Site (`landing_page/`, `https://resultspro.ng`)
 - **Home, Editorial & Ads:** `/`, `/sample-home`, `/about`, `/careers`, `/ican` (standalone ad funnel), `/contact`, `/support`, `/privacy`, `/terms`, plus global **`FloatingChat`** (`WS /api/v1/support/ws`).
-- **8 Product Showcases:** `/campuspro` (`CampusProModulesGrid` — 20-module searchable, 5-category filterable showcase + deep-dive drawer), `/resultspro`, `/classroompro`, `/examspro`, `/coursespro`, `/tutorspro`, `/puzzlepro`, `/scholars_ng`.
-- **Pricing (`/pricing`):** Dual interactive tables — `PricingSection` (`School`, `Family`, `Agent` + billing toggle) & `ProductPricingSection` (7 product tabs) fed by `GET /api/v1/billing/plans`.
+- **8 Product Showcases:** `/campuspro` (`CampusProModulesGrid` — 20-module searchable, 5-category filterable showcase + deep-dive drawer), `/resultspro`, `/classroompro`, `/examspro`, `/coursespro`, `/tutorspro`, `/puzzlepro` (documents **White-Label iFrame Embed for School Portals** with `https://games.resultspro.ng/schools` CTAs), `/scholars_ng`.
+- **Pricing (`/pricing`):** Dual interactive tables — `PricingSection` (`School`, `Family`, `Agent` + billing toggle) & `ProductPricingSection` (7 product tabs; PuzzlePRO `SCHOOL STARTER` & `SCHOOL PRO` list `'White-Label iFrame Embed for School Portal'` and `'Ad-Free Student Coding Studio'`) fed by `GET /api/v1/billing/plans`.
 - **Enterprise Demo (`/demo`):** 5-step wizard (`DemoBookingFlow`) -> `POST /api/demo` -> `POST /api/v1/public/demo-booking` -> generates `DEMO-RP-XXXX`.
 - **Unified Onboarding (`@landing/*`):** `/onboard`, `/onboard/school` (8 steps + Termii SMS OTP), `/onboard/parent` (6 steps), `/onboard/teacher` (4 steps), `/onboard/agent` (5 steps).
 - **Blog (`/blog`, `/blog/[slug]`):** Category/search, Markdown + LaTeX, view counter, comments, newsletter subscribe.

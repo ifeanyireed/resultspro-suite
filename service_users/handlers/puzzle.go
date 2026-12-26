@@ -417,8 +417,12 @@ func HandlePlayerOrganisations(w http.ResponseWriter, r *http.Request) {
 			org.ID = fmt.Sprintf("org_%d", time.Now().Unix()%1000000)
 			isNew = true
 		}
-		if org.Token == "" {
-			org.Token = fmt.Sprintf("TOKEN_%s_%d", strings.ToUpper(strings.ReplaceAll(org.Name, " ", "")[:min(4, len(org.Name))]), rand.Intn(9000)+1000)
+		if isNew || org.Token == "" || !strings.HasPrefix(org.Token, "EMB.") {
+			if signedEmbedToken, genErr := utils.GenerateSignedEmbedToken(org.ID, 0); genErr == nil && signedEmbedToken != "" {
+				org.Token = signedEmbedToken
+			} else if org.Token == "" {
+				org.Token = fmt.Sprintf("TOKEN_%s_%d", strings.ToUpper(strings.ReplaceAll(org.Name, " ", "")[:min(4, len(org.Name))]), rand.Intn(9000)+1000)
+			}
 		}
 		if org.Password == "" {
 			org.Password = "school123"
@@ -436,6 +440,7 @@ func HandlePlayerOrganisations(w http.ResponseWriter, r *http.Request) {
 				contact_email = EXCLUDED.contact_email,
 				contact_phone = EXCLUDED.contact_phone,
 				logo_url = EXCLUDED.logo_url,
+				token = CASE WHEN EXCLUDED.token LIKE 'EMB.%' THEN EXCLUDED.token ELSE puzzle_organisations.token END,
 				google_ads_enabled = EXCLUDED.google_ads_enabled,
 				type = EXCLUDED.type
 		`, org.ID, org.Name, org.Domain, org.ContactEmail, org.ContactPhone, org.Password, org.LogoURL, org.Token, org.GoogleAdsEnabled, org.Type)
@@ -446,8 +451,7 @@ func HandlePlayerOrganisations(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if isNew && org.ContactEmail != "" {
-			signedEmbedToken, _ := utils.GenerateSignedEmbedToken(org.ID, 0)
-			utils.DefaultPuzzleMailer.SendWelcomeEmail(org.ContactEmail, org.Name, org.Type, org.Password, signedEmbedToken)
+			utils.DefaultPuzzleMailer.SendWelcomeEmail(org.ContactEmail, org.Name, org.Type, org.Password, org.Token)
 		}
 
 		utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
@@ -1245,6 +1249,44 @@ func HandlePlayerResetPassword(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func extractEmbedOriginHost(raw string) string {
+	raw = strings.TrimSpace(strings.ToLower(raw))
+	if raw == "" {
+		return ""
+	}
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	host := strings.ToLower(strings.TrimSpace(parsed.Hostname()))
+	return strings.TrimPrefix(host, "www.")
+}
+
+func isEmbedOriginAllowed(callerHost, allowedDomain string) bool {
+	if callerHost == "" {
+		return true
+	}
+	// Always allow first-party ResultsPRO / Scholars.ng and local dev origins
+	if callerHost == "localhost" ||
+		callerHost == "127.0.0.1" ||
+		strings.HasSuffix(callerHost, ".localhost") ||
+		strings.HasSuffix(callerHost, ".nip.io") ||
+		callerHost == "resultspro.ng" ||
+		strings.HasSuffix(callerHost, ".resultspro.ng") ||
+		callerHost == "scholars.ng" ||
+		strings.HasSuffix(callerHost, ".scholars.ng") {
+		return true
+	}
+	normalizedAllowed := extractEmbedOriginHost(allowedDomain)
+	if normalizedAllowed == "" || normalizedAllowed == "*" {
+		return true
+	}
+	return callerHost == normalizedAllowed || strings.HasSuffix(callerHost, "."+normalizedAllowed)
+}
+
 func HandlePlayerVerifyEmbedToken(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
 	payload, err := utils.VerifySignedEmbedToken(token)
@@ -1273,9 +1315,51 @@ func HandlePlayerVerifyEmbedToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	rawOrigin := r.URL.Query().Get("origin")
+	if strings.TrimSpace(rawOrigin) == "" {
+		rawOrigin = r.Header.Get("Origin")
+	}
+	if strings.TrimSpace(rawOrigin) == "" {
+		rawOrigin = r.Header.Get("Referer")
+	}
+	callerHost := extractEmbedOriginHost(rawOrigin)
+	if !isEmbedOriginAllowed(callerHost, org.Domain) {
+		utils.JSONResponse(w, http.StatusForbidden, map[string]interface{}{
+			"valid": false,
+			"error": fmt.Sprintf("Origin '%s' is not authorized for '%s'. Whitelist this domain in School Settings.", callerHost, org.Name),
+		})
+		return
+	}
+
+	planName := "School Starter"
+	subStatus := "active"
+	seats := 500
+	_ = db.DB.QueryRowContext(ctx, `
+		SELECT plan_name, status, seats
+		FROM puzzle_subscriptions
+		WHERE organisation_id = $1
+		ORDER BY created_at DESC
+		LIMIT 1
+	`, org.ID).Scan(&planName, &subStatus, &seats)
+
 	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
 		"valid":        true,
 		"organisation": org,
+		"entitlements": map[string]interface{}{
+			"google_ads_enabled": org.GoogleAdsEnabled,
+			"plan_name":          planName,
+			"status":             subStatus,
+			"seats":              seats,
+			"allowed_worlds":     []int{1, 2, 3, 4, 5, 6},
+			"allowed_domain":     org.Domain,
+		},
+		"token_info": map[string]interface{}{
+			"is_signed": true,
+			"minimal_payload": map[string]interface{}{
+				"org_id": payload.OrgID,
+				"exp":    payload.Expiration,
+			},
+		},
 	})
 }
 
@@ -1298,6 +1382,11 @@ func HandlePlayerGenerateEmbedToken(w http.ResponseWriter, r *http.Request) {
 		utils.JSONError(w, http.StatusInternalServerError, "Failed generating embed token")
 		return
 	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	_, _ = db.DB.ExecContext(ctx, `UPDATE puzzle_organisations SET token = $1 WHERE id = $2`, token, req.OrgID)
+
 	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
 		"success": true,
 		"token":   token,

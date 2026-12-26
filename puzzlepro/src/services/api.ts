@@ -305,7 +305,12 @@ export interface EmbedVerificationResponse {
 
 export async function verifyEmbedToken(token: string): Promise<EmbedVerificationResponse> {
   try {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    let origin = typeof window !== 'undefined' ? window.location.origin : '';
+    if (typeof window !== 'undefined' && window.self !== window.top && document.referrer) {
+      try {
+        origin = new URL(document.referrer).origin;
+      } catch {}
+    }
     const res = await fetch(
       `${PLAYER_SERVICE_URL}/api/v1/embed/verify?token=${encodeURIComponent(token)}&origin=${encodeURIComponent(origin)}`
     );
@@ -316,6 +321,68 @@ export async function verifyEmbedToken(token: string): Promise<EmbedVerification
       valid: false,
       error: 'Network error verifying iFrame embed token',
     };
+  }
+}
+
+export async function generateEmbedToken(orgId: string, durationDays = 365): Promise<string | null> {
+  try {
+    const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/embed/generate-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ org_id: orgId, duration_days: durationDays }),
+    });
+    const data = await res.json();
+    if (data && data.success && data.token) {
+      return String(data.token);
+    }
+  } catch {}
+  return null;
+}
+
+export interface BillingPlan {
+  id: string;
+  name: string;
+  app_module?: string;
+  monthly_price: number;
+  annual_price: number;
+  currency?: string;
+  max_students?: number;
+  features?: string[] | string;
+}
+
+export async function fetchBillingPlans(appModule = 'PuzzlePRO'): Promise<BillingPlan[]> {
+  try {
+    const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/billing/plans?app_module=${encodeURIComponent(appModule)}`);
+    const data = await res.json();
+    if (data && data.success && Array.isArray(data.plans)) {
+      return data.plans;
+    }
+  } catch {}
+  return [];
+}
+
+export async function initializePlanCheckout(
+  packId: string,
+  callbackUrl: string,
+  accessToken: string
+): Promise<{ authorizationUrl?: string; error?: string }> {
+  try {
+    const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/billing/initialize`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ packId, callbackUrl, type: 'PLAN' }),
+    });
+    const data = await res.json();
+    const authorizationUrl = data?.authorization_url || data?.data?.authorization_url;
+    if (res.ok && authorizationUrl) {
+      return { authorizationUrl };
+    }
+    return { error: data?.error || data?.message || 'Unable to initialize plan checkout' };
+  } catch {
+    return { error: 'Network error initializing checkout' };
   }
 }
 

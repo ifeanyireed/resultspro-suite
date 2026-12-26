@@ -35,6 +35,11 @@ const FEATURES = [
     icon: IconTrophy,
     title: 'School & Multi-Campus XP Leaderboards',
     desc: 'Track algorithmic badges, level completion percentages, and live school XP leaderboards across all synced class cohorts and family portals.'
+  },
+  {
+    icon: IconPuzzle,
+    title: 'White-Label iFrame Embed for School Portals',
+    desc: 'Embed PuzzlePRO Code Studio inside any school website or LMS with one signed iframe tag, domain origin whitelisting, 8-digit student codes, and ad-free paid school plans.'
   }
 ];
 
@@ -60,7 +65,7 @@ export default function PuzzleProPage() {
             </p>
             
             <div className="flex flex-col sm:flex-row items-center gap-4 mt-10">
-              <Link href="https://www.learn2earnhq.com/schools" className="btn w-full sm:w-auto" style={{ backgroundColor: 'var(--color-nets-red)', color: '#0D1060', fontWeight: 700, padding: '1rem 2rem', fontSize: '1rem' }}>
+              <Link href="https://games.resultspro.ng/schools" className="btn w-full sm:w-auto" style={{ backgroundColor: 'var(--color-nets-red)', color: '#0D1060', fontWeight: 700, padding: '1rem 2rem', fontSize: '1rem' }}>
                 Visit PuzzlePRO
               </Link>
               <Link href="#features" className="btn btn-outline-white w-full sm:w-auto text-center" style={{ padding: '1rem 2rem', fontSize: '1rem' }}>
@@ -88,6 +93,7 @@ export default function PuzzleProPage() {
                   'Progressive difficulty scaling',
                   'Support for multiple campuses/hubs',
                   'Frictionless 8-digit access codes',
+                  'One-line white-label iFrame embed for school portals & LMS',
                   'Comprehensive XP & milestone tracking'
                 ].map((item, i) => (
                   <li key={i} className="flex items-start gap-3">
@@ -135,7 +141,7 @@ export default function PuzzleProPage() {
         <MotionRise className="container-nets relative z-10 text-center max-w-3xl mx-auto">
           <h2 className="text-4xl fw-600 mb-6">Ready to empower your students?</h2>
           <p className="text-xl text-white/70 mb-10">Discover why schools trust PuzzlePRO to deliver engaging coding curriculum.</p>
-          <Link href="https://www.learn2earnhq.com/schools" className="btn inline-flex items-center gap-2" style={{ backgroundColor: 'var(--color-nets-red)', color: '#0D1060', fontWeight: 700, padding: '1rem 2.5rem', fontSize: '1.125rem' }}>
+          <Link href="https://games.resultspro.ng/schools" className="btn inline-flex items-center gap-2" style={{ backgroundColor: 'var(--color-nets-red)', color: '#0D1060', fontWeight: 700, padding: '1rem 2.5rem', fontSize: '1.125rem' }}>
             Learn More on PuzzlePRO <IconArrowRight size={20} />
           </Link>
         </MotionRise>

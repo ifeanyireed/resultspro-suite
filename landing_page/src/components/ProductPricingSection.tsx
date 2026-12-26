@@ -287,6 +287,8 @@ const defaultProductPlans: Record<string, any[]> = {
         'Up to 500 Students',
         'Educator Portal & Class Rosters',
         'Passwordless 8-Digit Student Access Codes',
+        'White-Label iFrame Embed for School Portal',
+        'Ad-Free Student Coding Studio',
         'School Coding Leaderboards'
       ],
       cta: 'Start with Starter',
@@ -302,6 +304,8 @@ const defaultProductPlans: Record<string, any[]> = {
       features: [
         'Unlimited Students',
         'Inter-House & Inter-School Coding Leagues',
+        'White-Label iFrame Embed for School Portal',
+        'Ad-Free Student Coding Studio',
         'Full STEM Curriculum Integration',
         'Dedicated Support'
       ],

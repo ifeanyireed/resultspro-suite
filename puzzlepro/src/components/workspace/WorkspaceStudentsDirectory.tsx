@@ -9,6 +9,7 @@ import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
   IconKey,
   IconLayoutDashboard,
+  IconSettings,
   IconPlayerPlay,
   IconPlus,
   IconCopy,
@@ -211,6 +212,16 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
       icon: <IconKey className="w-6 h-6" />,
       href: directoryHref,
     },
+    ...(isSchool
+      ? [
+          {
+            key: "settings",
+            label: "Settings & Billing",
+            icon: <IconSettings className="w-6 h-6" />,
+            href: orgId ? `/schools/settings?orgId=${orgId}` : "/schools/settings",
+          },
+        ]
+      : []),
   ];
 
   const openAddModal = () => {
