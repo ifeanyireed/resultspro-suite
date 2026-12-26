@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getStoredAccessToken, hydrateClientSession, clearClientSession } from "@/lib/auth/clientSession";
-import { fetchOrganisations, fetchUsers, saveUser, assignWorld } from "@/services/api";
+import { fetchOrganisations, fetchUsers, fetchGroups, saveUser, assignWorld, type GroupApiItem } from "@/services/api";
 import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
   IconTrophy,
@@ -18,6 +18,8 @@ import {
   IconPlus,
   IconX,
   IconSettings,
+  IconCopy,
+  IconExternalLink,
 } from "@tabler/icons-react";
 import { PuzzleProDashboardLayout, DashboardMenuItem } from "@/components/layout/ModernDashboardLayout";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
@@ -92,6 +94,8 @@ export default function PuzzleProFamiliesConsole() {
   const [newChildEmail, setNewChildEmail] = useState("");
   const [newChildWorldId, setNewChildWorldId] = useState<number>(1);
   const [isSavingChild, setIsSavingChild] = useState(false);
+  const [groups, setGroups] = useState<GroupApiItem[]>([]);
+  const [copiedGroupKey, setCopiedGroupKey] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -135,11 +139,13 @@ export default function PuzzleProFamiliesConsole() {
     Promise.all([
       fetchOrganisations(undefined, resolvedOrgId),
       fetchUsers(resolvedOrgId),
+      fetchGroups(resolvedOrgId),
     ])
-      .then(async ([orgs, fetchedUsers]) => {
+      .then(async ([orgs, fetchedUsers, fetchedGroups]) => {
         if (!active) return;
         const org = orgs && orgs.length > 0 ? orgs[0] : null;
         if (org) setOrganisation(org);
+        setGroups(fetchedGroups || []);
 
         const mappedWards = await Promise.all(
           (fetchedUsers || []).map(async (u: PlatformUser): Promise<SyncedWard> => {
@@ -257,6 +263,9 @@ export default function PuzzleProFamiliesConsole() {
         setNewChildName("");
         setNewChildEmail("");
         setShowAddChildModal(false);
+        if (groups.length === 0) {
+          fetchGroups(orgId).then((refreshed) => setGroups(refreshed || []));
+        }
       }
     } finally {
       setIsSavingChild(false);
@@ -281,6 +290,14 @@ export default function PuzzleProFamiliesConsole() {
       : 0;
   const leadWard = familyLeaderboard[0];
   const familyName = organisation?.name || "Family Workspace";
+  const familyGroupCode = groups[0]?.code || "";
+
+  const handleCopyGroupText = (key: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedGroupKey(key);
+    setTimeout(() => setCopiedGroupKey(null), 2000);
+  };
 
   const familyMenuItems: DashboardMenuItem[] = [
     { key: "families", label: "Dashboard", icon: <IconLayoutDashboard className="w-6 h-6" />, href: orgId ? `/families?orgId=${orgId}` : "/families" },
@@ -343,6 +360,66 @@ export default function PuzzleProFamiliesConsole() {
         </div>
 
         {/* Top Metric Cards (tutorspro 4-card aspect-square grid) */}
+        {familyGroupCode && (
+          <div className="mb-5 bg-white rounded-[1.5rem] p-4 md:p-5 shadow-sm border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <IconKey className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
+                    Family Group Code
+                  </span>
+                  <span className="font-mono text-lg font-bold tracking-widest text-gray-900">
+                    {familyGroupCode}
+                  </span>
+                </div>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Share on <span className="font-semibold text-gray-700">/codes</span> so your children can quickly look up their 8-digit studio access code.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleCopyGroupText("family-code", familyGroupCode)}
+                className="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                {copiedGroupKey === "family-code" ? (
+                  <IconCheck className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <IconCopy className="w-3.5 h-3.5" />
+                )}
+                {copiedGroupKey === "family-code" ? "Copied" : "Copy Code"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleCopyGroupText(
+                    "family-link",
+                    `${typeof window !== "undefined" ? window.location.origin : "https://games.resultspro.ng"}/codes?code=${encodeURIComponent(familyGroupCode)}`
+                  )
+                }
+                className="px-3.5 py-2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                {copiedGroupKey === "family-link" ? (
+                  <IconCheck className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <IconCopy className="w-3.5 h-3.5" />
+                )}
+                {copiedGroupKey === "family-link" ? "Link Copied" : "Copy /codes Link"}
+              </button>
+              <Link
+                href={`/codes?code=${encodeURIComponent(familyGroupCode)}`}
+                className="px-3.5 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5"
+              >
+                <IconExternalLink className="w-3.5 h-3.5" />
+                Open /codes
+              </Link>
+            </div>
+          </div>
+        )}
         <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
           {/* Card 1: Hero Accent */}
           <div className="bg-gradient-to-br from-[#146ef5] to-[#0a2e70] rounded-[1.5rem] p-6 shadow-sm flex flex-col justify-between aspect-square relative overflow-hidden group hover:-translate-y-1 transition-transform">

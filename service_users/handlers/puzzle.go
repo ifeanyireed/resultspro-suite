@@ -450,6 +450,8 @@ func HandlePlayerOrganisations(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		_ = ensureDefaultPuzzleGroupForOrg(ctx, org.ID)
+
 		if isNew && org.ContactEmail != "" {
 			utils.DefaultPuzzleMailer.SendWelcomeEmail(org.ContactEmail, org.Name, org.Type, org.Password, org.Token)
 		}
@@ -652,6 +654,10 @@ func HandlePlayerGroups(w http.ResponseWriter, r *http.Request) {
 		orgID := r.URL.Query().Get("organisation_id")
 		centreID := r.URL.Query().Get("centre_id")
 
+		if orgID != "" && orgID != "ALL" {
+			_ = ensureDefaultPuzzleGroupForOrg(ctx, orgID)
+		}
+
 		query := `
 			SELECT g.id, g.organisation_id, g.centre_id, COALESCE(c.name, ''), g.name, g.code, g.assigned_world_id, g.created_at
 			FROM puzzle_groups g
@@ -699,7 +705,7 @@ func HandlePlayerGroups(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if g.Code == "" {
-			g.Code = fmt.Sprintf("%06d", rand.Intn(900000)+100000)
+			g.Code = generateUniqueGroupCode(ctx)
 		}
 		if g.AssignedWorldID <= 0 {
 			g.AssignedWorldID = 1
@@ -897,6 +903,13 @@ func HandlePlayerUsersAdmin(w http.ResponseWriter, r *http.Request) {
 		}
 
 		u.Email = strings.TrimSpace(strings.ToLower(u.Email))
+		if u.GroupID == nil && strings.TrimSpace(u.OrganisationID) != "" {
+			if strings.TrimSpace(u.GroupName) != "" {
+				u.GroupID = ensurePuzzleGroupForCohort(ctx, u.OrganisationID, u.GroupName)
+			} else {
+				u.GroupID = ensureDefaultPuzzleGroupForOrg(ctx, u.OrganisationID)
+			}
+		}
 		if u.ID > 0 {
 			_, err := db.DB.ExecContext(ctx, `
 				UPDATE puzzle_users SET username = $1, email = $2, access_code = $3, role = $4, organisation_id = $5, group_id = $6, avatar = $7, assigned_world_id = $8
@@ -1000,6 +1013,13 @@ func HandlePlayerBatchSaveUsers(w http.ResponseWriter, r *http.Request) {
 		var gID *int = u.GroupID
 		if gID == nil && req.GroupID > 0 {
 			gID = &req.GroupID
+		}
+		if gID == nil && strings.TrimSpace(orgID) != "" {
+			if strings.TrimSpace(u.GroupName) != "" {
+				gID = ensurePuzzleGroupForCohort(ctx, orgID, u.GroupName)
+			} else {
+				gID = ensureDefaultPuzzleGroupForOrg(ctx, orgID)
+			}
 		}
 
 		u.Email = strings.TrimSpace(strings.ToLower(u.Email))

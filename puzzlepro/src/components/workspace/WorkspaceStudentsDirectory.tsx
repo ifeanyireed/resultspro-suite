@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getStoredAccessToken, hydrateClientSession, clearClientSession } from "@/lib/auth/clientSession";
-import { fetchOrganisations, fetchUsers, fetchSubscriptions, saveUser, assignWorld, deleteUser, syncTenantStudents } from "@/services/api";
+import { fetchOrganisations, fetchUsers, fetchSubscriptions, fetchGroups, saveUser, assignWorld, deleteUser, syncTenantStudents, type GroupApiItem } from "@/services/api";
 import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
   IconKey,
@@ -23,6 +23,7 @@ import {
   IconX,
   IconUsers,
   IconMail,
+  IconExternalLink,
 } from "@tabler/icons-react";
 import { PuzzleProDashboardLayout, DashboardMenuItem } from "@/components/layout/ModernDashboardLayout";
 import { MotionRise } from "@/components/ScrollRiseProvider";
@@ -86,6 +87,8 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
   const [isSyncingTenant, setIsSyncingTenant] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [seatLimit, setSeatLimit] = useState<number>(isSchool ? 500 : 5);
+  const [groups, setGroups] = useState<GroupApiItem[]>([]);
+  const [copiedGroupKey, setCopiedGroupKey] = useState<string | null>(null);
 
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<PlatformUser | null>(null);
@@ -119,7 +122,20 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
       }
     };
     verify();
-    return () => {
+    const handleCopyGroupText = (key: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedGroupKey(key);
+    setTimeout(() => setCopiedGroupKey(null), 2000);
+  };
+
+  const visibleGroups = groups.filter((g) => {
+    if (!g.code) return false;
+    if (!isSchool || cohortFilter === "ALL") return true;
+    return (g.name || "").trim().toLowerCase() === cohortFilter.trim().toLowerCase();
+  });
+
+  return () => {
       active = false;
     };
   }, [router, isSchool]);
@@ -135,13 +151,14 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
     }
 
     setIsLoading(true);
-    Promise.all([fetchOrganisations(undefined, resolvedOrgId), fetchUsers(resolvedOrgId), fetchSubscriptions()])
-      .then(([orgs, fetchedUsers, subs]) => {
+    Promise.all([fetchOrganisations(undefined, resolvedOrgId), fetchUsers(resolvedOrgId), fetchSubscriptions(), fetchGroups(resolvedOrgId)])
+      .then(([orgs, fetchedUsers, subs, fetchedGroups]) => {
         if (!active) return;
         if (orgs && orgs.length > 0) {
           setOrganisation(orgs[0]);
         }
         setUsers(fetchedUsers || []);
+        setGroups(fetchedGroups || []);
         const matchedSub = (subs || []).find((s) => s.organisationId === resolvedOrgId);
         if (matchedSub && typeof matchedSub.seats === "number") {
           setSeatLimit(matchedSub.seats);
@@ -151,7 +168,20 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
         if (active) setIsLoading(false);
       });
 
-    return () => {
+    const handleCopyGroupText = (key: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedGroupKey(key);
+    setTimeout(() => setCopiedGroupKey(null), 2000);
+  };
+
+  const visibleGroups = groups.filter((g) => {
+    if (!g.code) return false;
+    if (!isSchool || cohortFilter === "ALL") return true;
+    return (g.name || "").trim().toLowerCase() === cohortFilter.trim().toLowerCase();
+  });
+
+  return () => {
       active = false;
     };
   }, [authChecked, mode]);
@@ -178,7 +208,20 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
     return users.filter((u) => {
       if (isSchool && cohortFilter !== "ALL" && u.groupName !== cohortFilter) return false;
       if (!q) return true;
-      return (
+      const handleCopyGroupText = (key: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedGroupKey(key);
+    setTimeout(() => setCopiedGroupKey(null), 2000);
+  };
+
+  const visibleGroups = groups.filter((g) => {
+    if (!g.code) return false;
+    if (!isSchool || cohortFilter === "ALL") return true;
+    return (g.name || "").trim().toLowerCase() === cohortFilter.trim().toLowerCase();
+  });
+
+  return (
         u.name.toLowerCase().includes(q) ||
         (u.email || "").toLowerCase().includes(q) ||
         (u.groupName || "").toLowerCase().includes(q) ||
@@ -188,7 +231,20 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
   }, [users, searchQuery, cohortFilter, isSchool]);
 
   if (!authChecked) {
-    return (
+    const handleCopyGroupText = (key: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedGroupKey(key);
+    setTimeout(() => setCopiedGroupKey(null), 2000);
+  };
+
+  const visibleGroups = groups.filter((g) => {
+    if (!g.code) return false;
+    if (!isSchool || cohortFilter === "ALL") return true;
+    return (g.name || "").trim().toLowerCase() === cohortFilter.trim().toLowerCase();
+  });
+
+  return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
         Redirecting to login...
       </div>
@@ -278,6 +334,7 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
           return [...prev, saved];
         });
         setShowModal(false);
+        fetchGroups(orgId).then((refreshed) => setGroups(refreshed || []));
       }
     } finally {
       setIsSaving(false);
@@ -321,8 +378,9 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
     setSyncNotice(null);
     try {
       const res = await syncTenantStudents(orgId);
-      const refreshed = await fetchUsers(orgId);
+      const [refreshed, refreshedGroups] = await Promise.all([fetchUsers(orgId), fetchGroups(orgId)]);
       setUsers(refreshed || []);
+      setGroups(refreshedGroups || []);
       if (res.success) {
         setSyncNotice(
           res.provisioned > 0
@@ -334,6 +392,19 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
       setIsSyncingTenant(false);
     }
   };
+
+  const handleCopyGroupText = (key: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedGroupKey(key);
+    setTimeout(() => setCopiedGroupKey(null), 2000);
+  };
+
+  const visibleGroups = groups.filter((g) => {
+    if (!g.code) return false;
+    if (!isSchool || cohortFilter === "ALL") return true;
+    return (g.name || "").trim().toLowerCase() === cohortFilter.trim().toLowerCase();
+  });
 
   return (
     <PuzzleProDashboardLayout
@@ -416,6 +487,73 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
             </div>
           )}
 
+          {visibleGroups.length > 0 && (
+            <div className="mb-5 bg-white rounded-[1.5rem] p-4 md:p-5 shadow-sm border border-blue-100 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <IconKey className="w-4 h-4 text-blue-600" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                    {isSchool ? "6-Digit Class Group Codes (/codes)" : "6-Digit Family Group Code (/codes)"}
+                  </span>
+                </div>
+                <span className="text-xs text-gray-500">
+                  Use on <span className="font-semibold text-gray-700">/codes</span> to look up 8-digit studio login codes
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {visibleGroups.map((g) => {
+                  const code = g.code || "";
+                  const codeKey = `dir-code-${g.id}`;
+                  const linkKey = `dir-link-${g.id}`;
+                  return (
+                    <div
+                      key={g.id}
+                      className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+                    >
+                      {isSchool && (
+                        <span className="text-xs font-semibold text-gray-700">{g.name}:</span>
+                      )}
+                      <span className="font-mono text-sm font-bold tracking-widest text-blue-700">
+                        {code}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyGroupText(codeKey, code)}
+                        className="text-xs font-semibold text-gray-700 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedGroupKey === codeKey ? (
+                          <IconCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        ) : (
+                          <IconCopy className="w-3.5 h-3.5" />
+                        )}
+                        {copiedGroupKey === codeKey ? "Copied" : "Copy"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyGroupText(
+                            linkKey,
+                            `${typeof window !== "undefined" ? window.location.origin : "https://games.resultspro.ng"}/codes?code=${encodeURIComponent(code)}`
+                          )
+                        }
+                        className="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedGroupKey === linkKey ? "Link Copied" : "Copy Link"}
+                      </button>
+                      <Link
+                        href={`/codes?code=${encodeURIComponent(code)}`}
+                        className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-0.5"
+                      >
+                        Open
+                        <IconExternalLink className="w-3 h-3" />
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="bg-white rounded-[1.5rem] p-6 md:p-8 shadow-sm border border-gray-100">
             {isSchool && cohorts.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 mb-5">
@@ -477,7 +615,20 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
                   <tbody className="divide-y divide-gray-100 text-sm">
                     {filteredUsers.map((user) => {
                       const isVisible = showAllCodes || Boolean(revealedIds[user.id]);
-                      return (
+                      const handleCopyGroupText = (key: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedGroupKey(key);
+    setTimeout(() => setCopiedGroupKey(null), 2000);
+  };
+
+  const visibleGroups = groups.filter((g) => {
+    if (!g.code) return false;
+    if (!isSchool || cohortFilter === "ALL") return true;
+    return (g.name || "").trim().toLowerCase() === cohortFilter.trim().toLowerCase();
+  });
+
+  return (
                         <tr key={user.id} className="hover:bg-gray-50/70 transition-colors">
                           <td className="py-3.5 pr-4">
                             <div className="font-bold text-gray-900">{user.name}</div>
@@ -581,7 +732,17 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
         </div>
 
         {/* Printable Login Cards */}
-        <div className="hidden print:grid grid-cols-2 gap-4 p-4">
+        <div className="hidden print:block p-4 space-y-4">
+          {visibleGroups[0]?.code && (
+            <div className="border border-gray-300 rounded-xl p-3 text-xs text-gray-700">
+              <span className="font-bold">{orgDisplayName}</span> — 6-Digit Group Code{visibleGroups.length > 1 ? "s" : ""}:{" "}
+              <span className="font-mono font-bold">
+                {visibleGroups.map((g) => (isSchool ? `${g.name}: ${g.code}` : g.code)).join(" · ")}
+              </span>{" "}
+              (Look up at /codes)
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-4">
           {filteredUsers.map((user) => (
             <div
               key={user.id}
@@ -608,6 +769,7 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
               </div>
             </div>
           ))}
+          </div>
         </div>
 
         {/* Add / Edit Modal */}

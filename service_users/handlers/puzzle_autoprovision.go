@@ -110,6 +110,70 @@ func ensurePuzzleGroupForCohort(ctx context.Context, orgID, groupName string) *i
 	return &gID
 }
 
+// ensureDefaultPuzzleGroupForOrg ensures an organisation (school or family) has at least one
+// puzzle_groups row with a 6-digit code and attaches any ungrouped learners in that workspace.
+func ensureDefaultPuzzleGroupForOrg(ctx context.Context, orgID string) *int {
+	trimmedOrgID := strings.TrimSpace(orgID)
+	if db.DB == nil || db.DB.DB == nil || trimmedOrgID == "" {
+		return nil
+	}
+
+	_ = ensurePuzzleOrganisationForTenant(ctx, trimmedOrgID)
+
+	// Backfill any existing groups for this org that have missing/empty codes
+	rows, err := db.DB.QueryContext(ctx, `
+		SELECT id FROM puzzle_groups
+		WHERE organisation_id = $1 AND COALESCE(TRIM(code), '') = ''
+	`, trimmedOrgID)
+	if err == nil {
+		var emptyIDs []int
+		for rows.Next() {
+			var gid int
+			if scanErr := rows.Scan(&gid); scanErr == nil {
+				emptyIDs = append(emptyIDs, gid)
+			}
+		}
+		rows.Close()
+		for _, gid := range emptyIDs {
+			_, _ = db.DB.ExecContext(ctx, `UPDATE puzzle_groups SET code = $1 WHERE id = $2`, generateUniqueGroupCode(ctx), gid)
+		}
+	}
+
+	var groupID int
+	err = db.DB.QueryRowContext(ctx, `
+		SELECT id FROM puzzle_groups WHERE organisation_id = $1 ORDER BY id ASC LIMIT 1
+	`, trimmedOrgID).Scan(&groupID)
+
+	if err != nil {
+		var orgName, orgType string
+		_ = db.DB.QueryRowContext(ctx, `
+			SELECT COALESCE(NULLIF(TRIM(name), ''), ''), LOWER(COALESCE(type, 'school'))
+			FROM puzzle_organisations WHERE id = $1 LIMIT 1
+		`, trimmedOrgID).Scan(&orgName, &orgType)
+
+		defaultName := orgName
+		if defaultName == "" {
+			if orgType == "family" {
+				defaultName = "Family Workspace"
+			} else {
+				defaultName = "Default Cohort"
+			}
+		}
+		createdID := ensurePuzzleGroupForCohort(ctx, trimmedOrgID, defaultName)
+		if createdID == nil {
+			return nil
+		}
+		groupID = *createdID
+	}
+
+	_, _ = db.DB.ExecContext(ctx, `
+		UPDATE puzzle_users SET group_id = $1
+		WHERE organisation_id = $2 AND group_id IS NULL
+	`, groupID, trimmedOrgID)
+
+	return &groupID
+}
+
 func resolveUniquePuzzleUsername(ctx context.Context, fullName, email, code string) string {
 	base := strings.TrimSpace(fullName)
 	if base == "" && email != "" {
@@ -175,8 +239,12 @@ func provisionStudentRecord(ctx context.Context, tenantID, userID, fullName, ema
 	}
 
 	var gID *int
-	if !existingGroupID.Valid && strings.TrimSpace(cohortName) != "" {
-		gID = ensurePuzzleGroupForCohort(ctx, tenantID, cohortName)
+	if !existingGroupID.Valid {
+		if strings.TrimSpace(cohortName) != "" {
+			gID = ensurePuzzleGroupForCohort(ctx, tenantID, cohortName)
+		} else {
+			gID = ensureDefaultPuzzleGroupForOrg(ctx, tenantID)
+		}
 	}
 
 	if err == nil && existingID > 0 {
@@ -212,8 +280,12 @@ func provisionStudentRecord(ctx context.Context, tenantID, userID, fullName, ema
 	if strings.TrimSpace(avatar) == "" {
 		avatar = "/images/character1.jpg"
 	}
-	if gID == nil && strings.TrimSpace(cohortName) != "" {
-		gID = ensurePuzzleGroupForCohort(ctx, tenantID, cohortName)
+	if gID == nil {
+		if strings.TrimSpace(cohortName) != "" {
+			gID = ensurePuzzleGroupForCohort(ctx, tenantID, cohortName)
+		} else {
+			gID = ensureDefaultPuzzleGroupForOrg(ctx, tenantID)
+		}
 	}
 
 	_, insErr := db.DB.ExecContext(ctx, `
