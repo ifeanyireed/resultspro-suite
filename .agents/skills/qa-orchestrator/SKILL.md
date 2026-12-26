@@ -36,8 +36,23 @@ The ecosystem consists of:
 5. **Tutors Pro** (`tutorspro` / `service_tutorspro`) — Tutoring, tutor discovery and tutoring workflows (`https://tutors.resultspro.ng`).
 6. **Puzzle Pro** (`puzzlepro` / `service_puzzlepro`) — Interactive educational exercises, editorial landing (`/`), and Code Studio (`/studio`, `https://games.resultspro.ng`).
 7. **Voice AI Platform** (`service_voiceai` — `:8085`, Render: `https://resultspro-service-voiceai.onrender.com`) — Shared Ofia Voice / Scholars Voice microservice powering **CampusPRO Operational Support** (`scholars_ng/web_app` + `service_campuspro`: AI Admissions, Parent Engagement, Fees & Receivables, Internal Staff Assistant) and **ClassroomPRO Learning Support** (`classroompro` + `service_classroompro`: `VoiceTutorView`, `AskAITutorDrawer`, `VoiceLearningOversightView`). Uses **Voicebip-only PSTN** (`https://api.voicebip.com/v1/calls`, `sip.voicebip.com:5060`) + **Gemini / Vertex AI Express** (`AQ.*`, `gemini-2.5-flash`) multi-provider LLM routing with deterministic fallback. Governed by `.agents/skills/voice-ai-platform/SKILL.md` and `.agents/skills/voice-ai-education/SKILL.md`, with centralized `tenant_voice_wallets`/`voice_usage_ledger` and `enabled_modules` (`voice_education`, `voice_learning`) in `service_users`, and Law #3 formative-only boundaries (ClassroomPRO Voice Tutor never mutates `campus_official_exam_scores`).
+8. **Platform Command, Agent & Support Staff Portal** (`admin` + `service_users`) — Central operations console covering:
+   - **Platform Admin**: `/overview`, `/users`, `/subscriptions`, `/invoices`, `/demos`, `/webinars`, `/agents`, `/cms/*`, `/admin/campus-os/*`.
+   - **Agent Portal (`agent` role)**: `/agent`, `/agent/{dashboard,leads,ledger,store,settings,help}` + `/onboard/agent` backed by `service_users` (`handlers/agent.go`: `/api/v1/agent/dashboard`, `/api/v1/agents/{id}/{portfolio,commissions,payout}`, `tenants.referred_by_agent_id`, `agent_commissions`, `agent_activities`, `agent_reminders`).
+   - **Support Staff Portal & Knowledge Base (`support` / `platform-admin` roles)**: `/support`, `/support/{dashboard,tickets,tickets/[id],chat,kb,kb/new,kb/[id]}` backed by `service_users` (`handlers/support.go`, `handlers/kb.go`, `handlers/chat_*.go`: `/api/v1/support/tickets`, `/api/v1/support/admin/tickets`, `/api/v1/support/tickets/{id}`, `WS /api/v1/support/ws`, `/api/v1/support/chat/{history,sessions}`, `/api/v1/support/kb/{categories,articles}`).
+9. **Marketing & Onboarding Gateways** (`landing_page` `https://resultspro.ng` + `scholars_ng/landing_page` `https://scholars.ng`) — Commercial product showcases (incl. `/campuspro` 20-module grid & `CampusProShowcase` ROI calculator), `/pricing`, 5-step Enterprise Demo Booking (`/demo`), Smart School Webinar funnel (`/smart_school`), Blog (`/blog`), Floating Support Chat, and canonical Unified Onboarding Wizards (`@landing/*`: `/onboard/{school,parent,teacher,agent}` with Termii SMS OTP).
 *(Note: `service_users` is the central identity & billing engine and `scholars_ng/mobile_app` is the companion mobile app. Production backend services run on `https://resultspro-service-{users,campuspro,resultspro,classroompro,tutorspro,puzzlepro}.vercel.app`, while `*.onrender.com` is the dev backend deployment. **`examspro` and `coursespro` are OUT OF SCOPE of the CampusPRO integration matrix and must NOT be integrated with CampusPRO.**)*
 *(Standalone CoursesPRO note: **CoursesPRO** (`coursespro` / `service_coursespro`, BuilderOS Cohort LMS) is tested as a standalone product integrated ONLY with `service_users` — HS256 `JWT_SECRET` parity, `/api/public/tenant/resolve`, subscription plan storage quotas, and Paystack billing. Consult `.agents/skills/coursespro/SKILL.md` and `coursespro/COURSESPRO_TESTING_GUIDE.html` for its full domain and media QA coverage.)*
+
+### 1.1 Detailed Submodule & Flow Test Playbooks (`references/`)
+Before executing Phases 2, 3, 4, or 5 for any application, read the applicable submodule playbook below so every sub-tab, modal, CRUD flow, cross-portal touchpoint, and backend endpoint is covered:
+
+| Playbook | Applications & Services Covered |
+| :--- | :--- |
+| [campuspro-and-scholars-ng.md](references/campuspro-and-scholars-ng.md) | `scholars_ng/web_app` & `service_campuspro`: Principal Pulse, Multi-Campus Switcher & Branch Modal, all **21 CampusPRO Admin Submodules** (`/admin/campus-os/*`), Website CMS (`/admin/website`), Webinars, Exam Scores Sync, Teacher (12 routes / 12 CampusOS tabs), Student (20 routes / 13 CampusOS tabs + 4 self-service flows), Parent (12 routes / 8 CampusOS tabs + 3 modals), Public/Auth/Onboarding, and known route quirks. |
+| [resultspro-and-classroompro.md](references/resultspro-and-classroompro.md) | `resultspro` + `service_resultspro` (Scratch Card Checker `/check`, Admin/Teacher OCR, AI Audit, Comment Studio, Broadsheet, Scratch Batches, Parent/Student consoles, 14 APIs + Redis cache invalidation) and `classroompro` + `service_classroompro` (Public catalogs, Student/Offline IndexedDB 7-tab Study Pack Player, Voice Tutor, Teacher Study Pack Studio & Trio Score Sync, Parent, School/Super Admin). |
+| [tutorspro-puzzlepro-voiceai.md](references/tutorspro-puzzlepro-voiceai.md) | `tutorspro` + `service_tutorspro` (Directory, Redis slot lock, 5-dim Student Rubric, decoupled 6-dim Tutor Quality, LQA flags, Student/Tutor/Parent/Admin flows), `puzzlepro` + `service_puzzlepro` (Code Studio `/studio` 3 modes, Worlds 1–6, 6-digit `/codes`, Schools/Families, Controls, Iframe `/embed`), and `service_voiceai` (all 8 endpoint groups, Voicebip PSTN, WAT quiet hours, NDPC/Tier-1 PIN/safeguarding guardrails). |
+| [admin-landings-mobile-coursespro.md](references/admin-landings-mobile-coursespro.md) | `admin` + `service_users` (SuperAdmin Command, Product Ops, 7-pillar Admin CampusOS Mirror, Agent Portal, Support Staff & KB, School Command, 10 `service_users` API groups), `landing_page` & `scholars_ng/landing_page`, `scholars_ng/mobile_app` (all 50 screens across `MOD-00`–`MOD-06` & 5 roles), and Standalone `coursespro` + `service_coursespro` (including gaps beyond `COURSESPRO_TESTING_GUIDE.html`). |
 
 Treat these as interconnected products rather than unrelated applications.
 
@@ -108,6 +123,9 @@ Run available automated checks per project: dependency/config checks (`flutter p
   - `cd service_campuspro && go build . ./handlers/... ./db/...` (`/api/v1/campus/fees/payment-promises`, `/api/v1/campus/voice/verify-parent`, `/api/public/campus/voice/school-brief`).
   - `cd service_classroompro && go build ./...` (`/api/voice/{context,session-summary,sessions,guardrails}`).
   - `cd classroompro && npx tsc --noEmit`, `cd scholars_ng/web_app && npx tsc --noEmit`, `cd landing_page && npx tsc --noEmit`, and `cd scholars_ng/landing_page && npx tsc --noEmit` (verifies `@classroompro/modules` Voice AI exports and 21-module CampusPRO / Voice AI landing page spotlights).
+- **Admin, Agent & Support Staff (`admin/` & `service_users/`):**
+  - `cd admin && npx tsc --noEmit` and `cd service_users && go build -o /tmp/service_users_check . && rm -f /tmp/service_users_check`.
+  - Verify RBAC role-gating (`RequireRole("agent")` on `/api/v1/agent/dashboard`, `RequireAuth` on `/api/v1/support/*`) and ticket, live chat, KB, and agent portfolio/commission handlers.
 
 For every tested HTTP endpoint record: endpoint & HTTP method, test scenario, test data, expected response, actual response, HTTP status, DB side effects, pass/fail status. Never expose auth tokens in reports.
 
@@ -118,6 +136,7 @@ For every tested HTTP endpoint record: endpoint & HTTP method, test scenario, te
 The developer must participate in real frontend testing. Do not skip this phase because automated tests pass.
 
 ### Browser Testing Procedure
+Walk through every applicable submodule, sub-tab, and modal in the matching `references/*.md` playbook (including all 21 CampusPRO admin submodules, Teacher/Student/Parent CampusOS tabs, ResultsPRO, ClassroomPRO, TutorsPRO, PuzzlePRO, Landing Pages, Admin Console, Mobile App `MOD-00`–`MOD-06`, and Standalone CoursesPRO):
 1. Establish actual production/staging URL from verified config/deployment records.
 2. Confirm deployment is reachable.
 3. Guide the developer to the exact screen/workflow with specific actions.
@@ -146,6 +165,12 @@ The developer must participate in real frontend testing. Do not skip this phase 
 3. **Landing Page Spotlights (`landing_page` & `scholars_ng/landing_page`):**
    - Verify updated Voice AI spotlights on `landing_page` (`/`, `/campuspro` 21 modules, `/classroompro`) and `scholars_ng/landing_page` (`/` engine grid + `CampusProShowcase` *Voice AI Assistants* tab).
 
+### Platform Admin, Agent Portal & Support Staff Testing Procedure (`admin` / `service_users`)
+1. **Agent Staff Portal (`AD-04`):**
+   - Sign in with an `agent` role account and verify `/agent/dashboard` (KPIs & referral code/link), `/agent/leads` (lead pipeline, activities, reminders), `/agent/ledger` (commission history & safe test payout request without triggering real transfers), `/agent/store`, `/agent/settings`, `/agent/help`, and Platform Admin `/agents` onboarding/oversight.
+2. **Support Staff & Knowledge Base (`AD-05`):**
+   - Sign in with a `support` / `platform-admin` account and verify `/support/dashboard`, `/support/tickets` & `/support/tickets/[id]` (triage, status transition, reply thread), `/support/chat` (`WS /api/v1/support/ws` live chat & `/api/v1/support/chat/{sessions,history}`), and `/support/kb`, `/support/kb/new`, `/support/kb/[id]` (category & article CRUD).
+
 ### Production Test Safety
 Never delete real school records, change genuine student results, publish test results to real students, send unsolicited emails/notifications, trigger real payment transactions, modify live subscriptions, or perform destructive migrations.
 
@@ -162,17 +187,19 @@ Present manageable test batches and wait for feedback.
 
 ## 8. PHASE FIVE — CROSS-APPLICATION END-TO-END TESTING
 
-Test the ecosystem as a whole with end-to-end scenarios adapted to actual implemented functionality:
-- **SCENARIO A — SCHOOL SETUP**
-- **SCENARIO B — STUDENT RECORD LIFECYCLE**
-- **SCENARIO C — RESULTS PRO**
-- **SCENARIO D — CLASSROOM PRO**
-- **SCENARIO E — TUTORS PRO**
-- **SCENARIO F — PUZZLE PRO**
+Test the ecosystem as a whole with end-to-end scenarios adapted to actual implemented functionality (cross-referencing `references/*.md` for exact routes and APIs):
+- **SCENARIO A — SCHOOL SETUP (`landing_page`/`scholars_ng/web_app` `/onboard/school` ↔ `service_users` ↔ `service_campuspro`):** Complete 8-step school onboarding (with Termii SMS OTP) or Admin tenant provisioning → verify custom/subdomain resolution (`/api/public/tenant/resolve`) → manage multi-campus branches (`/api/v1/campus/branches` & Primary HQ promotion) → configure Website CMS (`/admin/website`) and Academic Operations (sessions, terms, classes, arms, subjects, tutor allocations, timetable auto-generate).
+- **SCENARIO B — STUDENT RECORD & CAMPUS LIFE LIFECYCLE (`scholars_ng/web_app` ↔ `service_campuspro`):** Public admissions inquiry/application (`/api/public/campus/admissions/apply`) → pipeline stage progression → enroll student into class arm & link parent ward (`/api/v1/campus/parents/wards`) → verify cross-portal flows across Attendance (Admin gate clock + Teacher roll-call), Bursary (bulk class-arm invoice → Parent Paystack/payment receipt + Student Exam Clearance), Hostel (bed allocation → Student/Parent digital exeat → gate checkout/in), Clinic (sick-bay referral/appointment → MAR), Cafeteria (Parent wallet top-up → POS sale), Transport (route & rider manifest), Library (loan & Student reserve), Discipline, Co-Curricular, Facilities, and Security (pickup PIN/visitor badge).
+- **SCENARIO C — RESULTS PRO (`resultspro` / `scholars_ng` ↔ `service_resultspro` ↔ `service_campuspro` ↔ `service_users`):** Handwritten marksheet OCR extraction (`/api/v1/results/ocr/extract`) → human teacher approval & commit to CampusPRO Official Exam Ledger (`/api/v1/campus/exam-scores/sync`) → compile EOT (`/compile`) → run AI Anomaly Audit (`/audit`) & Comment Studio (`/comments/generate`) → publish (`/publish`, verifying Redis broadsheet/analytics cache invalidation) → generate Scratch Card batch (`/api/v1/cards/generate`) → verify public `/check` (SHA-256 PIN, 5-attempt rate limit, 5-use cap) + Parent AI Interpreter.
+- **SCENARIO D — CLASSROOM PRO (`classroompro` / `scholars_ng` ↔ `service_classroompro` ↔ `service_campuspro` ↔ `service_users`):** Teacher authors NERDC note/video/quiz/flashcards & publishes Study Pack (`StudyPackCreatorStudio`) → Parent/Student claims or purchases pack (`/api/packs/:packId/{claim,checkout}`) → Student downloads pack into IndexedDB (`/dashboard/downloads`), completes quiz/SM-2 flashcards offline, and syncs via `POST /api/sync/push` + `GET /api/sync/status` (including `revoked_pack_ids` purge) → Teacher approves CBT scores and syncs to CampusPRO Official Exam Ledger (`POST /api/teacher/assessments/:id/approve-and-sync`).
+- **SCENARIO E — TUTORS PRO (`tutorspro` / `scholars_ng` ↔ `service_tutorspro` ↔ `service_classroompro` ↔ `service_users`):** ClassroomPRO learning gap (`<70%` / mobile `<65%`) or ResultsPRO weakness routes to TutorsPRO → Student/Parent books tutor (`POST /api/bookings` verifying `service_users` entitlement & fail-closed 10-min Redis slot lock) → Tutor runs classroom/whiteboard & submits 5-dimension Student Rubric + decoupled 6-dimension Tutor Quality (`POST /api/lessons/assessment`) → Student/Parent submits 3-question Experience (`POST /api/lessons/experience`, confirming `private_notes` stripped) → Admin verifies LQA report (`GET /api/admin/lqa-report`) & tutor requests payout (`POST /api/tutor/payouts`).
+- **SCENARIO F — PUZZLE PRO (`puzzlepro` / `scholars_ng` ↔ `service_puzzlepro` ↔ `service_users`):** School Admin syncs CampusPRO students (`POST /api/v1/users/sync-tenant`) & assigns Worlds 1–6 (`/schools/students`) → Student retrieves 8-digit code via 6-digit `/codes` lookup and signs into `/studio` → completes Blockly level on `GameCanvas` (`POST /api/v1/player/events`) → verifies XP, `GREATEST(stars/score)`, Redis daily streak & `ZREVRANK` leaderboard update → verifies signed iframe `/embed` (`GET /api/v1/embed/verify`) & unauthorized origin refusal.
 - **SCENARIO G — MOBILE APP (`scholars_ng/mobile_app`: `MB-01`–`MB-05`, CampusPRO, ClassroomPRO Offline Sync, ResultsPRO, TutorsPRO & Student ExamsPRO)**
 - **SCENARIO H — COURSESPRO STANDALONE MEDIA & PLAN QUOTAS (`service_users` ↔ `service_coursespro` ↔ `coursespro`, no CampusPRO coupling):** Tenant plan resolution from `service_users` (`/api/public/tenant/resolve` + 5-min Redis cache) → Program Builder S3 upload → `/admin/settings` usage meter update → student enrollment-gated playback in `ProtectedVideoPlayer` with moving watermark → asset deletion reclaiming quota.
 - **SCENARIO I — VOICE AI SCHOOL OPERATIONS (`scholars_ng/web_app` ↔ `service_voiceai` ↔ `service_campuspro` ↔ `service_users`):** Public `VoiceAdmissionsWidget` / Live Call Simulator / Voicebip `call.inbound` webhook → `POST /api/v1/voice/tools/{toolName}` (`allowed_tools_json` whitelist 403/200) → `campus_admissions_inquiries` (`lead_source = "Voice AI"`) → Tier-1 parent PIN verification (`/api/v1/campus/voice/verify-parent`) → live-invoice-only fee reminder (`balance_due > 0`) + `campus_fee_payment_promises` logging → `call.completed` idempotent deduplication, `opt_out` auto-DNC, and minute consumption in `service_users` (`POST /api/v1/subscriptions/voice/consume`).
 - **SCENARIO J — VOICE AI LEARNING SUPPORT (`classroompro` / Scholars.ng ↔ `service_voiceai` ↔ `service_classroompro` ↔ `service_users`):** Parental consent check (`cls_voice_learning_guardrails`) → WebRTC tutor session grounded on NERDC `GET /api/voice/context` → `POST /api/voice/session-summary` logging `cls_voice_learning_sessions` + `cls_study_sessions` (`activity = "VOICE_TUTOR"`) while confirming `campus_official_exam_scores` remains untouched.
+- **SCENARIO K — AGENT REFERRAL & COMMISSION LIFECYCLE (`admin` `/agent/*` & `/agents` ↔ `scholars_ng/web_app` `/onboard/agent` ↔ `service_users`):** Agent onboarding & `agent` role issuance → school tenant signup attributed via `referred_by_agent_id` → agent portfolio visibility (`GET /api/v1/agents/{id}/portfolio`) → commission ledger accrual (`GET /api/v1/agents/{id}/commissions`) → payout request validation (non-destructive test record only), while verifying non-agent roles receive `403` on `/api/v1/agent/dashboard`.
+- **SCENARIO L — SUPPORT TICKET, LIVE CHAT & KB LIFECYCLE (Scholars.ng / ResultsPro / ClassroomPro / TutorsPro `/support` ↔ `admin` `/support/*` ↔ `service_users`):** End-user creates support ticket (`POST /api/v1/support/tickets`) or starts live chat (`WS /api/v1/support/ws`) → support staff sees it in `/support/tickets` (`GET /api/v1/support/admin/tickets`) or `/support/chat` (`GET /api/v1/support/chat/sessions`) → staff replies & updates ticket status (`support_ticket_messages`) → user sees reply in their portal → support staff publishes KB article (`POST /api/v1/support/kb/articles`) and verifies public retrieval (`GET /api/v1/support/kb/articles`).
 
 Test failed operations, repeated submissions, invalid data and permission boundaries.
 
@@ -194,6 +221,7 @@ Maintain a central bug register with: Unique bug ID, Application, Feature, Descr
 Audit authentication/sessions, RBAC, tenant isolation, `JWT_SECRET` parity across `service_users` and all Vercel/local Next.js apps, dev-only demo login gating (hidden in production), API authorization, input validation, SQLi/XSS/CSRF, file upload security, rate limiting, secret management, DB access controls, logging/error disclosure, backup/recovery, dependency vulnerabilities, payment/subscription safeguards, CORS, DNS/SSL, migrations, and rollback procedures.
 - **CoursesPRO Media Storage & Secret Hygiene:** Verify the single private S3 bucket has Block All Public Access enabled, custom-domain-safe CORS (`GET`/`HEAD`/`PUT`), an IAM least-privilege policy scoped to `tenants/*` (`s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` + `s3:ListBucket` with `s3:prefix` `tenants/*`), 30-minute signed playback TTL, production env vars (`AWS_S3_BUCKET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `CLOUDFRONT_*`) configured, and that `.env` files, `next-env.d.ts`, and Neon/AWS credentials are never committed.
 - **Voice AI Compliance, Cost Protection & Child Safeguarding:** Verify mandatory automated AI disclosure on session start, opt-out (`9` / `"stop"`) and human escalation (`0` / `"human"`) handling, WAT quiet hours (`08:00–19:00 Africa/Lagos`) on outbound PSTN campaigns, Tier-1 parent PIN/OTP gate before student-specific disclosures, live-invoice-only fee checks, fail-closed `hard_cap_enabled` voice minute wallet in `service_users`, parental consent + daily student minute caps in `service_classroompro`/`service_voiceai`, Voicebip secret masking (`has_api_key`/`has_api_secret` only on `GET /api/v1/voice/voicebip/config`), `VOICEBIP_*` + `GEMINI_API_KEY`/`GEMINI_MODEL` env hygiene (`.env` gitignored, `.env.example` placeholder-only), no live Voicebip dialing to real parent/prospect numbers during QA, `JWT_SECRET`/`APP_SECRET` parity, and `NEXT_PUBLIC_VOICE_API` deployment env vars.
+- **Agent & Support Staff RBAC & Financial Safety:** Enforce `agent` role isolation (agents can only view their own referred tenants, leads, and commissions — no cross-agent IDOR on `/api/v1/agents/{id}/*`), prevent unauthorized payout approvals, enforce `support`/`platform-admin` RBAC on `/api/v1/support/admin/tickets`, `/api/v1/support/chat/sessions`, and KB write endpoints, and ensure WebSocket chat authenticates sessions without leaking cross-tenant conversation history.
 
 **Deliverable:** `docs/release/PRODUCTION_READINESS.md`
 
@@ -234,10 +262,10 @@ Begin in read-only discovery mode:
 6. Create the initial `docs/release/PROJECT_INVENTORY.md` and `docs/release/RELEASE_STATUS.md`.
 7. Report your findings and propose the first manageable batch of tests.
 
-## 16. TODOIST LIVE SYNC (`ReedBreedCC`)
+## 16. TODOIST LIVE SYNC (`ResultsPRO`)
 
 - **Connection:** Provided by workspace plugin `.agents/plugins/todoist-qa/` (`todoist` MCP server at `https://ai.todoist.net/mcp`, authenticated via OAuth as `ifeanyireed@gmail.com`).
-- **Project & Sections:** Mirror all 4 trackers in `docs/release/` into Todoist project **`ReedBreedCC`** (ID `6gR7R5FJR8JFgv5P`) with 4 dedicated QA sections:
+- **Project & Sections:** Mirror all 4 trackers in `docs/release/` into Todoist project **`ResultsPRO`** (ID `6gR7R5FJR8JFgv5P`) with 4 dedicated QA sections:
   1. `QA: Release Phases` (`RELEASE_STATUS.md`)
   2. `QA: Bugs` (`BUG_REGISTER.md`)
   3. `QA: Frontend Tests` (`FRONTEND_TEST_REPORT.md`)
@@ -246,9 +274,9 @@ Begin in read-only discovery mode:
 
 ### Automatic Sync Protocol (After Any Edit to `docs/release/*.md`)
 1. Run `python3 .agents/skills/qa-orchestrator/scripts/qa_todoist_diff.py status` to get the JSON diff.
-2. Ensure project `ReedBreedCC` (`6gR7R5FJR8JFgv5P`) and the 4 QA sections exist via `todoist` MCP tools.
+2. Ensure project `ResultsPRO` (`6gR7R5FJR8JFgv5P`) and the 4 QA sections exist via `todoist` MCP tools.
 3. Apply each item in `changes`:
-   - **Deduplicate** against existing tasks in the project by stable ID prefix (`[PHASE-N]`, `[BUG-NNN]`, `[FT-NNN]`, `[NG-01]`, etc.) before creating. Do not touch non-QA tasks in `ReedBreedCC`.
+   - **Deduplicate** against existing tasks in the project by stable ID prefix (`[PHASE-N]`, `[BUG-NNN]`, `[FT-NNN]`, `[NG-01]`, etc.) before creating. Do not touch non-QA tasks in `ResultsPRO`.
    - `added`: Create the task in its matching section with priority (`p1`–`p4`) and labels; if `completed: true`, immediately close/complete it in Todoist so completed history is accurate.
    - `completed`: Update description/status and close/complete the task in Todoist.
    - `reopened`: Reopen the task in Todoist and update description/priority.
@@ -257,5 +285,5 @@ Begin in read-only discovery mode:
 
 ### Initial Bootstrap & Two-Way Pull
 - **Bootstrap Sync:** Run `python3 .agents/skills/qa-orchestrator/scripts/qa_todoist_diff.py status --full`, populate all 4 sections (closing already-passed/fixed tasks so Completed vs Remaining is accurate from day 1), and run `mark-synced`.
-- **Two-Way Pull / Progress Check:** When the developer asks to check Todoist or pull tasks they checked off in Todoist, query active & completed tasks in `ReedBreedCC` (`6gR7R5FJR8JFgv5P`) via `todoist` MCP, reconcile with `docs/release/`, update the markdown trackers with evidence/confirmation, and run `mark-synced`.
+- **Two-Way Pull / Progress Check:** When the developer asks to check Todoist or pull tasks they checked off in Todoist, query active & completed tasks in `ResultsPRO` (`6gR7R5FJR8JFgv5P`) via `todoist` MCP, reconcile with `docs/release/`, update the markdown trackers with evidence/confirmation, and run `mark-synced`.
 - **Secret Hygiene:** Never write JWTs, API keys, passwords, or `.env` values into Todoist task titles, descriptions, or comments.

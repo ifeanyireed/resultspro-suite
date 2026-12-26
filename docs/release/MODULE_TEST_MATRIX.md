@@ -1,7 +1,8 @@
 # Scholars.ng / ResultsPRO Suite — Module & Task Progress Tracker
 
-**Last Updated:** 2026-12-07  
-**Scope:** All 7 in-scope web apps + `scholars_ng/mobile_app` (`examspro` and `coursespro` excluded per developer directive).  
+**Last Updated:** 2026-12-26  
+**Scope:** All in-scope web apps, `service_voiceai`, `scholars_ng/mobile_app`, and standalone `coursespro` (`examspro` and `coursespro` remain excluded from the CampusPRO integration matrix per developer directive).  
+**Playbooks:** See `.agents/skills/qa-orchestrator/references/*.md` for exhaustive sub-tab, modal, and API test steps per module.  
 **Status Legend:** `PASSED` | `FAILED` | `BLOCKED` | `PENDING`
 
 ---
@@ -10,14 +11,17 @@
 
 | Application | Modules Covered | Passed | Blocked | Pending |
 | :--- | :---: | :---: | :---: | :---: |
-| 1. `scholars_ng/web_app` | 7 | 2 | 0 | 5 |
-| 2. `scholars_ng/landing_page` | 1 | 0 | 0 | 1 |
-| 3. `resultspro` | 5 | 0 | 0 | 5 |
-| 4. `classroompro` | 6 | 0 | 0 | 6 |
-| 5. `tutorspro` | 4 | 0 | 0 | 4 |
-| 6. `puzzlepro` | 3 | 0 | 0 | 3 |
-| 7. `admin` | 5 | 0 | 0 | 5 |
-| 8. `scholars_ng/mobile_app` | 5 | 0 | 5 | 0 |
+| 1. `scholars_ng/web_app` | 30 | 2 | 0 | 28 |
+| 2. `scholars_ng/landing_page` | 2 | 0 | 0 | 2 |
+| 3. `landing_page` | 4 | 0 | 0 | 4 |
+| 4. `resultspro` | 8 | 0 | 0 | 8 |
+| 5. `classroompro` | 8 | 0 | 0 | 8 |
+| 6. `tutorspro` | 6 | 0 | 0 | 6 |
+| 7. `puzzlepro` | 6 | 0 | 0 | 6 |
+| 8. `service_voiceai` | 3 | 0 | 0 | 3 |
+| 9. `admin` | 8 | 0 | 0 | 8 |
+| 10. `scholars_ng/mobile_app` | 7 | 0 | 7 | 0 |
+| 11. `coursespro` | 5 | 0 | 0 | 5 |
 
 ---
 
@@ -27,86 +31,158 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `NG-01` | Public Tenant Site & Resolution | `/`, `/[tenant]`, `/admissions`, `/facilities`, `/news`, `/notices`, `/team` | Resolve school subdomain/custom domain; render tenant branding; return unknown-tenant 404 on invalid subdomain (`FT-001`) | `PASSED` |
 | `NG-02` | Auth & Role-to-Portal Guard | `/login`, `/school/login` | Sign in with tenant-scoped credentials; verify JWT session cookie (`POST /api/auth/session`); block cross-role portal access via edge `proxy.ts` (`FT-002`) | `PASSED` |
-| `NG-03` | Registration, Recovery & Onboarding | `/register`, `/forgot-password`, `/onboard`, `/onboard/{school,teacher,parent,agent}` | Submit forgot-password recovery (`/v1/auth/forgot-password`); register/activate portal account; submit role onboarding forms | `PENDING` |
-| `NG-04` | Admin — CampusOS Core | `/admin`, `/admin/pulse`, `/admin/campus-os`, `/admin/campus-os/{academic,admission,students,staff,parents,attendance,financials,messaging,mobile-app}` | View 360° School Pulse; manage admissions inquiries/pipeline/tours (`/admin/admissions/*`); CRUD students, staff, parents; record attendance & financials | `PENDING` |
-| `NG-05` | Admin — Operations & Specialist Embeds | `/admin/campus-os/{alumni,cafeteria,clinic,co-curricular,discipline,facilities,hostel,inventory,library,security,transportation}`, `/admin/{classrooms,cohorts,enrollment,fees,hostel,insights,library,messaging,operations,performance,procurement,puzzlepro,results,support,timetable,transport,tutors,website}` | Manage hostel, transport, library, inventory, procurement, timetable, website CMS, and embedded specialist dashboards | `PENDING` |
-| `NG-06` | Teacher Portal | `/teacher/{dashboard,classes,assessments,exams,homework,results,classroom,campus-os,mentor-console,tasks,tutors,support}` | View assigned classes; enter CA/exam results; create homework & assessments; publish classroom handouts; view tasks & support | `PENDING` |
-| `NG-07` | Student & Parent Portals | `/student/{dashboard,learning,homework,exams,exams/progress,results,results/analytics,timetable,tutors,tutors/lessons,classroom,campus-os,future-skills,progress,support}`<br>`/parent/{dashboard,reports,results,payments,exams,classroom,campus-os,communications,events,future-skills,tutors,support}` | Student: view timetable, lessons, homework, take CBT/exams, view results, access Future Skills cohorts/projects.<br>Parent: view child reports/results, pay school fees, view events & communications | `PENDING` |
+| `NG-03` | Registration, Recovery & Unified Onboarding | `/register`, `/forgot-password`, `/reset-password`, `/onboard`, `/onboard/{school,teacher,parent,agent}` | Submit forgot-password & reset-password (`/v1/auth/{forgot,reset}-password`); complete 8-step school, 4-step teacher, 5/6-step parent & 5-step agent wizards with Termii SMS OTP; verify `VoiceAdmissionsWidget` on `/[tenant]` | `PENDING` |
+| `NG-04` | Admin — Principal Pulse, CampusOS Hub & Multi-Campus Branches | `/admin`, `/admin/pulse`, `/admin/campus-os` | View Principal Pulse KPIs (`/v1/campus/summary`); switch active campus (`scholars_selected_campus_id` + `?campus_id=`); CRUD branches via `CampusBranchModal`, promote Primary HQ (`is_main: true`), verify 21 module pills & `voice_education` gate | `PENDING` |
+| `NG-05` | Admin — Website CMS & Embedded Specialist Containers | `/admin/website`, `/admin/{classrooms,results,tutors,puzzlepro,support}` + legacy redirects | Edit Website CMS across 6 tabs (`hero` + custom domain, `notices`, `facilities`, `news`, `team`, `admissions`) + image upload; verify embedded ClassroomPRO (7 tabs), ResultsPRO (7 tabs), TutorsPRO (5 tabs) & PuzzlePRO (4 tabs) + redirects | `PENDING` |
+| `NG-06` | Teacher Portal — Dashboard, CampusOS (12 Sub-Tabs) & Specialist Embeds | `/teacher/{dashboard,campus-os,classroom,results,tutors,mentor-console,support}` | Clock in/out & create homework on dashboard; verify all 12 CampusOS tabs (`rollcall`, `timetable`, `homework`, `discipline`, `clinic`, `facilities`, `inventory`, `cocurricular`, `duty`, `hostel`, `library`, `messaging`) + 7 modals; verify embedded ClassroomPRO/ResultsPRO/TutorsPRO & Mentor Console | `PENDING` |
+| `NG-07` | Student Portal — Dashboard, CampusOS (13 Sub-Tabs) & Specialist Embeds | `/student/{dashboard,campus-os,classroom,results,results/analytics,exams/progress,tutors,tutors/lessons,future-skills/*,support}` | View Student Pulse; verify all 13 CampusOS tabs + 4 self-service flows (Exeat, Facility Report, Sick-Bay Visit, Library Reserve); verify ClassroomPRO (8 tabs), ResultsPRO (4 tabs + analytics), TutorsPRO (4 tabs + lessons), Future Skills (`tracks`, `puzzle-studio`, `leaderboard`, cohort journey/project) | `PENDING` |
+| `NG-08` | Parent Portal — Dashboard, CampusOS (8 Sub-Tabs) & Specialist Embeds | `/parent/{dashboard,campus-os,classroom,results,tutors,future-skills,support}` | Switch wards (`?ward=&subtab=`); verify all 8 CampusOS tabs + 3 modals (Paystack Bursary, Tuck Shop Top-Up, Digital Exeat) + Voice AI Pickup PIN & Opt-Out; verify embedded ClassroomPRO (6 tabs), ResultsPRO (4 tabs), TutorsPRO (3 tabs) & Future Skills (2 tabs) | `PENDING` |
+| `NG-09` | CampusPRO — Academic Operations Hub | `/admin/campus-os/academic` (`?subtab=overview,session,classes,subjects,assigned-tutors,timetable`) | Create/activate sessions & terms, edit assessment windows, CRUD calendar events; CRUD classes & arms; CRUD subjects, assign tutors/arms & export CSV; assign tutors to classes; auto-generate, clear & print timetable | `PENDING` |
+| `NG-10` | CampusPRO — Attendance & Biometrics | `/admin/campus-os/attendance` (`live`, `staff`, `students`, `biometrics`) | Trigger gate turnstile clock-in/out; edit/delete punch logs; enroll/delete biometric credentials; configure punctuality policy modal; send parent attendance alert; verify Teacher roll-call & Parent/Student logs | `PENDING` |
+| `NG-11` | CampusPRO — Staff & Faculty HR | `/admin/campus-os/staff` | Filter staff by cadre/department/status/search; onboard new staff, edit profile/designation, and remove staff (`/v1/campus/staff`) | `PENDING` |
+| `NG-12` | CampusPRO — Students Directory & Roster | `/admin/campus-os/students` | Filter student roster by class/arm/search; enroll student into class arm and unenroll student (`/v1/campus/classes/arms/students`) | `PENDING` |
+| `NG-13` | CampusPRO — Parents & Guardians CRM | `/admin/campus-os/parents` | Filter guardians; onboard/edit/delete guardian; link & unlink student wards (`/v1/campus/parents/wards`); dispatch PTA broadcast; export Directory CSV | `PENDING` |
+| `NG-14` | CampusPRO — Financials & Institutional Bursary | `/admin/campus-os/financials` (`overview`, `structures`, `invoices`, `payments`, `debtors`) | Create/delete fee tariff structures; issue single & bulk class-arm invoices; record payment; print Official Bursary Receipt & Exam Gate Clearance Card; verify Voice AI fee reminder deep link & Parent Paystack flow | `PENDING` |
+| `NG-15` | CampusPRO — Library & Media Resource Center | `/admin/campus-os/library` (`catalog`, `circulation`) | Catalog/edit/delete books; issue book loans to student/staff borrowers and process returns; verify Student book reservation (`/v1/campus/student/library-reserve`) | `PENDING` |
+| `NG-16` | CampusPRO — Inventory & Procurement | `/admin/campus-os/inventory` (`overview`, `catalog`, `movements`, `procurement`, `vendors`) | CRUD store SKUs; log stock issuances/movements; create/approve/delete Purchase Orders & print PO voucher; register vendors; verify Teacher requisition flow | `PENDING` |
+| `NG-17` | CampusPRO — Transportation & Fleet | `/admin/campus-os/transportation` (`routes`, `manifest`) | CRUD bus route corridors; enroll/edit/delete student riders; verify Student & Parent transport GPS/driver details | `PENDING` |
+| `NG-18` | CampusPRO — Admissions & Pipeline | `/admin/campus-os/admission` (`overview`, `inquiries`, `applications`, `tours_cbt`, `pipeline`) | Create inquiry; progress stages; schedule tour; record CBT score; issue admission offer & print dossier; enroll student; verify public `/api/public/campus/admissions/apply`, Voice AI link & legacy `/admin/admissions/tours` | `PENDING` |
+| `NG-19` | CampusPRO — Messaging & Circulars | `/admin/campus-os/messaging` (`broadcasts`, `compose`, `inbox`) | Compose broadcast with merge tags across PORTAL/SMS/EMAIL/PUSH; view circular modal; reply in 2-way inbox; delete message; verify Teacher/Student/Parent notice visibility | `PENDING` |
+| `NG-20` | CampusPRO — Clinic & Infirmary | `/admin/campus-os/clinic` (`overview`, `visits`, `passports`, `medications`) | Record visit, discharge patient & print Clinical Consultation Slip; save Student Medical Passport; administer medication MAR; verify Teacher sick-bay referral & Student appointment booking | `PENDING` |
+| `NG-21` | CampusPRO — Hostel & Exeat | `/admin/campus-os/hostel` (`overview`, `allocations`, `exeats`, `rollcalls`) | Allocate bed; request & approve exeat; process gate checkout/checkin & print Digital Exeat Gate Pass; record nightly roll-call; verify Student/Parent exeat requests | `PENDING` |
+| `NG-22` | CampusPRO — Security & Gate Safeguarding | `/admin/campus-os/security` (`overview`, `visitors`, `pickups`, `incidents`) | Check-in/check-out visitor & print Visitor Campus Badge; register authorized pickups; report perimeter incidents; verify Parent pickup PIN & QR pass | `PENDING` |
+| `NG-23` | CampusPRO — Discipline & Pastoral Care | `/admin/campus-os/discipline` (`overview`, `demerits`, `merits`, `counseling`) | Record demerit infraction & print Disciplinary Notice Voucher; award merit; log confidential pastoral counseling; verify Teacher demerit/merit & Student conduct log | `PENDING` |
+| `NG-24` | CampusPRO — Cafeteria & Cashless Tuck Shop | `/admin/campus-os/cafeteria` (`overview`, `wallets`, `pos_sales`, `menus`) | Enroll student cashless wallet; top-up balance; record POS tap checkout; save weekly dining menu; verify Parent wallet top-up & Student RFID ledger | `PENDING` |
+| `NG-25` | CampusPRO — Co-Curricular, Clubs & Houses | `/admin/campus-os/co-curricular` (`overview`, `houses`, `clubs`, `fixtures`) | Create school house & award house points; create clubs; schedule sports fixtures & record results; verify Teacher house points & Student standing | `PENDING` |
+| `NG-26` | CampusPRO — Facilities & Venue Reservations | `/admin/campus-os/facilities` (`overview`, `venues`, `bookings`, `equipment`) | Register campus venue; create & approve booking; print Facility Reservation Permit; verify Teacher lab/venue booking & Student facility issue report | `PENDING` |
+| `NG-27` | CampusPRO — Alumni Relations & Credentials | `/admin/campus-os/alumni` (`overview`, `directory`, `transcripts`, `verifications`) | Register alumnus; request & dispatch transcript + print Transcript Dispatch Clearance; issue cryptographic verification credential | `PENDING` |
+| `NG-28` | CampusPRO — Mobile App Accounts & Provisioning | `/admin/campus-os/mobile-app` | Filter by role (`All`, `Parent`, `Teacher`, `Driver`, `Admin`); preview `MOB-*` ID & deep-link; copy & persist mobile invite (`/v1/campus/mobile-accounts`) | `PENDING` |
+| `NG-29` | CampusPRO — Voice AI Command Center | `/admin/campus-os/voice-ai` (`agents`, `knowledge`, `campaigns`, `numbers`, `logs`, `billing`) | Seed 5 Scholars templates & run Live Call Simulator; sync CampusPRO KB; create/dispatch WAT-compliant campaign; save masked Voicebip config & E.164 number; inspect logs & top-up voice minutes | `PENDING` |
+| `NG-30` | CampusPRO — Webinars, Official Exam Score Sync & Voice Hooks | `service_campuspro` (`/api/v1/campus/webinar/*`, `/exam-scores/*`, `/voice/*`) | Register webinar & dispatch certificate; sync & list `campus_official_exam_scores`; verify `verify-parent`, `school-brief` & `payment-promises` hooks | `PENDING` |
 
 ---
 
-## 2. `scholars_ng/landing_page`
+## 2. `scholars_ng/landing_page` (`https://scholars.ng`)
 
 | Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `LP-01` | Marketing & Smart-School Lead Capture | `/`, `/smart-school`, `/smart_school` | Navigate sections & CTAs; submit Smart School registration (`/api/smart_school/register`) and webinar registration (`/api/webinar-register`) | `PENDING` |
+| `LP-01` | Marketing Home, CampusPRO 5-Tab Showcase & ROI Calculator | `/`, `/support`, `/privacy`, `/terms` | Navigate `CampusProShowcase` (5 tabs incl. Voice AI Assistants); toggle Term vs. Full Session pricing & test Bursary Surplus/ROI Calculator (`FT-006` footer/legal already verified) | `PENDING` |
+| `LP-02` | Smart School Webinar Registration Funnel | `/smart_school`, `/smart-school` | Verify countdown timer, multi-select pain points & optional fields; submit `/api/webinar-register` -> `service_campuspro` `/api/public/campus/webinar/register`; verify instant `SSW-XXXXXX` ticket | `PENDING` |
 
 ---
 
-## 3. `resultspro` (`https://app.resultspro.ng`)
+## 3. `landing_page` (`https://resultspro.ng`)
 
 | Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `RP-01` | Public Pages, Auth & Scratch Card Check | `/`, `/about`, `/pricing`, `/schools`, `/contact`, `/support`, `/privacy`, `/terms`, `/login`, `/check`, `/onboard/*` | Click Forgot Password (`/support`); sign in; verify `service_campuspro` data load (`FT-003`); check student result via scratch card PIN on `/check` | `PENDING` |
-| `RP-02` | Admin Results & AI Studio | `/dashboard`, `/dashboard/admin`, `/dashboard/admin/{audit,comments,ocr,webinar}`, `/dashboard/broadsheet`, `/dashboard/scratch-cards` | View school broadsheet; run OCR marksheet scan; run AI result audit & comment studio; generate/manage scratch card batches | `PENDING` |
-| `RP-03` | Teacher Results & Comments | `/dashboard/teacher`, `/dashboard/teacher/{broadsheet,audit,comments,webinar}` | Enter/edit CA & exam scores; review class broadsheet; generate/edit teacher remarks | `PENDING` |
-| `RP-04` | Parent Results & Assessments | `/dashboard/parent`, `/dashboard/parent/{assessments,report-card}` | View child assessments and download/print terminal report card | `PENDING` |
-| `RP-05` | Student Report Card & AI Coach | `/dashboard/student`, `/dashboard/student/{report-card,ai-coach}` | View terminal report card & subject breakdown; interact with AI Study Coach | `PENDING` |
+| `ML-01` | Main Marketing, 8 Product Showcases & Pricing | `/`, `/sample-home`, `/about`, `/careers`, `/ican`, `/campuspro`, `/{resultspro,classroompro,examspro,coursespro,tutorspro,puzzlepro,scholars_ng}`, `/pricing` | Filter & inspect `/campuspro` 20-module drawer; test `/pricing` dual tables (`PricingSection` + 7-product `ProductPricingSection`) backed by `GET /api/v1/billing/plans` | `PENDING` |
+| `ML-02` | 5-Step Enterprise Demo Booking & Floating Live Chat | `/demo`, `/contact`, `/support`, `/privacy`, `/terms` | Complete 5-step `DemoBookingFlow` -> `POST /api/demo` -> `POST /api/v1/public/demo-booking` (`DEMO-RP-XXXX`); test global `FloatingChat` (`WS /api/v1/support/ws`) | `PENDING` |
+| `ML-03` | Unified Onboarding Hub & 4 Role Wizards | `/onboard`, `/onboard/{school,parent,teacher,agent}`, `/login` | Complete canonical `@landing/*` onboarding wizards (8-step School, 6-step Parent, 4-step Teacher, 5-step Agent) with Termii SMS OTP & `/login` | `PENDING` |
+| `ML-04` | Editorial Blog & Newsletter Subscribe/Opt-Out | `/blog`, `/blog/[slug]`, `/subscribe`, `/unsubscribe` | Filter/search blog, render Markdown + LaTeX, increment view count, post comment & subscribe; audit `/subscribe` & `/unsubscribe` missing `/api/subscribe` route | `PENDING` |
 
 ---
 
-## 4. `classroompro` (`https://classroom.resultspro.ng`)
+## 4. `resultspro` (`https://app.resultspro.ng`)
 
 | Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `CP-01` | Public, Auth & Onboarding | `/`, `/about`, `/contact`, `/pricing`, `/schools`, `/support`, `/notes`, `/notes/[id]`, `/exams`, `/flashcards`, `/quizzes`, `/syllabus`, `/login`, `/verify-email`, `/forgot-password`, `/reset-password`, `/onboard/*` | Browse public syllabus/notes; sign in; test `/forgot-password` → `/reset-password` and `/verify-email` | `PENDING` |
-| `CP-02` | Student Learning & Offline Sync | `/dashboard`, `/dashboard/{subjects,syllabus,topic-hub,notes,notes/[id],videos,videos/[id],quizzes,quizzes/[id],quizzes/[id]/results,exams,exams/[id],flashcards,flashcards/[id],flashcards/analytics,progress,leaderboard,saved-content,downloads,offline,notifications,settings,help}` | Read notes, watch videos, complete quizzes/exams, review Leitner SRS flashcards, save/download content for offline sync | `PENDING` |
-| `CP-03` | Teacher Authoring & Analytics | `/dashboard/teacher`, `/dashboard/teacher/{classes,classes/[id],create-note,create-video,create-quiz,create-exam,create-flashcards,study-packs,analytics}` | Manage classes; create & publish note, video, quiz, exam, flashcard deck; assign Study Packs; view class analytics | `PENDING` |
-| `CP-04` | Parent Progress View | `/dashboard/parent`, `/dashboard/parent/progress` | Monitor child lesson completion, quiz scores, and study streak | `PENDING` |
-| `CP-05` | School Admin Management | `/dashboard/admin`, `/dashboard/admin/{subjects,study-packs,reports,leaderboard}` | Manage school subjects, Study Pack entitlements (`service_users` + `service_campuspro`), reports, and leaderboard | `PENDING` |
-| `CP-06` | Super Admin Console | `/dashboard/super-admin`, `/dashboard/super-admin/{schools,users,syllabus,moderation,revenue,settings}` | Moderate content; manage schools, users, national syllabus, and revenue | `PENDING` |
+| `RP-01` | Public Pages, Auth & Scratch Card Check | `/`, `/about`, `/pricing`, `/schools`, `/contact`, `/support`, `/privacy`, `/terms`, `/login`, `/forgot-password`, `/reset-password`, `/check`, `/onboard/*` | Sign in & verify `service_campuspro` sync (`FT-003`); verify 12-digit PIN on `/check` (SHA-256 lookup, 5-attempt Redis IP rate limit, student lock, 5-use cap, `broadsheet` & `ai-interpreter` tabs); check `/cards/validate` vs `/verify` alignment | `PENDING` |
+| `RP-02` | Admin Performance Intelligence & Publishing | `/dashboard`, `/dashboard/admin`, `/dashboard/admin/webinar` | Check AI Results Officer readiness (`GET /officer/readiness`); run NL cross-campus query; compile EOT & publish broadsheet (`POST .../compile`, `PATCH .../publish`) + verify Redis cache invalidation | `PENDING` |
+| `RP-03` | Teacher Results & Comments | `/dashboard/teacher`, `/dashboard/teacher/{broadsheet,audit,comments,webinar}` | Enter/edit CA1/CA2/Exam scores (`POST /api/v1/results/scores`); review class broadsheet; run class OCR, audit & teacher remarks | `PENDING` |
+| `RP-04` | Parent Results & Assessments | `/dashboard/parent`, `/dashboard/parent/{assessments,report-card}` | Switch wards; view AI Result Interpreter Q&A chips & ClassroomPRO remedial links; inspect assessment stream & print `CompactGradebook` | `PENDING` |
+| `RP-05` | Student Report Card & AI Coach | `/dashboard/student`, `/dashboard/student/{report-card,ai-coach}` | View terminal average, class position, distinctions & CampusPRO attendance KPIs; print report card; interact with AI Study Coach | `PENDING` |
+| `RP-06` | Admin Marksheet OCR Scanner & CampusPRO Sync | `/dashboard/admin/ocr` | Upload/re-scan handwritten marksheet (`POST /api/v1/results/ocr/extract`); resolve fuzzy matches & duplicate merges; approve rows & commit to `POST /api/v1/campus/exam-scores/sync` | `PENDING` |
+| `RP-07` | Admin Pre-Publication AI Audit & Comment Studio | `/dashboard/admin/audit`, `/dashboard/admin/comments` | Run AI Audit (`POST .../audit`) across all 5 anomaly types; batch generate role/tone remarks (`POST /api/v1/results/comments/generate`), edit inline & approve | `PENDING` |
+| `RP-08` | Official Broadsheet Preview & Scratch Card Batches | `/dashboard/broadsheet`, `/dashboard/scratch-cards` | Preview & print official `CompactGradebook`; generate scratch card batches (1–5,000, `POST /api/v1/cards/generate` vs `/batches` check); inspect `GET /api/v1/cards/{batches,history}` | `PENDING` |
 
 ---
 
-## 5. `tutorspro` (`https://tutors.resultspro.ng`)
+## 5. `classroompro` (`https://classroom.resultspro.ng`)
 
 | Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `TP-01` | Public Directory, Auth & Onboarding | `/`, `/about`, `/contact`, `/faq`, `/how-it-works`, `/pricing`, `/schools`, `/tutors`, `/login`, `/signup`, `/parent/login`, `/onboard/*` | Browse/filter tutors on `/tutors`; sign up / log in (student, tutor, parent); test Forgot Password link (`/contact`) | `PENDING` |
-| `TP-02` | Student Tutoring & Wallet | `/student/{dashboard,find-tutor,bookings,classes,classroom,assignments,progress,certificates,wallet,settings,support}` | Search/book tutor; join live classroom; submit assignments; view progress/certificates; check wallet | `PENDING` |
-| `TP-03` | Tutor Workspace & Payouts | `/tutor/{onboarding,dashboard,profile,calendar,planner,requests,classroom,whiteboard,resources,student-progress,reviews,earnings,payouts,support}` | Complete tutor onboarding; set availability calendar; accept/decline booking requests; run classroom & whiteboard; track earnings & payouts | `PENDING` |
-| `TP-04` | Parent Monitoring | `/parent/{dashboard,progress,history,feedback,notifications,support}` | View child tutoring progress, session history, tutor feedback, and notifications | `PENDING` |
+| `CP-01` | Public, Auth & Onboarding | `/`, `/about`, `/contact`, `/pricing`, `/schools`, `/support`, `/notes`, `/notes/[id]`, `/exams`, `/flashcards`, `/quizzes`, `/syllabus`, `/login`, `/verify-email`, `/forgot-password`, `/reset-password`, `/onboard/*` | Browse public syllabus/notes/quizzes/flashcards; sign in (email/OAuth/2FA MFA); test `/forgot-password` -> `/reset-password` & `/verify-email` | `PENDING` |
+| `CP-02` | Student Learning, Quizzes & SM-2 Flashcards | `/dashboard`, `/dashboard/{subjects,syllabus,topic-hub,notes,notes/[id],videos,videos/[id],quizzes,quizzes/[id],quizzes/[id]/results,exams,exams/[id],flashcards,flashcards/[id],flashcards/analytics,progress,leaderboard,saved-content,notifications,settings,help}` | Read notes & toggle bookmarks; watch YouTube NERDC videos; complete timed quizzes & exams; review SM-2 flashcards & analytics; verify `settings` 3 tabs | `PENDING` |
+| `CP-03` | Teacher Authoring & Trio Score Sync | `/dashboard/teacher`, `/dashboard/teacher/{classes,classes/[id],create-note,create-video,create-quiz,create-exam,create-flashcards,study-packs,analytics}` | Manage classes; author & publish notes, videos, AI NERDC quizzes, exams & flashcards; build Study Packs (`StudyPackCreatorStudio`); inspect learning gaps & batch Approve & Sync (`POST /api/teacher/assessments/:id/approve-and-sync`) | `PENDING` |
+| `CP-04` | Parent Progress & Voice Safeguards View | `/dashboard/parent`, `/dashboard/parent/progress` | Switch wards; claim/checkout Study Packs; compare ClassroomPRO syllabus vs CampusPRO official scores; configure `VoiceLearningOversightView` consent & daily cap | `PENDING` |
+| `CP-05` | School Admin Management | `/dashboard/admin`, `/dashboard/admin/{subjects,study-packs,reports,leaderboard}` | Manage school subjects synced from CampusPRO, Study Pack entitlements (`service_users` + `service_campuspro`), reports & leaderboard | `PENDING` |
+| `CP-06` | Super Admin Console | `/dashboard/super-admin`, `/dashboard/super-admin/{schools,users,syllabus,moderation,revenue,settings}` | Moderate Study Packs (`moderate` / `revoke`); manage schools, users, national syllabus, revenue & 5-tab settings | `PENDING` |
+| `CP-07` | Offline Study Pack Player & IndexedDB Sync Engine | `/dashboard/downloads`, `/dashboard/offline` | Download Study Pack into IndexedDB across 7 pack tabs (`scheme`, `notes`, `videos`, `flashcards`, `quizzes`, `exams`, `badges`); run offline quiz/exam; push via `POST /api/sync/push` & verify `revoked_pack_ids` purge via `GET /api/sync/status` | `PENDING` |
+| `CP-08` | ClassroomPRO AI Voice Tutor & In-Lesson Drawer | `/dashboard/voice-tutor`, `/dashboard/notes/[id]` (`AskAITutorDrawer`) | Test 3 modes (`CONCEPT_WALKTHROUGH`, `ORAL_QUIZ`, `PRONUNCIATION_COACH`) grounded on `GET /api/voice/context`; verify offline graceful fallback & formative-only `POST /api/voice/session-summary` | `PENDING` |
 
 ---
 
-## 6. `puzzlepro` (`https://games.resultspro.ng`)
+## 6. `tutorspro` (`https://tutors.resultspro.ng`)
 
 | Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `PP-01` | Public, Access Codes & Game Worlds | `/`, `/about`, `/contact`, `/codes`, `/families`, `/schools`, `/embed`, `/privacy`, `/terms` | Enter student/admin access code on `/codes`; launch interactive puzzle worlds/adventures; verify embed mode (`/embed`) | `PENDING` |
-| `PP-02` | Parental Controls | `/controls` | Configure screen-time / world access controls | `PENDING` |
-| `PP-03` | Onboarding | `/onboard`, `/onboard/{school,teacher,parent,agent}`, `/onboarding` | Complete school/family/agent onboarding flows | `PENDING` |
+| `TP-01` | Public Directory, Auth & Onboarding | `/`, `/about`, `/apply`, `/contact`, `/faq`, `/how-it-works`, `/pricing`, `/schools`, `/support`, `/tutors`, `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/parent/login`, `/onboard/*` | Browse/filter `/tutors`; sign up/log in (resolve `BUG-015` cookie race & `BUG-016` `/parent/login` endpoint); verify `/forgot-password` & `/contact` | `PENDING` |
+| `TP-02` | Student Tutoring, Redis Slot Lock & Wallet | `/student/{dashboard,find-tutor,bookings,classes,classroom,assignments,progress,certificates,wallet,settings,support}` | Search/book tutor (`POST /api/bookings` verifying `pack_id` entitlement & fail-closed 10-min Redis slot lock + meeting room URL); join classroom/chat; check wallet, assignments, certificates & 4-tab settings | `PENDING` |
+| `TP-03` | Tutor Workspace, Whiteboard & Payouts | `/tutor/{onboarding,dashboard,profile,calendar,planner,requests,classroom,whiteboard,resources,student-progress,reviews,earnings,payouts,settings,support}` | Complete onboarding & edit profile (`POST /api/tutor/onboarding`); manage calendar & booking requests; run HTML5 whiteboard & classroom; track earnings & request bank payout (`>= ₦1,000`, `POST /api/tutor/payouts`) | `PENDING` |
+| `TP-04` | Parent Monitoring & Privacy Boundaries | `/parent/{dashboard,progress,history,feedback,notifications,settings,support}` | View child progress, session history & notifications; confirm `private_notes` are stripped from `GET /api/lessons/assessments` for parents/students | `PENDING` |
+| `TP-05` | 5-Dimension Rubric, Decoupled Tutor Quality & Student Experience | `LessonAssessmentForm`, `StudentExperienceModal` (`/api/lessons/{assessment,assessments,experience}`) | Submit 5-dimension rubric (`S = (30U+25A+15E+15I+15P)/4`) verifying non-masking individual scores + decoupled 6-dimension Tutor Quality; submit 3-question Student/Parent Experience (`submittedByParent`) | `PENDING` |
+| `TP-06` | Admin LQA Report & Non-Punitive Anomaly Flags | `service_tutorspro` (`/api/admin/{tutors,bookings,payouts,lqa-report}`) | Verify automatic LQA flags (`LOW_UNDERSTANDING_HIGH_PARTICIPATION`, `SHORT_SESSION_DURATION`, `MISSING_EXIT_ASSESSMENT`, `NO_HOMEWORK_ASSIGNED`) & aggregated LQA report metrics | `PENDING` |
 
 ---
 
-## 7. `admin` (Platform & Institutional Command)
+## 7. `puzzlepro` (`https://games.resultspro.ng`)
 
 | Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `AD-01` | Auth & Platform Overview | `/`, `/login`, `/overview`, `/users`, `/subscriptions`, `/invoices`, `/demos`, `/webinars`, `/settings` | Sign in as `superadmin` / `platform-admin`; inspect metrics, manage users, subscriptions, invoices, demos, and webinars | `PENDING` |
-| `AD-02` | Product Operations & CMS | `/scholars_ng`, `/resultspro`, `/classroompro`, `/tutorspro`, `/exampro`, `/coursespro`, `/coursespro/tenants`, `/cms/blog`, `/cms/blog/create`, `/cms/emails` | Manage suite product modules; create/publish CMS blog posts and email campaigns | `PENDING` |
-| `AD-03` | CampusOS Admin Console | `/admin/campus-os`, `/admin/campus-os/{academic,admissions,communications,finance,library,logistics,staff}` | Manage cross-tenant CampusOS academic, admissions, finance, library, logistics, and staff records | `PENDING` |
-| `AD-04` | Agent & School Portals | `/agents`, `/agent/{dashboard,leads,ledger,store,settings,help}`, `/school/{page,analytics,classes,results,students,teachers,tutors,settings}` | Agent: track leads, commission ledger, store.<br>School: manage classes, students, teachers, results, analytics | `PENDING` |
-| `AD-05` | Support & Knowledge Base | `/support`, `/support/{dashboard,tickets,tickets/[id],chat,kb,kb/new,kb/[id]}` | Triage/reply to support tickets; handle live chat; create/edit KB articles | `PENDING` |
+| `PP-01` | Public, Access Codes & Game Worlds | `/`, `/about`, `/contact`, `/codes`, `/privacy`, `/terms`, `/ads.txt` | Verify 5 Progressive Learning Worlds landing & contact form; enter 6-digit group code on `/codes` (`GET /api/v1/group/students`) & launch 8-digit student code into `/studio` | `PENDING` |
+| `PP-02` | Platform Controls Admin | `/controls` | Admin login + forgot/reset password code flow; CRUD organisations & toggle Google Ads; batch-import/CRUD users & assign Worlds 1–6; manage subscriptions & seats | `PENDING` |
+| `PP-03` | Onboarding | `/onboard`, `/onboard/{school,teacher,parent,agent}`, `/onboarding` | Complete school/teacher/parent/agent onboarding flows | `PENDING` |
+| `PP-04` | Interactive Code Studio, Worlds 1–6 & Redis Streaks | `/studio` | Switch `customizer`, `map` (Worlds 1–6, 636 adventures) & `studio` (Blockly + `GameCanvas`); complete level (`POST /api/v1/player/events`) verifying `GREATEST(stars/score)`, XP, Redis streak & `ZREVRANK` leaderboard; test admin waypoints | `PENDING` |
+| `PP-05` | Schools Console & Families Portal | `/schools`, `/schools/students`, `/families`, `/families/children` | Add/edit/delete students & wards; assign Worlds 1–6 (`PUT /api/v1/users/world`); sync CampusPRO students (`POST /api/v1/users/sync-tenant`); print access codes; poll progress | `PENDING` |
+| `PP-06` | White-Label Iframe Embed & Origin Guard | `/embed`, `/studio` (`embed` mode) | Verify signed iframe handshake (`/api/v1/embed/verify` + `postMessage`); confirm unauthorized parent origin renders refusal screen | `PENDING` |
 
 ---
 
-## 8. `scholars_ng/mobile_app` (Flutter)
+## 8. `service_voiceai` (`:8085` / Voice AI Platform)
+
+| Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `VA-01` | Voice Agents, Knowledge Sync & Live Sessions | `/api/v1/voice/{agents,knowledge,sessions,analytics}` | Seed 5 Scholars + 6 Ofia templates; CRUD agents; upload KB doc & sync CampusPRO brief (`POST /knowledge/sync`); run `sessions/{start,turn,end}` verifying Gemini fallback & analytics | `PENDING` |
+| `VA-02` | Voicebip PSTN, Campaigns, DNC & Tool Whitelist | `/api/v1/voice/{campaigns,telephony/inbound,voicebip/*,webhooks/voicebip,phone-numbers,opt-outs,tools/{toolName}}` | Save masked Voicebip config; enforce WAT quiet hours (`08:00–19:00 Africa/Lagos`), SHA-256 DNC opt-out & live-invoice-only `FEE_REMINDER`; test idempotent `call.completed` webhook & 403/200 `allowed_tools_json` tool whitelist | `PENDING` |
+| `VA-03` | Voice Wallet Billing & Child Safeguarding Guardrails | `/api/v1/voice/guardrails` + `service_users` `/api/v1/subscriptions/voice/{wallet,check,consume,topup}` | Verify fail-closed `402` quota check, WebRTC (800 kobo/min) vs PSTN (3500 kobo/min) idempotent billing, Tier-1 parent PIN gate, `parent_consent_granted` & daily minute cap reset | `PENDING` |
+
+---
+
+## 9. `admin` (Platform, Agent, Support & `service_users`)
+
+| Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `AD-01` | Auth & Platform Overview | `/`, `/login`, `/overview`, `/users`, `/subscriptions`, `/invoices`, `/demos`, `/webinars`, `/settings` | Sign in as `super-admin`/`platform-admin` (verify 401 single-flight refresh & role redirects); manage users, 9-module subscription plans, invoices/discount links, 5-step demos, webinar certificates & global settings | `PENDING` |
+| `AD-02` | Product Operations & Custom Domains | `/scholars_ng`, `/resultspro`, `/classroompro`, `/tutorspro`, `/exampro`, `/coursespro/tenants` | Manage tenant verifications/branding/module toggles; generate scratch cards; inspect ClassroomPRO/TutorsPRO/ExamsPRO ops; provision CoursesPRO tenants & verify live DNS/Vercel custom domains (`/api/vercel/domain`) | `PENDING` |
+| `AD-03` | CampusOS Admin Console (7 Pillars) | `/admin/campus-os/{academic,staff,admissions,finance,library,logistics,communications}/*` (25 routes) | Switch target tenant & verify `service_campuspro` live indicator across Academic, Staff HR, Admissions, Finance, Library, Logistics & Communications | `PENDING` |
+| `AD-04` | Agent Portal & Referral Operations | `/agents`, `/agent`, `/agent/{dashboard,leads,ledger,store,settings,help}` | Verify `agent` RBAC & anti-IDOR on `/api/v1/agents/{id}/*`; inspect referrals/leads/store; validate commission ledger & non-destructive payout request; test admin `/agents` 4-tab approval | `PENDING` |
+| `AD-05` | Support Staff & Knowledge Base | `/support`, `/support/{dashboard,tickets,tickets/[id],chat,kb,kb/new,kb/[id]}` | Toggle staff online status; triage/reply/update tickets; handle live WebSocket chat (`/api/v1/support/ws`); CRUD KB categories/articles; audit 404 sidebar links `/support/{settings,help}` | `PENDING` |
+| `AD-06` | School Admin Console (Admin App) | `/school/{page,analytics,classes,results,students,teachers,tutors,settings}` | Manage classes, students, teachers, results, tutors & analytics across all 8 horizontal tabs | `PENDING` |
+| `AD-07` | Blog CMS & Email Broadcasts | `/cms/blog`, `/cms/blog/create`, `/cms/emails` | CRUD/bulk-delete blog posts, categories, tags, comments & subscribers; compose/schedule email campaigns & notification popups (`/api/v1/admin/notifications/*`) | `PENDING` |
+| `AD-08` | Central `service_users` Auth, MFA, Termii OTP & Paystack Webhooks | `service_users` (`/api/v1/auth/*`, `/api/v1/payments/*`, `/api/webhooks/paystack`, `/api/v1/subscriptions/*`) | Verify JWT parity, TOTP MFA setup/challenge, Termii SMS OTP cooldown/attempts, `/intelligence/*` family/academic graph, AI credit consumption & Paystack webhook signature verification | `PENDING` |
+
+---
+
+## 10. `scholars_ng/mobile_app` (Flutter — 50 Screens)
 
 | Task ID | Module / Area | Screens (`lib/features/*/presentation/pages/*`) | Performable Tasks to Verify | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `MB-01` | Splash, Onboarding & Auth | `splash_page`, `onboarding_page`, `school_selection_page`, `login_page`, `sign_up_page`, `forgot_password_page` | Blocked on `BUG-008` (`flutter analyze` fails; `http` missing in `pubspec.yaml` and no live `service_users` wiring) | `BLOCKED` |
-| `MB-02` | Home, Profile & Community | `dashboard_page`, `profile_page`, `child_profile_page`, `community_page`, `notifications_page` | Blocked on `BUG-008` | `BLOCKED` |
-| `MB-03` | Student Modules | `my_learning_page`, `assignments_page`, `exam_center_page`, `my_results_page`, `ai_lab_page`, `coding_academy_page`, `projects_portfolio_page`, `competitions_page`, `achievements_page`, `leaderboards_page` | Blocked on `BUG-008` | `BLOCKED` |
-| `MB-04` | Teacher Modules | `class_management_page`, `attendance_register_page`, `assignment_manager_page`, `assessment_manager_page`, `results_manager_page`, `resource_library_page` | Blocked on `BUG-008` | `BLOCKED` |
-| `MB-05` | Parent & Admin Modules | Parent: `academic_progress_page`, `assessments_page`, `classroom_activity_page`, `fee_management_page`, `transport_tracking_page`, `future_skills_page`, `parent_messaging_page`, `chat_page`, `new_chat_page`<br>Admin: `student_management_page`, `staff_management_page`, `events_management_page`, `communication_center_page`, `reports_analytics_page`, `subscription_billing_page`, `school_settings_page` | Blocked on `BUG-008` | `BLOCKED` |
+| `MB-01` | Splash, Onboarding & Auth (`MOD-00`) | `splash_page`, `onboarding_page`, `school_selection_page`, `login_page`, `sign_up_page`, `forgot_password_page` | Blocked on `BUG-008` (`flutter analyze` / `flutter test` verification outside sandbox) | `BLOCKED` |
+| `MB-02` | Home, Profile, Community & Notifications (`MOD-00`, `MOD-05`) | `dashboard_page`, `profile_page`, `child_profile_page`, `community_page`, `notifications_page` | Blocked on `BUG-008` (5-tab role-adaptive shell & `hasModule` gating) | `BLOCKED` |
+| `MB-03` | Student Modules (`MOD-01`–`MOD-03`, `MOD-06`) | `my_learning_page`, `offline_packs_page`, `flashcards_page`, `quizzes_page`, `topic_mastery_page`, `timetable_page`, `campus_services_page`, `my_results_page`, `scratch_card_page`, `assignments_page`, `exam_center_page`, `ai_lab_page`, `coding_academy_page`, `projects_portfolio_page`, `competitions_page`, `achievements_page`, `leaderboards_page` | Blocked on `BUG-008` (incl. `SCR-103`, `SCR-108` 4 modals, `SCR-202`–`SCR-207`, `SCR-302`, `SCR-601`) | `BLOCKED` |
+| `MB-04` | Teacher Modules (`MOD-01`–`MOD-03`) | `class_management_page`, `attendance_register_page`, `assignment_manager_page`, `assessment_manager_page`, `results_manager_page`, `ai_marksheet_ocr_page`, `resource_library_page` | Blocked on `BUG-008` (incl. `SCR-304` AI Marksheet OCR -> `RESULTSPRO_OCR_MARKSHEET` sync) | `BLOCKED` |
+| `MB-05` | Parent & Admin Modules (`MOD-01`, `MOD-03`) | Parent: `academic_progress_page`, `assessments_page`, `classroom_activity_page`, `fee_management_page`, `transport_tracking_page`, `future_skills_page`, `parent_messaging_page`, `chat_page`, `new_chat_page`; Admin: `student_management_page`, `staff_management_page`, `events_management_page`, `communication_center_page`, `reports_analytics_page`, `subscription_billing_page`, `school_settings_page` | Blocked on `BUG-008` | `BLOCKED` |
+| `MB-06` | Mobile TutorsPRO Suite (`MOD-04`) | `tutor_marketplace_page`, `tutor_profile_page`, `tutor_booking_page`, `tutor_sessions_page`, `tutor_availability_page`, `tutor_earnings_page`, `tutor_onboarding_page`, `school_tutor_roster_page` | Blocked on `BUG-008` (`SCR-401`–`SCR-408` marketplace, booking, calendar, earnings & school roster) | `BLOCKED` |
+| `MB-07` | Offline SQLite Store & Sync Engine | `SqliteOfflineStore`, `MobileSyncEngine`, `api_client.dart` | Blocked on `BUG-008` (6-table SQLite schema, disk `.webp` assets, idempotent `POST /api/sync/push` & `revoked_pack_ids` purge) | `BLOCKED` |
+
+---
+
+## 11. `coursespro` (Standalone BuilderOS LMS — Excluded from CampusPRO)
+
+| Task ID | Module / Area | Routes | Performable Tasks to Verify | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `CR-01` | Platform Funnel, Tenant Public Campus & Custom Domain DNS | `/(platform)/*` (12 pages), `/[tenant]/*` (11 pages), `/api/vercel/domain` | Test platform pricing/onboarding; resolve custom domain via `middleware.ts` & Vercel DNS check; submit student/mentor applications; test `/[tenant]/cohorts`, `/store`, `/the-standard` & `/portfolio/[username]` | `PENDING` |
+| `CR-02` | Student BuilderOS Portal, Calendar RSVP & Protected Playback | `/[tenant]/(app)/dashboard/*` (18 routes) | Test `UnenrolledDashboardView`, `/courses`, `/calendar` RSVP, `/journey/[moduleId]` Tier-1 protected video/audio playback (`GET /api/media/:assetId/playback` 30-min signed URL + moving watermark), Kanban `/workspace`, `/projects`, Daily.co `/classroom` + WS, `/portfolio`, `/store` & `/billing` | `PENDING` |
+| `CR-03` | Mentor Studio & Payouts | `/mentor`, `/mentor/{cohorts,reviews,sessions,earnings,settings}` | Review projects & block submissions (`PROJECTS`/`BLOCKS` tabs); inspect assigned cohorts & sessions; request NUBAN bank payout | `PENDING` |
+| `CR-04` | Academy Admin, Program Builder, S3 Media & AI Quiz Gen | `/admin`, `/admin/{program-builder/[id],cohorts,students,mentors,payments,store,achievements,reports,settings}` | Presign/upload/confirm/delete S3 media (`STARTER`/`PRO`/`ENTERPRISE` quotas & 413 checks); run AI Quiz Generator (`/api/ai/modules/:id/generate-quiz`); manage cohorts, students, mentor apps, store & `service_users` payment ledger | `PENDING` |
+| `CR-05` | Platform SuperAdmin & Standalone Payment Callback | `/platform-admin/tenants{,/[id]/payments}`, `POST /api/internal/enrollments/payment-callback` | Provision tenants, configure payment mode/DVA & platform fee; verify Paystack callback enrollment confirmation & confirm zero CampusPRO coupling | `PENDING` |

@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-PROJECT_NAME = "ReedBreedCC"
+PROJECT_NAME = "ResultsPRO"
 SECTIONS = [
     "QA: Release Phases",
     "QA: Bugs",
