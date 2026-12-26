@@ -13,6 +13,7 @@ const footerSections = [
       { label: 'Student Access Codes', href: '/codes' },
       { label: 'School Portal', href: '/controls' },
       { label: 'Family Portal', href: '/controls' },
+      { label: 'Pricing', href: '/pricing' },
       { label: 'Setup & Onboarding', href: '/onboard' },
     ],
   },
@@ -91,7 +92,7 @@ export const SiteFooter: React.FC = () => {
 
             {[
               { label: 'Email', value: 'hello@resultspro.ng' },
-              { label: 'Phone', value: '+234 803 542 8870' },
+              { label: 'Phone', value: '+234 806 702 8859' },
               { label: 'Office', value: '4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria' },
             ].map((c) => (
               <div key={c.label} style={{ display: 'flex', gap: '1rem', marginBottom: '0.625rem', alignItems: 'flex-start' }}>

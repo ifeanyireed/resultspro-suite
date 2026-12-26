@@ -607,32 +607,42 @@ func main() {
 	mux.HandleFunc("/api/v1/engine/progress", handlers.HandlePlayerProgressionProxy)
 	mux.HandleFunc("/api/v1/leaderboard", handlers.HandlePlayerProgressionProxy)
 
+	requireAuthForWrites := func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
+				middleware.RequireAuth(next)(w, r)
+				return
+			}
+			next(w, r)
+		}
+	}
+
 	// Organisations / Schools & Families Portal
-	mux.HandleFunc("/api/v1/organisations", handlers.HandlePlayerOrganisations)
-	mux.HandleFunc("/api/v1/organisations/google-ads", handlers.HandlePlayerToggleGoogleAds)
-	mux.HandleFunc("/api/v1/organisations/profile", handlers.HandlePlayerUpdateProfile)
-	mux.HandleFunc("/api/v1/organisations/password", handlers.HandlePlayerUpdatePassword)
-	mux.HandleFunc("/api/v1/player/organisations", handlers.HandlePlayerOrganisations)
+	mux.HandleFunc("/api/v1/organisations", requireAuthForWrites(handlers.HandlePlayerOrganisations))
+	mux.HandleFunc("/api/v1/organisations/google-ads", requireAuthForWrites(handlers.HandlePlayerToggleGoogleAds))
+	mux.HandleFunc("/api/v1/organisations/profile", requireAuthForWrites(handlers.HandlePlayerUpdateProfile))
+	mux.HandleFunc("/api/v1/organisations/password", requireAuthForWrites(handlers.HandlePlayerUpdatePassword))
+	mux.HandleFunc("/api/v1/player/organisations", requireAuthForWrites(handlers.HandlePlayerOrganisations))
 
 	// Centres & Groups
-	mux.HandleFunc("/api/v1/centres", handlers.HandlePlayerCentres)
-	mux.HandleFunc("/api/v1/groups", handlers.HandlePlayerGroups)
+	mux.HandleFunc("/api/v1/centres", requireAuthForWrites(handlers.HandlePlayerCentres))
+	mux.HandleFunc("/api/v1/groups", requireAuthForWrites(handlers.HandlePlayerGroups))
 	mux.HandleFunc("/api/v1/group/students", handlers.HandlePlayerGroupStudents)
-	mux.HandleFunc("/api/v1/player/centres", handlers.HandlePlayerCentres)
-	mux.HandleFunc("/api/v1/player/groups", handlers.HandlePlayerGroups)
+	mux.HandleFunc("/api/v1/player/centres", requireAuthForWrites(handlers.HandlePlayerCentres))
+	mux.HandleFunc("/api/v1/player/groups", requireAuthForWrites(handlers.HandlePlayerGroups))
 	mux.HandleFunc("/api/v1/player/group/students", handlers.HandlePlayerGroupStudents)
 
 	// Player Users & Admin
-	mux.HandleFunc("/api/v1/player/users", handlers.HandlePlayerUsersAdmin)
-	mux.HandleFunc("/api/v1/player/users/world", handlers.HandlePlayerAssignWorld)
-	mux.HandleFunc("/api/v1/player/users/batch", handlers.HandlePlayerBatchSaveUsers)
-	mux.HandleFunc("/api/v1/player/users/sync-tenant", handlers.HandlePlayerSyncTenantStudents)
-	mux.HandleFunc("/api/v1/users/world", handlers.HandlePlayerAssignWorld)
-	mux.HandleFunc("/api/v1/users/batch", handlers.HandlePlayerBatchSaveUsers)
-	mux.HandleFunc("/api/v1/users/sync-tenant", handlers.HandlePlayerSyncTenantStudents)
+	mux.HandleFunc("/api/v1/player/users", requireAuthForWrites(handlers.HandlePlayerUsersAdmin))
+	mux.HandleFunc("/api/v1/player/users/world", requireAuthForWrites(handlers.HandlePlayerAssignWorld))
+	mux.HandleFunc("/api/v1/player/users/batch", requireAuthForWrites(handlers.HandlePlayerBatchSaveUsers))
+	mux.HandleFunc("/api/v1/player/users/sync-tenant", requireAuthForWrites(handlers.HandlePlayerSyncTenantStudents))
+	mux.HandleFunc("/api/v1/users/world", requireAuthForWrites(handlers.HandlePlayerAssignWorld))
+	mux.HandleFunc("/api/v1/users/batch", requireAuthForWrites(handlers.HandlePlayerBatchSaveUsers))
+	mux.HandleFunc("/api/v1/users/sync-tenant", requireAuthForWrites(handlers.HandlePlayerSyncTenantStudents))
 
 	// Subscriptions
-	mux.HandleFunc("/api/v1/player/subscriptions", handlers.HandlePlayerSubscriptions)
+	mux.HandleFunc("/api/v1/player/subscriptions", requireAuthForWrites(handlers.HandlePlayerSubscriptions))
 
 	// Auth & Verification
 	mux.HandleFunc("/api/v1/player/auth/send-verification", handlers.HandlePlayerSendVerification)
@@ -643,10 +653,10 @@ func main() {
 	// Embed Tokens
 	mux.HandleFunc("/api/v1/embed/verify", handlers.HandlePlayerVerifyEmbedToken)
 	mux.HandleFunc("/api/v1/embed/handshake", handlers.HandlePlayerVerifyEmbedToken)
-	mux.HandleFunc("/api/v1/embed/generate-token", handlers.HandlePlayerGenerateEmbedToken)
+	mux.HandleFunc("/api/v1/embed/generate-token", requireAuthForWrites(handlers.HandlePlayerGenerateEmbedToken))
 	mux.HandleFunc("/api/v1/player/embed/verify", handlers.HandlePlayerVerifyEmbedToken)
 	mux.HandleFunc("/api/v1/player/embed/handshake", handlers.HandlePlayerVerifyEmbedToken)
-	mux.HandleFunc("/api/v1/player/embed/generate-token", handlers.HandlePlayerGenerateEmbedToken)
+	mux.HandleFunc("/api/v1/player/embed/generate-token", requireAuthForWrites(handlers.HandlePlayerGenerateEmbedToken))
 
 	// Email & Contact
 	mux.HandleFunc("/api/v1/email/send", handlers.HandlePlayerSendEmail)

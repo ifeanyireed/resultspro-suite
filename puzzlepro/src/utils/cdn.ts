@@ -42,7 +42,16 @@ export function getCdnUrl(assetPath: string, cacheBust: boolean = true): string 
 
   // Route through external Cloudinary CDN whenever configured
   if (CDN_BASE_URL) {
-    return `${CDN_BASE_URL}${encodeURI(cleanPath)}${query}`;
+    let base = CDN_BASE_URL;
+    if (
+      base.includes('res.cloudinary.com') &&
+      base.includes('/image/upload') &&
+      !base.includes('f_auto') &&
+      /\.(jpe?g|png|webp)$/i.test(cleanPath)
+    ) {
+      base = base.replace('/image/upload', '/image/upload/f_auto,q_auto');
+    }
+    return `${base}${encodeURI(cleanPath)}${query}`;
   }
 
   // Fallback to local server /public directory when CDN_BASE_URL is not provided

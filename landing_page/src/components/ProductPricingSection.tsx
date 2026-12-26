@@ -259,7 +259,7 @@ const defaultProductPlans: Record<string, any[]> = {
       ],
       cta: 'Start Solo',
       highlight: false,
-      redirectUrl: '/onboard/puzzlepro'
+      redirectUrl: '/onboard/parent'
     },
     {
       name: 'FAMILY',
@@ -275,7 +275,7 @@ const defaultProductPlans: Record<string, any[]> = {
       ],
       cta: 'Get Family Plan',
       highlight: true,
-      redirectUrl: '/onboard/puzzlepro'
+      redirectUrl: '/onboard/parent'
     },
     {
       name: 'SCHOOL STARTER',

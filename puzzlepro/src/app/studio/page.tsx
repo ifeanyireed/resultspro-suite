@@ -2,16 +2,42 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CustomizerLeaderboard } from '@/components/CustomizerLeaderboard';
-import { BlocklyEditor, CodeBlock } from '@/components/BlocklyEditor';
-import { GameCanvas } from '@/components/GameCanvas';
-import { VictoryModal } from '@/components/VictoryModal';
-import { ActionTooltip } from '@/components/ActionTooltip';
-import { LevelWelcomeModal, LevelInfo } from '@/components/LevelWelcomeModal';
-import { AdventureMapModal, LevelProgress } from '@/components/AdventureMapModal';
+import type { CodeBlock } from '@/components/BlocklyEditor';
+import type { LevelInfo } from '@/components/LevelWelcomeModal';
+import type { LevelProgress } from '@/components/AdventureMapModal';
 import { SplashScreen } from '@/components/SplashScreen';
 import { GlobalLoadingOverlay } from '@/components/GlobalLoadingOverlay';
+
+const CustomizerLeaderboard = dynamic(
+  () => import('@/components/CustomizerLeaderboard').then((m) => m.CustomizerLeaderboard),
+  { ssr: false }
+);
+const BlocklyEditor = dynamic(
+  () => import('@/components/BlocklyEditor').then((m) => m.BlocklyEditor),
+  { ssr: false }
+);
+const GameCanvas = dynamic(
+  () => import('@/components/GameCanvas').then((m) => m.GameCanvas),
+  { ssr: false }
+);
+const VictoryModal = dynamic(
+  () => import('@/components/VictoryModal').then((m) => m.VictoryModal),
+  { ssr: false }
+);
+const LevelWelcomeModal = dynamic(
+  () => import('@/components/LevelWelcomeModal').then((m) => m.LevelWelcomeModal),
+  { ssr: false }
+);
+const AdventureMapModal = dynamic(
+  () => import('@/components/AdventureMapModal').then((m) => m.AdventureMapModal),
+  { ssr: false }
+);
+const ActionTooltip = dynamic(
+  () => import('@/components/ActionTooltip').then((m) => m.ActionTooltip),
+  { ssr: false }
+);
 import { PUZZLE_LEVELS, ADVENTURE_1, ALL_ADVENTURES, ALL_WORLDS } from '@/utils/levels';
 import { PathWaypoint, LevelConfig } from '@/types/game';
 import { soundManager } from '@/utils/sound';
@@ -30,6 +56,7 @@ export default function Home() {
 
   const [showSplash, setShowSplash] = useState(true);
   const [embedError, setEmbedError] = useState<string | null>(null);
+  const [googleAdsEnabled, setGoogleAdsEnabled] = useState<boolean>(false);
   const [isVerifyingEmbed, setIsVerifyingEmbed] = useState<boolean>(false);
 
   // Embeddable Engine User & Host Handshake Session Context
@@ -335,6 +362,7 @@ export default function Home() {
             setEmbedError(res.error || 'iFrame Embed Authentication Failed: Invalid or Expired Token');
           } else {
             setEmbedError(null);
+            setGoogleAdsEnabled(Boolean(res.entitlements?.google_ads_enabled));
             if (res.player_session_token) {
               try {
                 sessionStorage.setItem('puzzlepro_session_token', res.player_session_token);
@@ -1308,15 +1336,15 @@ export default function Home() {
       )}
 
       {/* Background Image */}
-      <div className="fixed inset-0 z-0 overflow-hidden">
-        <Image 
-          src={getCdnUrl('/full_maze.jpeg')} 
-          alt="Full Maze Background" 
-          fill 
-          className="object-cover object-center filter brightness-95 contrast-105 blur-lg scale-105 opacity-80"
+      <div className="fixed inset-0 z-0 overflow-hidden bg-slate-950">
+        <Image
+          src={getCdnUrl('/full_maze.jpeg')}
+          alt="Full Maze Background"
+          fill
+          className="object-cover object-center opacity-35"
           priority
         />
-        <div className="absolute inset-0 bg-slate-950/20 backdrop-blur-sm" />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/55 to-slate-950/85" />
       </div>
 
       {/* Top Application Header Bar - Only Visible After Logging In / Starting Game */}
@@ -1718,7 +1746,7 @@ export default function Home() {
                               alt={`Adventure ${adv.id}: ${adv.title}`} 
                               fill 
                               className={`object-contain transition ${isAdvUnlocked ? 'filter drop-shadow-md group-hover:scale-105' : 'filter grayscale opacity-50'}`} 
-                              priority 
+                              loading="lazy" 
                             />
                             
                             {/* Status Badge: Finish flag or 3x Zooming Locked Icon */}
@@ -1839,7 +1867,7 @@ export default function Home() {
                             alt={`Level ${levelNum}: ${levelTitle}`} 
                             fill 
                             className={`object-contain transition ${isUnlocked ? 'filter drop-shadow-md' : 'filter grayscale opacity-50'}`} 
-                            priority 
+                            loading="lazy" 
                           />
                           
                           {/* Status Badge: Finish flag or Locked Icon */}
@@ -2054,6 +2082,13 @@ export default function Home() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Optional Ad-Supported Banner (hidden on paid/ad-free school embeds) */}
+      {googleAdsEnabled && !showSplash && (
+        <div className="fixed bottom-2 left-1/2 -translate-x-1/2 z-[90] px-4 py-1.5 rounded-full bg-slate-900/90 border border-amber-400/30 text-[11px] text-amber-200 shadow-lg flex items-center gap-2">
+          <span>Ad-Supported Free Tier · Upgrade to a School Plan for an Ad-Free Studio</span>
+        </div>
+      )}
 
       {/* Victory Celebration Modal */}
       {showVictoryModal && (

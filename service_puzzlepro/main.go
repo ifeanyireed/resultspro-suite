@@ -57,7 +57,7 @@ func main() {
 	mux.HandleFunc("/api/v1/game/worlds", h.GetWorldsHandler)
 	mux.HandleFunc("/api/v1/game/adventures", h.GetAdventuresHandler)
 	mux.HandleFunc("/api/v1/game/levels", h.GetLevelsHandler)
-	mux.HandleFunc("/api/v1/game/admin/levels/waypoints", h.SaveWaypointsHandler)
+	mux.HandleFunc("/api/v1/game/admin/levels/waypoints", middleware.RequireAdminAuth(h.SaveWaypointsHandler))
 
 	// Gameplay progression, coding streaks & leaderboards
 	mux.HandleFunc("/api/v1/player/events", h.EventHandler)
@@ -69,8 +69,8 @@ func main() {
 	// Legacy aliases
 	mux.HandleFunc("/api/v1/adventures", h.GetAdventuresHandler)
 	mux.HandleFunc("/api/v1/levels", h.GetLevelsHandler)
-	mux.HandleFunc("/api/v1/levels/{id}/waypoints", h.SaveWaypointsHandler)
-	mux.HandleFunc("/api/v1/levels/waypoints", h.SaveWaypointsHandler)
+	mux.HandleFunc("/api/v1/levels/{id}/waypoints", middleware.RequireAdminAuth(h.SaveWaypointsHandler))
+	mux.HandleFunc("/api/v1/levels/waypoints", middleware.RequireAdminAuth(h.SaveWaypointsHandler))
 	mux.HandleFunc("/api/v1/engine/events", h.EventHandler)
 	mux.HandleFunc("/api/v1/engine/progress", h.GetProgressHandler)
 	mux.HandleFunc("/api/v1/leaderboard", h.GetLeaderboardHandler)

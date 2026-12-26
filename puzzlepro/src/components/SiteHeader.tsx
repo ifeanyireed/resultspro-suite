@@ -32,6 +32,7 @@ export const SiteHeader: React.FC = () => {
     { label: 'Home', href: '/' },
     { label: 'Code Studio', href: '/studio' },
     { label: 'Student Codes', href: '/codes' },
+    { label: 'Pricing', href: '/pricing' },
     { label: 'Contact', href: '/contact' },
   ];
 

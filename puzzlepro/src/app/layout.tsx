@@ -3,9 +3,9 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { ScrollRiseProvider } from "@/components/ScrollRiseProvider";
 
-const inter = localFont({
-  src: "../../public/fonts/Inter-VariableFont_opsz,wght.ttf",
-  variable: "--font-inter",
+const dropa = localFont({
+  src: "../../public/fonts/Dropa-Regular.woff2",
+  variable: "--font-dropa",
   display: "swap",
 });
 
@@ -31,11 +31,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} font-sans h-full antialiased`}>
+    <html lang="en" className={`${dropa.variable} font-sans h-full antialiased`}>
       <head>
         <link rel="icon" href="/logo.png" />
       </head>
-      <body className={`${inter.className} min-h-full flex flex-col`}>
+      <body className={`${dropa.className} min-h-full flex flex-col`}>
         <ScrollRiseProvider>{children}</ScrollRiseProvider>
       </body>
     </html>

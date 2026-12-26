@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getStoredAccessToken, hydrateClientSession, clearClientSession } from "@/lib/auth/clientSession";
-import { fetchOrganisations, fetchUsers, saveUser, assignWorld, deleteUser, syncTenantStudents } from "@/services/api";
+import { fetchOrganisations, fetchUsers, fetchSubscriptions, saveUser, assignWorld, deleteUser, syncTenantStudents } from "@/services/api";
 import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
   IconKey,
@@ -85,6 +85,7 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isSyncingTenant, setIsSyncingTenant] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [seatLimit, setSeatLimit] = useState<number>(isSchool ? 500 : 5);
 
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<PlatformUser | null>(null);
@@ -134,13 +135,17 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
     }
 
     setIsLoading(true);
-    Promise.all([fetchOrganisations(undefined, resolvedOrgId), fetchUsers(resolvedOrgId)])
-      .then(([orgs, fetchedUsers]) => {
+    Promise.all([fetchOrganisations(undefined, resolvedOrgId), fetchUsers(resolvedOrgId), fetchSubscriptions()])
+      .then(([orgs, fetchedUsers, subs]) => {
         if (!active) return;
         if (orgs && orgs.length > 0) {
           setOrganisation(orgs[0]);
         }
         setUsers(fetchedUsers || []);
+        const matchedSub = (subs || []).find((s) => s.organisationId === resolvedOrgId);
+        if (matchedSub && typeof matchedSub.seats === "number") {
+          setSeatLimit(matchedSub.seats);
+        }
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -212,19 +217,24 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
       icon: <IconKey className="w-6 h-6" />,
       href: directoryHref,
     },
-    ...(isSchool
-      ? [
-          {
-            key: "settings",
-            label: "Settings & Billing",
-            icon: <IconSettings className="w-6 h-6" />,
-            href: orgId ? `/schools/settings?orgId=${orgId}` : "/schools/settings",
-          },
-        ]
-      : []),
+    {
+      key: "settings",
+      label: "Settings & Billing",
+      icon: <IconSettings className="w-6 h-6" />,
+      href: isSchool
+        ? orgId ? `/schools/settings?orgId=${orgId}` : "/schools/settings"
+        : orgId ? `/families/settings?orgId=${orgId}` : "/families/settings",
+    },
   ];
 
   const openAddModal = () => {
+    if (seatLimit > 0 && users.length >= seatLimit) {
+      const settingsPath = isSchool ? "/schools/settings" : "/families/settings";
+      setSyncNotice(
+        `Seat limit reached (${users.length}/${seatLimit}). Upgrade your plan in ${settingsPath} to add more ${isSchool ? "students" : "children"}.`
+      );
+      return;
+    }
     setEditingUser(null);
     setFormName("");
     setFormEmail("");

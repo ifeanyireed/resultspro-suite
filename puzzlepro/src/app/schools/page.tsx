@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getStoredAccessToken, hydrateClientSession, clearClientSession } from "@/lib/auth/clientSession";
-import { fetchOrganisations, fetchUsers, saveUser, assignWorld } from "@/services/api";
+import { fetchOrganisations, fetchUsers, fetchSubscriptions, saveUser, assignWorld } from "@/services/api";
 import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
   IconWorld,
@@ -79,6 +79,8 @@ export default function PuzzleProSchoolsConsole() {
   const [newStudentGroup, setNewStudentGroup] = useState("JSS 1 Gold");
   const [newStudentWorldId, setNewStudentWorldId] = useState<number>(1);
   const [isSavingStudent, setIsSavingStudent] = useState(false);
+  const [seatLimit, setSeatLimit] = useState<number>(500);
+  const [seatLimitError, setSeatLimitError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -122,13 +124,18 @@ export default function PuzzleProSchoolsConsole() {
     Promise.all([
       fetchOrganisations(undefined, resolvedOrgId),
       fetchUsers(resolvedOrgId),
+      fetchSubscriptions(),
     ])
-      .then(([orgs, fetchedUsers]) => {
+      .then(([orgs, fetchedUsers, subs]) => {
         if (!active) return;
         if (orgs && orgs.length > 0) {
           setOrganisation(orgs[0]);
         }
         setUsers(fetchedUsers || []);
+        const matchedSub = (subs || []).find((s) => s.organisationId === resolvedOrgId);
+        if (matchedSub && typeof matchedSub.seats === "number") {
+          setSeatLimit(matchedSub.seats);
+        }
       })
       .finally(() => {
         if (active) setIsLoadingData(false);
@@ -216,6 +223,11 @@ export default function PuzzleProSchoolsConsole() {
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStudentName.trim() || !orgId) return;
+    if (seatLimit > 0 && users.length >= seatLimit) {
+      setSeatLimitError(`Seat limit reached (${users.length}/${seatLimit}). Upgrade your plan in Settings & Billing.`);
+      return;
+    }
+    setSeatLimitError(null);
     setIsSavingStudent(true);
     try {
       const created = await saveUser({
@@ -283,7 +295,14 @@ export default function PuzzleProSchoolsConsole() {
             {orgId && (
               <button
                 type="button"
-                onClick={() => setShowAddStudentModal(true)}
+                onClick={() => {
+                  if (seatLimit > 0 && users.length >= seatLimit) {
+                    setSeatLimitError(`Seat limit reached (${users.length}/${seatLimit}). Upgrade your plan in Settings & Billing.`);
+                    return;
+                  }
+                  setSeatLimitError(null);
+                  setShowAddStudentModal(true);
+                }}
                 className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <IconPlus className="w-4 h-4 text-blue-600" strokeWidth={2} />
@@ -308,6 +327,17 @@ export default function PuzzleProSchoolsConsole() {
         </div>
 
         {/* Top Metric Cards (tutorspro 4-card aspect-square grid) */}
+        {seatLimitError && (
+          <div className="mb-4 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center justify-between gap-3">
+            <span>{seatLimitError}</span>
+            <Link
+              href={orgId ? `/schools/settings?orgId=${orgId}` : "/schools/settings"}
+              className="font-bold underline shrink-0"
+            >
+              Upgrade Plan
+            </Link>
+          </div>
+        )}
         <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
           {/* Card 1: Hero Accent */}
           <div className="bg-gradient-to-br from-[#146ef5] to-[#0a2e70] rounded-[1.5rem] p-6 shadow-sm flex flex-col justify-between aspect-square relative overflow-hidden group hover:-translate-y-1 transition-transform">

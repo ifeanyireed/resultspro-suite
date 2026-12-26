@@ -120,13 +120,13 @@ export default function LandingPage() {
           loop
           muted
           playsInline
+          preload="metadata"
           poster={getCdnUrl('/images/login_bg_poster.jpg')}
           aria-hidden="true"
           tabIndex={-1}
           className="absolute inset-0 w-full h-full object-cover filter brightness-85 contrast-105 z-0"
         >
           <source src={getCdnUrl('/login_bg.mp4')} type="video/mp4" />
-          <source src={getCdnUrl('/login_bg.mov')} type="video/quicktime" />
         </video>
         <div
           aria-hidden

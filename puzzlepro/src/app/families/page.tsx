@@ -17,6 +17,7 @@ import {
   IconLayoutDashboard,
   IconPlus,
   IconX,
+  IconSettings,
 } from "@tabler/icons-react";
 import { PuzzleProDashboardLayout, DashboardMenuItem } from "@/components/layout/ModernDashboardLayout";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
@@ -284,6 +285,7 @@ export default function PuzzleProFamiliesConsole() {
   const familyMenuItems: DashboardMenuItem[] = [
     { key: "families", label: "Dashboard", icon: <IconLayoutDashboard className="w-6 h-6" />, href: orgId ? `/families?orgId=${orgId}` : "/families" },
     { key: "codes", label: "Children & Codes", icon: <IconKey className="w-6 h-6" />, href: orgId ? `/families/children?orgId=${orgId}` : "/families/children" },
+    { key: "settings", label: "Settings & Billing", icon: <IconSettings className="w-6 h-6" />, href: orgId ? `/families/settings?orgId=${orgId}` : "/families/settings" },
   ];
 
   return (

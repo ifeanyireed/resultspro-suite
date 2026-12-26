@@ -1,10 +1,16 @@
 import { Organisation, PlatformUser, Subscription } from '@/app/controls/page';
+import { getStoredAccessToken } from '@/lib/auth/clientSession';
 
 const PLAYER_SERVICE_URL = (
   process.env.NEXT_PUBLIC_PLAYER_SERVICE_URL ||
   process.env.NEXT_PUBLIC_USERS_API ||
   'https://resultspro-service-users.onrender.com'
 ).replace(/\/+$/, '');
+
+function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const token = typeof window !== 'undefined' ? getStoredAccessToken() : null;
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
+}
 
 // ORGANISATIONS / SCHOOLS & FAMILIES
 export async function fetchOrganisations(type?: string, id?: string): Promise<Organisation[]> {
@@ -44,7 +50,7 @@ export async function saveOrganisation(org: Partial<Organisation>): Promise<Orga
     };
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/organisations`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
     const data = await res.json();
@@ -64,7 +70,7 @@ export async function toggleGoogleAds(id: string, googleAdsEnabled: boolean): Pr
   try {
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/organisations/google-ads`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ id, google_ads_enabled: googleAdsEnabled }),
     });
     const data = await res.json();
@@ -77,6 +83,7 @@ export async function deleteOrganisation(id: string): Promise<boolean> {
   try {
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/organisations?id=${id}`, {
       method: 'DELETE',
+      headers: authHeaders(),
     });
     const data = await res.json();
     return data && data.success;
@@ -128,7 +135,7 @@ export async function saveUser(user: Partial<PlatformUser>): Promise<PlatformUse
     };
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/users`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(body),
     });
     const data = await res.json();
@@ -166,7 +173,7 @@ export async function saveBatchUsers(organisationId: string, users: Partial<Plat
     }));
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/users/batch`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ organisation_id: organisationId, users: formattedUsers }),
     });
     const data = await res.json();
@@ -180,7 +187,7 @@ export async function assignWorld(userId: string, assignedWorldId: number): Prom
     const numericId = parseInt(userId.replace('usr_', ''));
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/users/world`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ user_id: numericId, assigned_world_id: assignedWorldId }),
     });
     const data = await res.json();
@@ -194,6 +201,7 @@ export async function deleteUser(userId: string): Promise<boolean> {
     const numericId = parseInt(userId.replace('usr_', ''));
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/users?id=${numericId}`, {
       method: 'DELETE',
+      headers: authHeaders(),
     });
     const data = await res.json();
     return data && data.success;
@@ -205,7 +213,7 @@ export async function syncTenantStudents(tenantId: string): Promise<{ success: b
   try {
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/users/sync-tenant`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ tenant_id: tenantId, organisation_id: tenantId }),
     });
     const data = await res.json();
@@ -253,7 +261,7 @@ export async function saveSubscription(sub: Partial<Subscription>): Promise<Subs
     };
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/subscriptions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(body),
     });
     const data = await res.json();
@@ -328,7 +336,7 @@ export async function generateEmbedToken(orgId: string, durationDays = 365): Pro
   try {
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/embed/generate-token`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ org_id: orgId, duration_days: durationDays }),
     });
     const data = await res.json();
@@ -397,7 +405,7 @@ export async function updateOrgProfile(profile: {
   try {
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/organisations/profile`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         id: profile.id,
         name: profile.name,
@@ -422,7 +430,7 @@ export async function updateOrgPassword(params: {
   try {
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/organisations/password`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         id: params.id,
         current_password: params.currentPassword || '',
@@ -489,7 +497,7 @@ export async function saveCentre(centre: Partial<CentreApiItem>): Promise<Centre
     };
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/centres`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(body),
     });
     const data = await res.json();
@@ -510,6 +518,7 @@ export async function deleteCentre(id: number): Promise<boolean> {
   try {
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/centres?id=${id}`, {
       method: 'DELETE',
+      headers: authHeaders(),
     });
     const data = await res.json();
     return data && data.success;
@@ -552,7 +561,7 @@ export async function saveGroup(group: Partial<GroupApiItem>): Promise<GroupApiI
     };
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/groups`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(body),
     });
     const data = await res.json();
