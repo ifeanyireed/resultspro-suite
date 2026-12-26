@@ -1,0 +1,31 @@
+# ClassroomPRO
+
+> ClassroomPRO (`https://classroom.resultspro.ng`) is a curriculum-aligned School Learning Management System (LMS) offering structured class notes, quizzes, spaced-repetition flashcards, video lessons, offline study packs, and an AI Voice Tutor.
+
+ClassroomPRO supports Nigerian K-12 curricula for students, teachers, parents, and school administrators both online and via offline study downloads.
+
+## Public Routes
+
+- [Home](https://classroom.resultspro.ng/): LMS overview and curriculum learning highlights.
+- [Class Notes](https://classroom.resultspro.ng/notes): Structured topic notes across school subjects.
+- [Quizzes](https://classroom.resultspro.ng/quizzes): Practice assessments and topic checks.
+- [Flashcards](https://classroom.resultspro.ng/flashcards): Interactive active-recall study decks.
+- [Exams](https://classroom.resultspro.ng/exams): Mock and curriculum exam prep.
+- [Syllabus](https://classroom.resultspro.ng/syllabus): Curriculum-aligned subject and topic directory.
+- [For Schools](https://classroom.resultspro.ng/schools): Institutional deployment and school licensing.
+- [Pricing](https://classroom.resultspro.ng/pricing): Plans for learners, parents, and schools.
+- [Onboarding](https://classroom.resultspro.ng/onboard): Guided setup for schools, teachers, parents, and partner agents.
+- [About](https://classroom.resultspro.ng/about), [Contact](https://classroom.resultspro.ng/contact), [Support](https://classroom.resultspro.ng/support), [Privacy](https://classroom.resultspro.ng/privacy), [Terms](https://classroom.resultspro.ng/terms).
+
+## Authenticated Portals (Login Required)
+
+- **Student Learning Hub (`/dashboard`)**: Notes, quizzes, flashcards, video lessons, topic hub, offline downloads, saved content, leaderboards, and **AI Voice Tutor** (`/dashboard/voice-tutor`).
+- **Teacher Studio (`/dashboard/teacher`)**: Create notes, quizzes, flashcards, exams, videos, and study packs; monitor class analytics.
+- **Parent & School Admin (`/dashboard/parent`, `/dashboard/admin`)**: Student progress tracking, study packs, leaderboards, and institutional reports.
+
+## Related Ecosystem Apps
+
+- [ResultsPRO Suite Hub](https://www.resultspro.ng/llms.txt)
+- [ResultsPRO](https://app.resultspro.ng/llms.txt)
+- [ExamsPRO](https://exams.resultspro.ng/llms.txt)
+- [TutorsPRO](https://tutors.resultspro.ng/llms.txt)

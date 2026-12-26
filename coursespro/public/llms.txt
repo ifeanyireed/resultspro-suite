@@ -1,0 +1,32 @@
+# CoursesPRO (BuilderOS)
+
+> CoursesPRO (`https://coursespro.resultspro.ng`, plus multi-tenant academy subdomains and custom academy domains) is a multi-tenant Cohort-Based Learning and Mentor Operating System.
+
+Built for academies, technical bootcamps, and training institutes, CoursesPRO powers structured 7-stage learning journeys, live cohort presence, mentor project reviews, verified public learner portfolios, and white-label custom domains.
+
+## Core Capabilities
+
+- **Multi-Tenant White-Label Academies**: Each academy runs on its own subdomain or custom domain with isolated branding, cohorts, and learner records.
+- **7-Stage Cohort Journeys & Live Presence**: Structured weekly/stage progression with real-time peer presence and mentor sessions.
+- **Mentor Reviews & Public Portfolios**: Actionable project feedback tied to shareable public learner portfolios (`/portfolio/<username>`).
+
+## Public Platform Routes
+
+- [Home](https://coursespro.resultspro.ng/): Platform overview for cohort-based academies.
+- [Pricing](https://coursespro.resultspro.ng/pricing): Plans for training organizations and academies.
+- [The Standard](https://coursespro.resultspro.ng/the-standard): Cohort learning methodology and quality benchmark.
+- [Learner Application](https://coursespro.resultspro.ng/apply) & [Mentor Application](https://coursespro.resultspro.ng/apply/mentor).
+- [Onboarding](https://coursespro.resultspro.ng/onboarding): Academy workspace setup and plan selection.
+- [Login](https://coursespro.resultspro.ng/login) & [Sign Up](https://coursespro.resultspro.ng/signup).
+- [Privacy](https://coursespro.resultspro.ng/privacy) & [Terms](https://coursespro.resultspro.ng/terms).
+
+## Authenticated Portals (Login Required)
+
+- **Academy Admin (`/admin`)**: Program builder, cohorts, mentors, students, payments, reports, achievements, store, and tenant settings.
+- **Mentor Portal (`/mentor`)**: Cohort oversight, project reviews, live sessions, and earnings.
+- **Learner Workspace (`/[tenant]/dashboard`)**: Active cohort lessons, submissions, and progress.
+
+## Contact
+
+- Email: `hello@resultspro.ng`
+- Ecosystem Hub: [ResultsPRO Suite](https://www.resultspro.ng/llms.txt)

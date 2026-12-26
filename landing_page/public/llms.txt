@@ -1,0 +1,43 @@
+# ResultsPRO Suite
+
+> ResultsPRO NG (`https://www.resultspro.ng`) is an integrated education infrastructure ecosystem for K-12 schools, tertiary institutions, training academies, educators, parents, and students across Nigeria and Africa.
+
+ResultsPRO unifies digital campus operations, automated academic result processing, curriculum-aligned LMS learning, CBT exam preparation, cohort-based learning, 1-on-1 live tutoring, and gamified coding education under one connected platform.
+
+## Core Products & Ecosystem
+
+- [CampusPRO](https://www.resultspro.ng/campuspro): 20-module Digital Campus Operating System (admissions, attendance, financials, hostel, transport, library, HR, messaging, and Voice AI operational support) powering `https://scholars.ng`.
+- [Scholars.ng](https://www.resultspro.ng/scholars_ng): Multi-tenant school portal and instant subdomain router (`https://<school>.scholars.ng`).
+- [ResultsPRO](https://www.resultspro.ng/resultspro): Automated result compilation, broadsheets, OCR score ingestion, scratch-card PIN verification, and AI Study Coach (`https://app.resultspro.ng`).
+- [ClassroomPRO](https://www.resultspro.ng/classroompro): Curriculum-aligned LMS with notes, quizzes, flashcards, video lessons, offline study packs, and AI Voice Tutor (`https://classroom.resultspro.ng`).
+- [ExamsPRO](https://www.resultspro.ng/examspro): Free and premium JAMB UTME, WAEC, NECO, and ICAN CBT practice with 2026 syllabus coverage, AI Study Assistant, and live Battle Mode (`https://exams.resultspro.ng`).
+- [CoursesPRO](https://www.resultspro.ng/coursespro): Multi-tenant cohort-based learning and mentor operating system (`https://coursespro.resultspro.ng`).
+- [TutorsPRO](https://www.resultspro.ng/tutorspro): Online 1-on-1 and group tutoring marketplace with live virtual classrooms (`https://tutors.resultspro.ng`).
+- [PuzzlePRO](https://www.resultspro.ng/puzzlepro): Gamified coding studio with 636+ exercises in Blocks, HTML, CSS, JavaScript, and Python plus White-Label School iFrame Embed (`https://games.resultspro.ng`).
+
+## Key Pages
+
+- [Home](https://www.resultspro.ng/): Ecosystem overview and product suite.
+- [Pricing](https://www.resultspro.ng/pricing): Plans for schools, families, and learners.
+- [Book a Demo](https://www.resultspro.ng/demo): Institutional onboarding and live product walkthroughs.
+- [Blog](https://www.resultspro.ng/blog): EdTech insights, school operations guides, and product updates.
+- [ICAN Exam Prep](https://www.resultspro.ng/ican): Dedicated ICAN CBT preparation gateway.
+- [Onboarding Hub](https://www.resultspro.ng/onboard): Dedicated onboarding flows for [Schools](https://www.resultspro.ng/onboard/school), [Teachers](https://www.resultspro.ng/onboard/teacher), [Parents](https://www.resultspro.ng/onboard/parent), and [Partner Agents](https://www.resultspro.ng/onboard/agent).
+- [About](https://www.resultspro.ng/about), [Careers](https://www.resultspro.ng/careers), [Contact](https://www.resultspro.ng/contact), [Support](https://www.resultspro.ng/support), [Privacy](https://www.resultspro.ng/privacy), [Terms](https://www.resultspro.ng/terms).
+
+## Machine-Readable App Cheatsheets (`llms.txt`)
+
+- [Scholars.ng Marketing](https://scholars.ng/llms.txt)
+- [Scholars.ng CampusPRO Portal](https://portal.scholars.ng/llms.txt)
+- [ResultsPRO App](https://app.resultspro.ng/llms.txt)
+- [ClassroomPRO](https://classroom.resultspro.ng/llms.txt)
+- [CoursesPRO](https://coursespro.resultspro.ng/llms.txt)
+- [ExamsPRO](https://exams.resultspro.ng/llms.txt)
+- [PuzzlePRO](https://games.resultspro.ng/llms.txt)
+- [TutorsPRO](https://tutors.resultspro.ng/llms.txt)
+
+## Contact & Social
+
+- Email: `hello@resultspro.ng`
+- Phone: `+234 806 702 8859`
+- Social: `@resultsprong` (X, LinkedIn, Instagram, Facebook)

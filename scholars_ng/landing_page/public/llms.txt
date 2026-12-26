@@ -1,0 +1,32 @@
+# Scholars.ng
+
+> Scholars.ng (`https://scholars.ng`) is the Digital Campus Operating System (CampusPRO) by ResultsPRO, connecting schools, teachers, parents, and students through instant school subdomains (`https://<school>.scholars.ng`) and custom school domains.
+
+Schools use Scholars.ng to find and launch their dedicated institutional workspace covering 20+ integrated operational, academic, financial, and communication modules.
+
+## Key Capabilities
+
+- **20-Module CampusOS**: Admissions, Enrollment, Classrooms, Cohorts, Academic Results, Attendance, Fees & Financials, Hostel Management, Transport, Library, Procurement, HR & Staff, Messaging, Parent Portal, Timetable, and Voice AI Operational Support.
+- **Instant Subdomain & Custom Domain Routing**: Every onboarded school receives `https://<school>.scholars.ng` or maps its own custom domain.
+- **Unified Ecosystem Access**: Single institutional identity connected to ResultsPRO, ClassroomPRO, TutorsPRO, and PuzzlePRO.
+
+## Core Pages
+
+- [Home & School Workspace Finder](https://scholars.ng/): Search and jump directly to your school's `*.scholars.ng` portal.
+- [Smart School & CampusPRO Showcase](https://scholars.ng/smart-school): Detailed overview of CampusOS modules, Voice AI support, and institutional deployment.
+- [Support](https://scholars.ng/support): Help center and institutional onboarding assistance.
+- [Privacy Policy](https://scholars.ng/privacy) & [Terms of Service](https://scholars.ng/terms).
+
+## Related Ecosystem Apps
+
+- [ResultsPRO Suite Hub](https://www.resultspro.ng/llms.txt): Main marketing, pricing, and onboarding gateway.
+- [Scholars.ng CampusPRO Portal](https://portal.scholars.ng/llms.txt): Multi-tenant school workspace portal.
+- [ResultsPRO](https://app.resultspro.ng/llms.txt): Result compilation and broadsheets.
+- [ClassroomPRO](https://classroom.resultspro.ng/llms.txt): Curriculum LMS and AI Voice Tutor.
+- [TutorsPRO](https://tutors.resultspro.ng/llms.txt): 1-on-1 tutoring marketplace.
+- [PuzzlePRO](https://games.resultspro.ng/llms.txt): Gamified coding studio and school embed.
+
+## Contact
+
+- Email: `hello@resultspro.ng`
+- Social: `@resultsprong`

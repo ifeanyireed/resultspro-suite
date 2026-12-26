@@ -1,0 +1,26 @@
+# PuzzlePRO
+
+> PuzzlePRO (`https://games.resultspro.ng`) is a gamified coding education studio for kids, families, and schools featuring 636+ interactive exercises across Scratch/Blockly visual blocks, HTML, CSS, JavaScript, and Python.
+
+Learners progress through 6 adventure worlds with instant browser execution, while schools can deploy PuzzlePRO either via managed classrooms or directly inside their own school portal using the White-Label iFrame Embed.
+
+## Public Routes
+
+- [Home](https://games.resultspro.ng/): Editorial overview of PuzzlePRO's coding worlds, school embed, and family plans.
+- [Code Studio](https://games.resultspro.ng/studio): Interactive browser IDE supporting Blockly visual blocks, HTML/CSS/JS, and Python across 636+ levels.
+- [Pricing](https://games.resultspro.ng/pricing): Transparent plans for Solo, Family, School Starter, and School Pro.
+- [Student Code Login](https://games.resultspro.ng/codes): Frictionless 8-digit access code login for students.
+- [White-Label iFrame Embed](https://games.resultspro.ng/embed): Domain-whitelisted, signed `org_token` iframe studio for integration inside school portals.
+- [Onboarding](https://games.resultspro.ng/onboard): Guided onboarding for schools, parents, teachers, and agents.
+- [About](https://games.resultspro.ng/about), [Contact](https://games.resultspro.ng/contact), [Privacy](https://games.resultspro.ng/privacy), [Terms](https://games.resultspro.ng/terms).
+
+## Consoles (Login Required)
+
+- **Schools Console (`/schools`)**: Cohort mastery analytics, student roster & 8-digit codes (`/schools/students`), and **Settings & Billing** (`/schools/settings`: authorized domain whitelist, signed `EMB.*` token rotation, iframe snippet generator, and Paystack billing).
+- **Families Console (`/families`)**: Child learner accounts (`/families/children`) and **Family Settings & Billing** (`/families/settings`).
+
+## Related Ecosystem Apps
+
+- [ResultsPRO Suite Hub](https://www.resultspro.ng/llms.txt)
+- [PuzzlePRO Product Page](https://www.resultspro.ng/puzzlepro)
+- [Scholars.ng CampusPRO Portal](https://portal.scholars.ng/llms.txt)

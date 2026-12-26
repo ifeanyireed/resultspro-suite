@@ -1,0 +1,28 @@
+# TutorsPRO
+
+> TutorsPRO (`https://tutors.resultspro.ng`) is an online tutoring marketplace and live virtual classroom platform connecting verified tutors with students, parents, and schools.
+
+TutorsPRO supports 1-on-1 and group live classes, tutor discovery, structured bookings, assignments, progress tracking, parent oversight, and completion certificates.
+
+## Public Routes
+
+- [Home](https://tutors.resultspro.ng/): Overview for students, parents, tutors, and schools.
+- [How It Works](https://tutors.resultspro.ng/how-it-works): Booking, live classroom, and assessment workflow.
+- [Pricing](https://tutors.resultspro.ng/pricing): Session and institutional tutoring plans.
+- [For Schools](https://tutors.resultspro.ng/schools): School-wide tutoring programs.
+- [Apply as a Tutor](https://tutors.resultspro.ng/apply): Tutor verification and onboarding application.
+- [Onboarding](https://tutors.resultspro.ng/onboard): Role-specific onboarding for schools, teachers, parents, and agents.
+- [FAQ](https://tutors.resultspro.ng/faq), [About](https://tutors.resultspro.ng/about), [Contact](https://tutors.resultspro.ng/contact), [Support](https://tutors.resultspro.ng/support).
+- [Login](https://tutors.resultspro.ng/login), [Sign Up](https://tutors.resultspro.ng/signup), [Privacy](https://tutors.resultspro.ng/privacy), [Terms](https://tutors.resultspro.ng/terms).
+
+## Authenticated Role Portals (Login Required)
+
+- **Student Portal (`/student/*`)**: Find tutors, bookings, live classroom, assignments, progress, certificates, wallet, settings, and support.
+- **Parent Portal (`/parent/*`)**: Parent dashboard, lesson history, tutor feedback, progress, notifications, and settings.
+- **Tutor Portal (`/tutor/*`)**: Availability calendar, live classroom delivery, and tutor dashboard.
+
+## Related Ecosystem Apps
+
+- [ResultsPRO Suite Hub](https://www.resultspro.ng/llms.txt)
+- [ClassroomPRO](https://classroom.resultspro.ng/llms.txt)
+- [Scholars.ng CampusPRO Portal](https://portal.scholars.ng/llms.txt)
