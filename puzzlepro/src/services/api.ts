@@ -27,7 +27,7 @@ export async function fetchOrganisations(type?: string, id?: string): Promise<Or
             : item.google_ads_enabled !== undefined
             ? item.google_ads_enabled
             : true,
-        logoUrl: item.logoUrl || item.logo_url || '/monkey1.svg',
+        logoUrl: item.logoUrl || item.logo_url || '/logo.png',
       }));
     }
   } catch (e) {}
@@ -201,6 +201,21 @@ export async function deleteUser(userId: string): Promise<boolean> {
   return false;
 }
 
+export async function syncTenantStudents(tenantId: string): Promise<{ success: boolean; provisioned: number }> {
+  try {
+    const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/users/sync-tenant`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenant_id: tenantId, organisation_id: tenantId }),
+    });
+    const data = await res.json();
+    if (data && data.success) {
+      return { success: true, provisioned: Number(data.provisioned || 0) };
+    }
+  } catch (e) {}
+  return { success: false, provisioned: 0 };
+}
+
 // SUBSCRIPTIONS
 export async function fetchSubscriptions(): Promise<Subscription[]> {
   try {
@@ -322,7 +337,7 @@ export async function updateOrgProfile(profile: {
         domain: profile.domain || '',
         contact_email: profile.contactEmail || '',
         contact_phone: profile.contactPhone || '',
-        logo_url: profile.logoUrl || '/monkey1.svg',
+        logo_url: profile.logoUrl || '/logo.png',
       }),
     });
     const data = await res.json();

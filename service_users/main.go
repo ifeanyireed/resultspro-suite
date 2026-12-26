@@ -36,6 +36,7 @@ func main() {
 		go func() {
 			db.InitPuzzleSchema()
 			db.InitTenantIsolationSchema()
+			handlers.BackfillAllTenantStudentsToPuzzlePro()
 			if db.GormDB != nil {
 				_ = db.GormDB.AutoMigrate(&models.Plan{}, &models.TenantAICredit{}, &models.SuitePackEntitlement{})
 			}
@@ -625,8 +626,10 @@ func main() {
 	mux.HandleFunc("/api/v1/player/users", handlers.HandlePlayerUsersAdmin)
 	mux.HandleFunc("/api/v1/player/users/world", handlers.HandlePlayerAssignWorld)
 	mux.HandleFunc("/api/v1/player/users/batch", handlers.HandlePlayerBatchSaveUsers)
+	mux.HandleFunc("/api/v1/player/users/sync-tenant", handlers.HandlePlayerSyncTenantStudents)
 	mux.HandleFunc("/api/v1/users/world", handlers.HandlePlayerAssignWorld)
 	mux.HandleFunc("/api/v1/users/batch", handlers.HandlePlayerBatchSaveUsers)
+	mux.HandleFunc("/api/v1/users/sync-tenant", handlers.HandlePlayerSyncTenantStudents)
 
 	// Subscriptions
 	mux.HandleFunc("/api/v1/player/subscriptions", handlers.HandlePlayerSubscriptions)

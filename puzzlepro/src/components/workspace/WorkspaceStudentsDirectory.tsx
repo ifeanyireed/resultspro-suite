@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getStoredAccessToken, hydrateClientSession, clearClientSession } from "@/lib/auth/clientSession";
-import { fetchOrganisations, fetchUsers, saveUser, assignWorld, deleteUser } from "@/services/api";
+import { fetchOrganisations, fetchUsers, saveUser, assignWorld, deleteUser, syncTenantStudents } from "@/services/api";
 import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
   IconKey,
@@ -82,6 +82,8 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
   const [showAllCodes, setShowAllCodes] = useState(true);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isSyncingTenant, setIsSyncingTenant] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<PlatformUser | null>(null);
@@ -209,12 +211,6 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
       icon: <IconKey className="w-6 h-6" />,
       href: directoryHref,
     },
-    {
-      key: "studio",
-      label: "Code Studio",
-      icon: <IconPlayerPlay className="w-6 h-6" />,
-      href: studioHref,
-    },
   ];
 
   const openAddModal = () => {
@@ -298,6 +294,26 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const handleSyncTenant = async () => {
+    if (!orgId) return;
+    setIsSyncingTenant(true);
+    setSyncNotice(null);
+    try {
+      const res = await syncTenantStudents(orgId);
+      const refreshed = await fetchUsers(orgId);
+      setUsers(refreshed || []);
+      if (res.success) {
+        setSyncNotice(
+          res.provisioned > 0
+            ? `Provisioned ${res.provisioned} new access ${res.provisioned === 1 ? "code" : "codes"} for ${orgDisplayName}.`
+            : `All ${entityPlural.toLowerCase()} in ${orgDisplayName} already have active codes.`
+        );
+      }
+    } finally {
+      setIsSyncingTenant(false);
+    }
+  };
+
   return (
     <PuzzleProDashboardLayout
       portalName={isSchool ? "School" : "Guardian"}
@@ -305,6 +321,7 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
       userName={isSchool ? "School Coordinator" : orgDisplayName}
       userEmail={`${users.length} ${users.length === 1 ? entityLabel : entityPlural}`}
       userAvatar={isSchool ? "/images/character2.jpg" : "/images/character5.jpg"}
+      orgId={orgId}
       menuItems={menuItems}
       activeMenuKey="codes"
       searchValue={searchQuery}
@@ -344,6 +361,17 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
               {orgId && (
                 <button
                   type="button"
+                  onClick={handleSyncTenant}
+                  disabled={isSyncingTenant}
+                  className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-xs font-semibold px-4 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <IconRefresh className={`w-4 h-4 text-emerald-600 ${isSyncingTenant ? "animate-spin" : ""}`} />
+                  {isSyncingTenant ? "Syncing..." : `Sync Tenant ${entityPlural}`}
+                </button>
+              )}
+              {orgId && (
+                <button
+                  type="button"
                   onClick={openAddModal}
                   className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-5 py-2.5 rounded-full shadow-sm shadow-blue-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
                 >
@@ -353,6 +381,19 @@ export function WorkspaceStudentsDirectory({ mode }: WorkspaceStudentsDirectoryP
               )}
             </div>
           </div>
+
+          {syncNotice && (
+            <div className="mb-4 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
+              <span>{syncNotice}</span>
+              <button
+                type="button"
+                onClick={() => setSyncNotice(null)}
+                className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+              >
+                <IconX className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           <div className="bg-white rounded-[1.5rem] p-6 md:p-8 shadow-sm border border-gray-100">
             {isSchool && cohorts.length > 0 && (

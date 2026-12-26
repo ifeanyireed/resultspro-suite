@@ -284,7 +284,6 @@ export default function PuzzleProFamiliesConsole() {
   const familyMenuItems: DashboardMenuItem[] = [
     { key: "families", label: "Dashboard", icon: <IconLayoutDashboard className="w-6 h-6" />, href: orgId ? `/families?orgId=${orgId}` : "/families" },
     { key: "codes", label: "Children & Codes", icon: <IconKey className="w-6 h-6" />, href: orgId ? `/families/children?orgId=${orgId}` : "/families/children" },
-    { key: "studio", label: "Code Studio", icon: <IconPlayerPlay className="w-6 h-6" />, href: orgId ? `/studio?orgId=${orgId}` : "/studio" },
   ];
 
   return (
@@ -294,6 +293,7 @@ export default function PuzzleProFamiliesConsole() {
       userName={familyName}
       userEmail={`${wards.length} Linked ${wards.length === 1 ? "Child" : "Children"}`}
       userAvatar="/images/character5.jpg"
+      orgId={orgId}
       menuItems={familyMenuItems}
       activeMenuKey="families"
       searchValue={searchQuery}
@@ -552,8 +552,8 @@ export default function PuzzleProFamiliesConsole() {
                 <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
                   Earned Badges &amp; Milestones
                 </span>
-                <Link href={orgId ? `/codes?orgId=${orgId}` : "/codes"} className="text-xs font-semibold text-blue-600 hover:underline">
-                  Student Codes
+                <Link href={orgId ? `/families/children?orgId=${orgId}` : "/families/children"} className="text-xs font-semibold text-blue-600 hover:underline">
+                  Children &amp; Codes
                 </Link>
               </div>
 

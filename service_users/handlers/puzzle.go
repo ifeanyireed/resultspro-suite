@@ -336,6 +336,11 @@ func HandlePlayerOrganisations(w http.ResponseWriter, r *http.Request) {
 		typeFilter := r.URL.Query().Get("type")
 		idFilter := r.URL.Query().Get("id")
 
+		if idFilter != "" {
+			_ = ensurePuzzleOrganisationForTenant(ctx, idFilter)
+			_, _ = AutoProvisionTenantStudents(ctx, idFilter)
+		}
+
 		query := `SELECT id, name, domain, contact_email, contact_phone, logo_url, token, google_ads_enabled, type, created_at FROM puzzle_organisations`
 		var args []interface{}
 		var conditions []string
@@ -811,8 +816,12 @@ func HandlePlayerUsersAdmin(w http.ResponseWriter, r *http.Request) {
 		orgID := r.URL.Query().Get("organisation_id")
 		groupID := r.URL.Query().Get("group_id")
 
+		if orgID != "" && orgID != "ALL" {
+			_, _ = AutoProvisionTenantStudents(ctx, orgID)
+		}
+
 		query := `
-			SELECT u.id, u.username, COALESCE(u.email, ''), u.access_code, u.role, u.organisation_id, COALESCE(o.name, ''),
+			SELECT u.id, COALESCE(u.user_id, ''), u.username, COALESCE(u.email, ''), u.access_code, u.role, u.organisation_id, COALESCE(o.name, ''),
 			       u.group_id, COALESCE(g.name, ''), u.avatar, u.assigned_world_id, u.total_xp, u.total_stars, u.created_at
 			FROM puzzle_users u
 			LEFT JOIN puzzle_organisations o ON o.id = u.organisation_id
@@ -847,10 +856,12 @@ func HandlePlayerUsersAdmin(w http.ResponseWriter, r *http.Request) {
 			var oID sql.NullString
 			var accCode sql.NullString
 			var userEmail sql.NullString
+			var extUserID sql.NullString
 			_ = rows.Scan(
-				&u.ID, &u.Username, &userEmail, &accCode, &u.Role, &oID, &u.OrganisationName,
+				&u.ID, &extUserID, &u.Username, &userEmail, &accCode, &u.Role, &oID, &u.OrganisationName,
 				&gID, &u.GroupName, &u.Avatar, &u.AssignedWorldID, &u.TotalXP, &u.TotalStars, &u.CreatedAt,
 			)
+			u.UserID = extUserID.String
 			u.Email = userEmail.String
 			u.AccessCode = accCode.String
 			u.OrganisationID = oID.String

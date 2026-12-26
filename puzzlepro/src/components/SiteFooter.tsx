@@ -60,7 +60,7 @@ export const SiteFooter: React.FC = () => {
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.875rem', marginBottom: '1.5rem', textDecoration: 'none' }}
             >
               <Image
-                src={getCdnUrl('/monkey1.svg')}
+                src="/logo.png"
                 alt="PuzzlePRO Logo"
                 width={48}
                 height={48}

@@ -249,7 +249,6 @@ export default function PuzzleProSchoolsConsole() {
   const schoolMenuItems: DashboardMenuItem[] = [
     { key: "schools", label: "Dashboard", icon: <IconLayoutDashboard className="w-6 h-6" />, href: orgId ? `/schools?orgId=${orgId}` : "/schools" },
     { key: "codes", label: "Students & Codes", icon: <IconKey className="w-6 h-6" />, href: orgId ? `/schools/students?orgId=${orgId}` : "/schools/students" },
-    { key: "studio", label: "Code Studio", icon: <IconPlayerPlay className="w-6 h-6" />, href: orgId ? `/studio?orgId=${orgId}` : "/studio" },
   ];
 
   return (
@@ -259,6 +258,7 @@ export default function PuzzleProSchoolsConsole() {
       userName="School Coordinator"
       userEmail={orgDisplayName}
       userAvatar="/images/character2.jpg"
+      orgId={orgId}
       menuItems={schoolMenuItems}
       activeMenuKey="schools"
       searchValue={searchQuery}
