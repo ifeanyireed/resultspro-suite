@@ -15,30 +15,43 @@ interface CustomizerLeaderboardProps {
   onClose: () => void;
   groupId?: number;
   groupName?: string;
+  organisationId?: string;
 }
 
 export const CustomizerLeaderboard: React.FC<CustomizerLeaderboardProps> = ({
   onClose,
-  groupId = 1,
-  groupName = 'Jungle Explorers Group A',
+  groupId = 0,
+  groupName = 'Workspace Leaderboard',
+  organisationId = '',
 }) => {
   const [leaderboards, setLeaderboards] = React.useState<Array<{ rank: number; name: string; score: number; avatar: string; badge: string }>>([]);
+  const isUnscoped = !organisationId && (!groupId || groupId <= 0);
 
   React.useEffect(() => {
+    if (isUnscoped) {
+      setLeaderboards([]);
+      return;
+    }
+
+    const params = new URLSearchParams();
+    if (organisationId) params.set('organisation_id', organisationId);
+    if (groupId > 0) params.set('group_id', String(groupId));
+    const query = params.toString();
+
     const fetchLeaderboardData = async () => {
       try {
-        let res = await fetch(`${PLAYER_SERVICE_API_URL}/api/v1/leaderboard?group_id=${groupId}`);
+        let res = await fetch(`${PLAYER_SERVICE_API_URL}/api/v1/leaderboard?${query}`);
         let data = await res.json();
 
         let list = data.leaderboard || data.members || data.users || [];
         if ((!Array.isArray(list) || list.length === 0) && data.success === false) {
-          res = await fetch(`${PLAYER_SERVICE_API_URL}/api/v1/player/leaderboard?group_id=${groupId}`);
+          res = await fetch(`${PLAYER_SERVICE_API_URL}/api/v1/player/leaderboard?${query}`);
           data = await res.json();
           list = data.leaderboard || data.members || data.users || [];
         }
 
         if (!Array.isArray(list) || list.length === 0) {
-          const usersRes = await fetch(`${PLAYER_SERVICE_API_URL}/api/v1/users?group_id=${groupId}`);
+          const usersRes = await fetch(`${PLAYER_SERVICE_API_URL}/api/v1/users?${query}`);
           const usersData = await usersRes.json();
           if (usersData && usersData.success && Array.isArray(usersData.users)) {
             list = usersData.users;
@@ -80,7 +93,7 @@ export const CustomizerLeaderboard: React.FC<CustomizerLeaderboardProps> = ({
     };
 
     fetchLeaderboardData();
-  }, [groupId]);
+  }, [groupId, organisationId, isUnscoped]);
 
   const textColors = [
     { rankBg: 'bg-amber-400 text-amber-950 border-amber-600', name: 'text-amber-900', badge: 'bg-amber-400/30 text-amber-950 border-amber-500/40', score: 'text-amber-700' },
@@ -126,61 +139,76 @@ export const CustomizerLeaderboard: React.FC<CustomizerLeaderboardProps> = ({
       </div>
 
       {/* SCROLLABLE LEADERBOARD LIST WITH STAGGERED RISING ROW ANIMATION */}
-      <motion.div
-        variants={{
-          hidden: { opacity: 0 },
-          visible: {
-            opacity: 1,
-            transition: {
-              staggerChildren: 0.07,
-              delayChildren: 0.1,
+      {isUnscoped ? (
+        <div className="py-10 px-4 text-center space-y-2">
+          <p className="text-base font-bold text-slate-900">
+            Workspace Leaderboard Locked
+          </p>
+          <p className="text-xs text-slate-600 max-w-sm mx-auto">
+            Sign in with your School or Family access code to view your isolated workspace leaderboard and rankings.
+          </p>
+        </div>
+      ) : (
+        <motion.div
+          variants={{
+            hidden: { opacity: 0 },
+            visible: {
+              opacity: 1,
+              transition: {
+                staggerChildren: 0.07,
+                delayChildren: 0.1,
+              },
             },
-          },
-        }}
-        initial="hidden"
-        animate="visible"
-        className="divide-y divide-slate-900/15 py-1 overflow-y-auto max-h-[55vh] pr-1.5 scrollbar-thin"
-      >
-        {leaderboards.map((user, index) => {
-          const color = textColors[index % textColors.length];
-          return (
-            <motion.div
-              key={user.rank}
-              variants={{
-                hidden: { opacity: 0, y: 35, scale: 0.95 },
-                visible: {
-                  opacity: 1,
-                  y: 0,
-                  scale: 1,
-                  transition: { type: 'spring', stiffness: 350, damping: 24 },
-                },
-              }}
-              className="py-3 px-2 flex items-center justify-between transition hover:bg-slate-900/5"
-            >
-              <div className="flex items-center space-x-3.5">
-                <span className={`w-7 h-7 rounded-full font-mono font-black text-xs flex items-center justify-center shadow-sm border ${color.rankBg}`}>
-                  #{user.rank}
-                </span>
-                <div className="w-8.5 h-8.5 relative flex-shrink-0 rounded-full overflow-hidden border border-slate-400 shadow-sm">
-                  <Image src={getCdnUrl(user.avatar)} alt={user.name} fill className="object-cover" />
+          }}
+          initial="hidden"
+          animate="visible"
+          className="divide-y divide-slate-900/15 py-1 overflow-y-auto max-h-[55vh] pr-1.5 scrollbar-thin"
+        >
+          {leaderboards.length === 0 ? (
+            <div className="py-8 text-center text-xs font-medium text-slate-600">
+              No explorers in this workspace leaderboard yet.
+            </div>
+          ) : leaderboards.map((user, index) => {
+            const color = textColors[index % textColors.length];
+            return (
+              <motion.div
+                key={user.rank}
+                variants={{
+                  hidden: { opacity: 0, y: 35, scale: 0.95 },
+                  visible: {
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    transition: { type: 'spring', stiffness: 350, damping: 24 },
+                  },
+                }}
+                className="py-3 px-2 flex items-center justify-between transition hover:bg-slate-900/5"
+              >
+                <div className="flex items-center space-x-3.5">
+                  <span className={`w-7 h-7 rounded-full font-mono font-black text-xs flex items-center justify-center shadow-sm border ${color.rankBg}`}>
+                    #{user.rank}
+                  </span>
+                  <div className="w-8.5 h-8.5 relative flex-shrink-0 rounded-full overflow-hidden border border-slate-400 shadow-sm">
+                    <Image src={getCdnUrl(user.avatar)} alt={user.name} fill className="object-cover" />
+                  </div>
+                  <div>
+                    <h4 className={`text-base font-bold ${color.name}`}>{user.name}</h4>
+                  </div>
                 </div>
-                <div>
-                  <h4 className={`text-base font-bold ${color.name}`}>{user.name}</h4>
-                </div>
-              </div>
 
-              <div className="flex items-center space-x-3">
-                <span className={`text-[11px] font-black px-3 py-0.5 rounded-full border ${color.badge}`}>
-                  {user.badge}
-                </span>
-                <span className={`text-base font-black font-mono tracking-tight ${color.score}`}>
-                  {user.score} XP
-                </span>
-              </div>
-            </motion.div>
-          );
-        })}
-      </motion.div>
+                <div className="flex items-center space-x-3">
+                  <span className={`text-[11px] font-black px-3 py-0.5 rounded-full border ${color.badge}`}>
+                    {user.badge}
+                  </span>
+                  <span className={`text-base font-black font-mono tracking-tight ${color.score}`}>
+                    {user.score} XP
+                  </span>
+                </div>
+              </motion.div>
+            );
+          })}
+        </motion.div>
+      )}
     </motion.div>
   );
 };

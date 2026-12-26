@@ -225,116 +225,6 @@ export function ModernDashboardLayout({
             {children}
           </motion.div>
         </main>
-
-        {/* Floating Portal Switcher (Local Dev Only — matching tutorspro) */}
-        {isLocalDev && (
-          <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
-            {switcherOpen && (
-              <div className="mb-3 w-[340px] bg-white rounded-3xl shadow-2xl border border-gray-200/90 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200">
-                <div className="px-5 py-4 bg-gradient-to-r from-[#0D1060] to-[#1A1FA8] text-white flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <TablerArrowsLeftRight className="w-4 h-4 text-white" />
-                    <span className="text-xs font-bold uppercase tracking-widest">
-                      Switch Role Profile
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/15 text-white/90">
-                    {PUZZLEPRO_PORTAL_PROFILES.length} Profiles
-                  </span>
-                </div>
-
-                <div className="p-2.5 max-h-[380px] overflow-y-auto space-y-1.5">
-                  {PUZZLEPRO_PORTAL_PROFILES.map((prof) => {
-                    const isCurrent = activeProfile.id === prof.id;
-                    return (
-                      <button
-                        key={prof.id}
-                        type="button"
-                        onClick={() => {
-                          setSwitcherOpen(false);
-                          router.push(prof.slug);
-                        }}
-                        className={`w-full text-left p-3 rounded-2xl flex items-center gap-3.5 transition-all cursor-pointer ${
-                          isCurrent
-                            ? 'bg-blue-50/90 border border-[#146ef5]/40 shadow-sm'
-                            : 'hover:bg-gray-50 border border-transparent'
-                        }`}
-                      >
-                        <div className="relative shrink-0">
-                          <img
-                            src={getCharacterAvatarUrl(prof.avatar)}
-                            alt={prof.fullName}
-                            className="w-11 h-11 rounded-full object-cover border-2 border-white shadow-sm"
-                          />
-                          <span
-                            className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white"
-                            style={{ backgroundColor: prof.accentColor }}
-                          />
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#146ef5]">
-                              {prof.portalName}
-                            </span>
-                            {isCurrent && (
-                              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                                <TablerCircleCheck className="w-3 h-3" /> Active
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-sm font-bold text-gray-900 truncate">
-                            {prof.fullName}
-                          </div>
-                          <div className="text-[11px] text-gray-500 truncate">
-                            {prof.subtitle}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setSwitcherOpen((prev) => !prev)}
-              className="group bg-white hover:bg-gray-50 text-gray-900 pl-2.5 pr-4 py-2 rounded-full shadow-xl hover:shadow-2xl border border-gray-200 flex items-center gap-3 transition-all cursor-pointer active:scale-95"
-            >
-              <div className="relative">
-                <img
-                  src={getCharacterAvatarUrl(activeProfile.avatar)}
-                  alt={activeProfile.fullName}
-                  className="w-10 h-10 rounded-full object-cover border-2 border-[#146ef5]"
-                />
-                <span
-                  className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white"
-                  style={{ backgroundColor: activeProfile.accentColor }}
-                />
-              </div>
-
-              <div className="text-left mr-1">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#146ef5] leading-none mb-1 flex items-center gap-1">
-                  <span>Switch Roles</span>
-                  <span className="text-gray-300">·</span>
-                  <span>{activeProfile.portalName}</span>
-                </div>
-                <div className="text-xs font-bold text-gray-900 leading-none">
-                  {activeProfile.fullName}
-                </div>
-              </div>
-
-              <div className="w-7 h-7 rounded-full bg-gray-100 group-hover:bg-[#146ef5] group-hover:text-white text-gray-600 flex items-center justify-center transition-colors">
-                <TablerChevronUp
-                  className={`w-4 h-4 stroke-[2.5] transition-transform duration-200 ${
-                    switcherOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </div>
-            </button>
-          </div>
-        )}
       </div>
     </SidebarContext.Provider>
   );
@@ -389,9 +279,7 @@ function SidebarContentInner({
   const pathname = usePathname();
 
   const defaultPortalLinks: DashboardMenuItem[] = [
-    { key: 'schools', label: 'School Console', icon: <TablerSchool className="w-6 h-6" />, href: '/schools' },
-    { key: 'families', label: 'Family Portal', icon: <TablerUsers className="w-6 h-6" />, href: '/families' },
-    { key: 'controls', label: 'Admin Controls', icon: <TablerShieldCheck className="w-6 h-6" />, href: '/controls' },
+    { key: 'studio', label: 'Code Studio', icon: <TablerSchool className="w-6 h-6" />, href: '/studio' },
   ];
 
   const itemsToRender = menuItems.length > 0 ? menuItems : defaultPortalLinks;

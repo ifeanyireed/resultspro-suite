@@ -1,7 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { getStoredAccessToken, hydrateClientSession, clearClientSession } from "@/lib/auth/clientSession";
+import { fetchOrganisations, fetchUsers, saveUser, assignWorld } from "@/services/api";
+import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
   IconWorld,
   IconTrophy,
@@ -12,20 +16,22 @@ import {
   IconKey,
   IconBook,
   IconLayoutDashboard,
-  IconShieldCheck,
+  IconPlus,
+  IconX,
 } from "@tabler/icons-react";
 import { PuzzleProDashboardLayout, DashboardMenuItem } from "@/components/layout/ModernDashboardLayout";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
 
 interface CodingCohort {
   id: string;
-  campus: "Ikeja Campus" | "Lekki Campus" | "Abuja Campus";
+  campus: string;
   className: string;
   studentsCount: number;
   assignedWorldId: number;
   assignedWorldTitle: string;
   avgXp: number;
   completionRate: number;
+  userIds: string[];
 }
 
 const WORLDS = [
@@ -37,124 +43,260 @@ const WORLDS = [
   { id: 6, title: "World 6: Robotics Arena (Autonomous Capstone)", levels: 106 },
 ];
 
-const INITIAL_COHORTS: CodingCohort[] = [
-  {
-    id: "coh-ikj-jss1",
-    campus: "Ikeja Campus",
-    className: "JSS 1 Gold",
-    studentsCount: 44,
-    assignedWorldId: 1,
-    assignedWorldTitle: "World 1: Jungle Logic (Sequences & Directions)",
-    avgXp: 1420,
-    completionRate: 92,
-  },
-  {
-    id: "coh-ikj-jss2",
-    campus: "Ikeja Campus",
-    className: "JSS 2 Gold",
-    studentsCount: 42,
-    assignedWorldId: 2,
-    assignedWorldTitle: "World 2: Cyber Canyon (Loops & Autonomous Sprites)",
-    avgXp: 2180,
-    completionRate: 86,
-  },
-  {
-    id: "coh-lek-jss3",
-    campus: "Lekki Campus",
-    className: "JSS 3 Diamond",
-    studentsCount: 38,
-    assignedWorldId: 3,
-    assignedWorldTitle: "World 3: Deep Sea Rover (Conditionals & Sensors)",
-    avgXp: 2890,
-    completionRate: 81,
-  },
-  {
-    id: "coh-abj-ss1",
-    campus: "Abuja Campus",
-    className: "SS 1 Science",
-    studentsCount: 36,
-    assignedWorldId: 4,
-    assignedWorldTitle: "World 4: Orbital Station (Functions & Game Physics)",
-    avgXp: 3450,
-    completionRate: 78,
-  },
-];
+function resolveActiveOrgId(): string {
+  if (typeof window === "undefined") return "";
+  const urlOrg = new URLSearchParams(window.location.search).get("orgId");
+  if (urlOrg) return urlOrg;
+  const activeOrg = localStorage.getItem("puzzlepro_active_org_id");
+  if (activeOrg) return activeOrg;
+  try {
+    const raw = localStorage.getItem("puzzlepro_school_session");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return parsed?.orgId || parsed?.organisationId || parsed?.id || "";
+    }
+  } catch {}
+  return "";
+}
+
+function generateStudentCode(): string {
+  return String(Math.floor(10000000 + Math.random() * 90000000));
+}
 
 export default function PuzzleProSchoolsConsole() {
-  const [selectedCampus, setSelectedCampus] = useState<string>("ALL");
+  const router = useRouter();
+  const [authChecked, setAuthChecked] = useState(false);
+  const [orgId, setOrgId] = useState<string>("");
+  const [organisation, setOrganisation] = useState<Organisation | null>(null);
+  const [users, setUsers] = useState<PlatformUser[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState<boolean>(true);
+  const [selectedCohortFilter, setSelectedCohortFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [cohorts, setCohorts] = useState<CodingCohort[]>(INITIAL_COHORTS);
+  const [showAddStudentModal, setShowAddStudentModal] = useState(false);
+  const [newStudentName, setNewStudentName] = useState("");
+  const [newStudentEmail, setNewStudentEmail] = useState("");
+  const [newStudentGroup, setNewStudentGroup] = useState("JSS 1 Gold");
+  const [newStudentWorldId, setNewStudentWorldId] = useState<number>(1);
+  const [isSavingStudent, setIsSavingStudent] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const verify = async () => {
+      const localAuthed = Boolean(
+        getStoredAccessToken() ||
+          localStorage.getItem("puzzlepro_school_session") ||
+          localStorage.getItem("puzzlepro_admin_session") ||
+          sessionStorage.getItem("puzzlepro_student_user")
+      );
+      if (localAuthed) {
+        if (active) setAuthChecked(true);
+        return;
+      }
+      const session = await hydrateClientSession();
+      if (!active) return;
+      if (session?.authenticated) {
+        setAuthChecked(true);
+      } else {
+        router.replace("/controls");
+      }
+    };
+    verify();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  useEffect(() => {
+    if (!authChecked) return;
+    let active = true;
+    const resolvedOrgId = resolveActiveOrgId();
+    setOrgId(resolvedOrgId);
+
+    if (!resolvedOrgId) {
+      setIsLoadingData(false);
+      return;
+    }
+
+    setIsLoadingData(true);
+    Promise.all([
+      fetchOrganisations(undefined, resolvedOrgId),
+      fetchUsers(resolvedOrgId),
+    ])
+      .then(([orgs, fetchedUsers]) => {
+        if (!active) return;
+        if (orgs && orgs.length > 0) {
+          setOrganisation(orgs[0]);
+        }
+        setUsers(fetchedUsers || []);
+      })
+      .finally(() => {
+        if (active) setIsLoadingData(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authChecked]);
+
+  const handleLogout = async () => {
+    await clearClientSession();
+    localStorage.removeItem("puzzlepro_school_session");
+    localStorage.removeItem("puzzlepro_admin_session");
+    localStorage.removeItem("puzzlepro_family_session");
+    sessionStorage.removeItem("puzzlepro_student_user");
+    router.replace("/controls");
+  };
+
+  const cohorts = useMemo<CodingCohort[]>(() => {
+    const grouped = new Map<string, PlatformUser[]>();
+    for (const u of users) {
+      const key = (u.groupName || "Default Cohort").trim() || "Default Cohort";
+      const list = grouped.get(key) || [];
+      list.push(u);
+      grouped.set(key, list);
+    }
+    const orgName = organisation?.name || "School Workspace";
+    return Array.from(grouped.entries()).map(([groupName, members]) => {
+      const assignedWorldId = members[0]?.assignedWorldId || 1;
+      const world = WORLDS.find((w) => w.id === assignedWorldId) || WORLDS[0];
+      const totalXp = members.reduce((sum, m) => sum + (m.totalXP || 0), 0);
+      const avgXp = members.length > 0 ? Math.round(totalXp / members.length) : 0;
+      const completionRate = Math.min(100, Math.round((avgXp / 3000) * 100));
+      return {
+        id: groupName,
+        campus: orgName,
+        className: groupName,
+        studentsCount: members.length,
+        assignedWorldId: world.id,
+        assignedWorldTitle: world.title,
+        avgXp,
+        completionRate,
+        userIds: members.map((m) => m.id),
+      };
+    });
+  }, [users, organisation]);
+
+  const leaderboardUsers = useMemo(() => {
+    return [...users]
+      .sort((a, b) => (b.totalXP || 0) - (a.totalXP || 0))
+      .slice(0, 10);
+  }, [users]);
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
+        Redirecting to login...
+      </div>
+    );
+  }
 
   const filteredCohorts = cohorts.filter((c) => {
-    const matchesCampus = selectedCampus === "ALL" || c.campus === selectedCampus;
+    const matchesFilter = selectedCohortFilter === "ALL" || c.className === selectedCohortFilter;
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
       c.campus.toLowerCase().includes(q) ||
       c.className.toLowerCase().includes(q) ||
       c.assignedWorldTitle.toLowerCase().includes(q);
-    return matchesCampus && matchesSearch;
+    return matchesFilter && matchesSearch;
   });
 
-  const handleAssignWorld = (cohortId: string, worldId: number) => {
-    const world = WORLDS.find((w) => w.id === worldId);
-    if (!world) return;
-    setCohorts((prev) =>
-      prev.map((c) =>
-        c.id === cohortId
-          ? { ...c, assignedWorldId: world.id, assignedWorldTitle: world.title }
-          : c
+  const handleAssignWorld = async (cohortId: string, worldId: number) => {
+    const cohort = cohorts.find((c) => c.id === cohortId);
+    if (!cohort) return;
+    setUsers((prev) =>
+      prev.map((u) =>
+        cohort.userIds.includes(u.id) ? { ...u, assignedWorldId: worldId } : u
       )
     );
+    await Promise.all(cohort.userIds.map((uid) => assignWorld(uid, worldId)));
   };
 
-  const totalStudents = cohorts.reduce((sum, c) => sum + c.studentsCount, 0);
+  const handleAddStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStudentName.trim() || !orgId) return;
+    setIsSavingStudent(true);
+    try {
+      const created = await saveUser({
+        name: newStudentName.trim(),
+        email: newStudentEmail.trim().toLowerCase(),
+        studentCode: generateStudentCode(),
+        role: "student",
+        organisationId: orgId,
+        organisationName: organisation?.name || "School Workspace",
+        groupName: newStudentGroup.trim() || "Default Cohort",
+        assignedWorldId: newStudentWorldId,
+      });
+      if (created) {
+        setUsers((prev) => [...prev, created]);
+        setNewStudentName("");
+        setNewStudentEmail("");
+        setShowAddStudentModal(false);
+      }
+    } finally {
+      setIsSavingStudent(false);
+    }
+  };
+
+  const totalStudents = users.length;
   const avgMastery =
     cohorts.length > 0
       ? Math.round((cohorts.reduce((sum, c) => sum + c.completionRate, 0) / cohorts.length) * 10) / 10
       : 0;
   const topCohort = [...cohorts].sort((a, b) => b.avgXp - a.avgXp)[0];
+  const orgDisplayName = organisation?.name || "School Workspace";
 
   const schoolMenuItems: DashboardMenuItem[] = [
-    { key: "schools", label: "Dashboard", icon: <IconLayoutDashboard className="w-6 h-6" />, href: "/schools" },
-    { key: "families", label: "Family Portal", icon: <IconUsers className="w-6 h-6" />, href: "/families" },
-    { key: "controls", label: "Admin Controls", icon: <IconShieldCheck className="w-6 h-6" />, href: "/controls" },
+    { key: "schools", label: "Dashboard", icon: <IconLayoutDashboard className="w-6 h-6" />, href: orgId ? `/schools?orgId=${orgId}` : "/schools" },
+    { key: "codes", label: "Students & Codes", icon: <IconKey className="w-6 h-6" />, href: orgId ? `/schools/students?orgId=${orgId}` : "/schools/students" },
+    { key: "studio", label: "Code Studio", icon: <IconPlayerPlay className="w-6 h-6" />, href: orgId ? `/studio?orgId=${orgId}` : "/studio" },
   ];
 
   return (
     <PuzzleProDashboardLayout
       portalName="School"
-      portalSubtitle="CampusPRO Synced"
+      portalSubtitle={orgDisplayName}
       userName="School Coordinator"
-      userEmail="Laurel Academy · Multi-Campus"
+      userEmail={orgDisplayName}
       userAvatar="/images/character2.jpg"
       menuItems={schoolMenuItems}
       activeMenuKey="schools"
       searchValue={searchQuery}
       onSearchChange={setSearchQuery}
-      searchPlaceholder="Search campuses, class cohorts, or coding worlds..."
+      searchPlaceholder="Search class cohorts, students, or coding worlds..."
+      onLogout={handleLogout}
     >
       <MotionRise>
         {/* Header (matching tutorspro dashboard header) */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 mt-2 gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
-              Welcome back, Coordinator.
+              {orgDisplayName}
             </h1>
             <p className="text-sm text-gray-500 mt-1">
-              School Workspace • 3 synced campuses &amp; {totalStudents} active coders across {cohorts.length} cohorts
+              School Workspace • {totalStudents} active coders across {cohorts.length} cohorts
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            {orgId && (
+              <button
+                type="button"
+                onClick={() => setShowAddStudentModal(true)}
+                className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
+              >
+                <IconPlus className="w-4 h-4 text-blue-600" strokeWidth={2} />
+                Add Student
+              </button>
+            )}
             <Link
-              href="/codes"
+              href={orgId ? `/schools/students?orgId=${orgId}` : "/schools/students"}
               className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-2"
             >
               <IconKey className="w-4 h-4 text-blue-600" strokeWidth={2} />
-              Student Codes
+              Students &amp; Codes
             </Link>
             <Link
-              href="/studio"
+              href={orgId ? `/studio?orgId=${orgId}` : "/studio"}
               className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm shadow-blue-600/20 transition-all flex items-center gap-2"
             >
               <IconPlayerPlay className="w-4 h-4" strokeWidth={2} />
@@ -169,18 +311,18 @@ export default function PuzzleProSchoolsConsole() {
           <div className="bg-gradient-to-br from-[#146ef5] to-[#0a2e70] rounded-[1.5rem] p-6 shadow-sm flex flex-col justify-between aspect-square relative overflow-hidden group hover:-translate-y-1 transition-transform">
             <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-white/10 rounded-full filter blur-[3rem] opacity-60" />
             <div className="flex justify-between items-start z-10">
-              <h3 className="text-xl font-medium text-white/90">Campuses</h3>
+              <h3 className="text-xl font-medium text-white/90">Cohorts</h3>
               <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white backdrop-blur-sm">
                 <IconBuildingSkyscraper className="w-5 h-5" strokeWidth={2} />
               </div>
             </div>
             <div className="z-10">
               <div className="flex items-baseline gap-2">
-                <h2 className="text-5xl font-bold tracking-tight text-white">3</h2>
-                <span className="text-white/80 font-medium">Synced</span>
+                <h2 className="text-5xl font-bold tracking-tight text-white">{cohorts.length}</h2>
+                <span className="text-white/80 font-medium">Active</span>
               </div>
-              <p className="text-sm text-white/75 mt-2 font-medium">
-                Ikeja · Lekki · Abuja (CampusPRO)
+              <p className="text-sm text-white/75 mt-2 font-medium truncate">
+                {orgDisplayName}
               </p>
             </div>
           </div>
@@ -254,30 +396,48 @@ export default function PuzzleProSchoolsConsole() {
             <div className="bg-white rounded-[1.5rem] p-6 md:p-8 shadow-sm border border-gray-100">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <span className="bg-blue-50 text-blue-600 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
-                  CampusPRO Class Cohorts
+                  School Class Cohorts
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {["ALL", "Ikeja Campus", "Lekki Campus", "Abuja Campus"].map((camp) => (
+                  {["ALL", ...cohorts.map((c) => c.className)].map((camp) => (
                     <button
                       key={camp}
                       type="button"
-                      onClick={() => setSelectedCampus(camp)}
+                      onClick={() => setSelectedCohortFilter(camp)}
                       className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                        selectedCampus === camp
+                        selectedCohortFilter === camp
                           ? "bg-blue-600 text-white"
                           : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                       }`}
                     >
-                      {camp === "ALL" ? "All" : camp.replace(" Campus", "")}
+                      {camp === "ALL" ? "All" : camp}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {filteredCohorts.length === 0 ? (
+              {isLoadingData ? (
                 <p className="text-sm text-gray-500 py-8 text-center">
-                  No class cohorts match your current filter.
+                  Loading school workspace cohorts...
                 </p>
+              ) : filteredCohorts.length === 0 ? (
+                <div className="py-10 text-center space-y-3">
+                  <p className="text-sm text-gray-500">
+                    {users.length === 0
+                      ? "No students enrolled in this school workspace yet."
+                      : "No class cohorts match your current filter."}
+                  </p>
+                  {orgId && users.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddStudentModal(true)}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition cursor-pointer"
+                    >
+                      <IconPlus className="w-4 h-4" />
+                      Add First Student
+                    </button>
+                  )}
+                </div>
               ) : (
                 <div className="space-y-3">
                   {filteredCohorts.map((cohort) => (
@@ -294,7 +454,7 @@ export default function PuzzleProSchoolsConsole() {
                             </span>
                           </div>
                           <div className="text-xs text-gray-500 mt-0.5">
-                            {cohort.studentsCount} students · {cohort.avgXp.toLocaleString()} avg XP
+                            {cohort.studentsCount} {cohort.studentsCount === 1 ? "student" : "students"} · {cohort.avgXp.toLocaleString()} avg XP
                           </div>
                         </div>
                         <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
@@ -328,14 +488,56 @@ export default function PuzzleProSchoolsConsole() {
             </div>
           </div>
 
-          {/* Right 3 cols: Coding Worlds Curriculum Overview */}
+          {/* Right 3 cols: Isolated School Leaderboard & Curriculum Overview */}
           <div className="lg:col-span-3 flex flex-col gap-6">
+            <div className="bg-white rounded-[1.5rem] p-6 md:p-8 shadow-sm border border-gray-100">
+              <div className="flex items-center justify-between mb-4">
+                <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
+                  School Leaderboard
+                </span>
+                <span className="text-xs font-semibold text-gray-500">
+                  {leaderboardUsers.length} Ranked
+                </span>
+              </div>
+              {leaderboardUsers.length === 0 ? (
+                <p className="text-xs text-gray-500 py-4 text-center">
+                  Student rankings will appear here once explorers earn XP.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {leaderboardUsers.map((student, idx) => (
+                    <div
+                      key={student.id}
+                      className="flex items-center justify-between p-3 rounded-2xl bg-gray-50 border border-gray-100"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-7 h-7 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-gray-900 truncate">
+                            {student.name}
+                          </div>
+                          <div className="text-[11px] text-gray-500 truncate">
+                            {student.groupName || "Default Cohort"} · Code {student.studentCode}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold text-blue-600 shrink-0 ml-2">
+                        {(student.totalXP || 0).toLocaleString()} XP
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="bg-white rounded-[1.5rem] p-6 md:p-8 shadow-sm border border-gray-100">
               <div className="flex items-center justify-between mb-4">
                 <span className="bg-purple-50 text-purple-600 text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">
                   Curriculum Worlds (1–6)
                 </span>
-                <Link href="/studio" className="text-xs font-semibold text-blue-600 hover:underline">
+                <Link href={orgId ? `/studio?orgId=${orgId}` : "/studio"} className="text-xs font-semibold text-blue-600 hover:underline">
                   Open Studio
                 </Link>
               </div>
@@ -375,6 +577,90 @@ export default function PuzzleProSchoolsConsole() {
             </div>
           </div>
         </div>
+
+        {showAddStudentModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+            <form
+              onSubmit={handleAddStudent}
+              className="w-full max-w-md bg-white rounded-3xl p-6 shadow-xl border border-gray-100 space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-gray-900">Add Student to {orgDisplayName}</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowAddStudentModal(false)}
+                  className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500 cursor-pointer"
+                >
+                  <IconX className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-gray-600">Student Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={newStudentName}
+                  onChange={(e) => setNewStudentName(e.target.value)}
+                  placeholder="e.g. Chidinma Okafor"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-600"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-gray-600">
+                  Email (optional — allows email + code sign-in)
+                </label>
+                <input
+                  type="email"
+                  value={newStudentEmail}
+                  onChange={(e) => setNewStudentEmail(e.target.value)}
+                  placeholder="student@school.edu (optional)"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-600"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-gray-600">Class Cohort</label>
+                <input
+                  type="text"
+                  required
+                  value={newStudentGroup}
+                  onChange={(e) => setNewStudentGroup(e.target.value)}
+                  placeholder="e.g. JSS 1 Gold"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-600"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-gray-600">Assigned World</label>
+                <select
+                  value={newStudentWorldId}
+                  onChange={(e) => setNewStudentWorldId(Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-blue-600"
+                >
+                  {WORLDS.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddStudentModal(false)}
+                  className="px-4 py-2 rounded-full text-xs font-semibold text-gray-600 hover:bg-gray-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingStudent}
+                  className="px-5 py-2 rounded-full text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
+                >
+                  {isSavingStudent ? "Saving..." : "Create Student & Code"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
       </MotionRise>
     </PuzzleProDashboardLayout>
   );

@@ -1,0 +1,23 @@
+{
+  "qa-todoist-autosync": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ../../skills/qa-orchestrator/scripts/qa_todoist_diff.py hook-post-tool",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ../../skills/qa-orchestrator/scripts/qa_todoist_diff.py hook-stop",
+        "timeout": 15
+      }
+    ]
+  }
+}

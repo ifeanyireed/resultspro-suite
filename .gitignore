@@ -98,5 +98,6 @@ test_email.go
 # Agent Intel & Documentation
 AGENT.md
 .agents/AGENT.md
+.agents/skills/qa-orchestrator/.todoist_sync_state.json
 
 

@@ -32,8 +32,6 @@ export const SiteHeader: React.FC = () => {
     { label: 'Home', href: '/' },
     { label: 'Code Studio', href: '/studio' },
     { label: 'Student Codes', href: '/codes' },
-    { label: 'For Schools', href: '/schools' },
-    { label: 'For Families', href: '/families' },
     { label: 'Contact', href: '/contact' },
   ];
 
@@ -118,6 +116,17 @@ export const SiteHeader: React.FC = () => {
           {/* Desktop Actions */}
           <div className="nav-desktop-actions" style={{ alignItems: 'center', gap: '1rem' }}>
             <Link
+              href="/controls"
+              style={{
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                color: 'rgba(255,255,255,0.85)',
+                textDecoration: 'none',
+              }}
+            >
+              Sign In
+            </Link>
+            <Link
               href="/onboard"
               style={{
                 fontSize: '0.875rem',
@@ -199,6 +208,14 @@ export const SiteHeader: React.FC = () => {
               );
             })}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '1.25rem' }}>
+              <Link
+                href="/controls"
+                onClick={() => setMobileOpen(false)}
+                className="btn btn-outline-white"
+                style={{ width: '100%' }}
+              >
+                Sign In
+              </Link>
               <Link
                 href="/onboard"
                 onClick={() => setMobileOpen(false)}

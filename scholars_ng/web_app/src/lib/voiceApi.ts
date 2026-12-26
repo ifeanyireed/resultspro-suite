@@ -3,7 +3,7 @@ import api, { getActiveTenantContext } from './api';
 import { getStoredAccessToken } from './auth/clientSession';
 
 const VOICE_API_BASE =
-  process.env.NEXT_PUBLIC_VOICE_API || 'http://localhost:8085/api/v1/voice';
+  process.env.NEXT_PUBLIC_VOICE_API || 'https://resultspro-service-voiceai.onrender.com/api/v1/voice';
 
 const voiceClient = axios.create({
   baseURL: VOICE_API_BASE,

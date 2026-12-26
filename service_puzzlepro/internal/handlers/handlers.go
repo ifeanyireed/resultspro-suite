@@ -613,10 +613,19 @@ func (g *GameEngineHandler) GetLeaderboardHandler(w http.ResponseWriter, r *http
 	ctx := r.Context()
 	groupIDStr := r.URL.Query().Get("group_id")
 	groupID, _ := strconv.Atoi(groupIDStr)
-	tenantScope := resolveTenantScope(r, "", "")
+	orgID := strings.TrimSpace(r.URL.Query().Get("organisation_id"))
+	if orgID == "" {
+		orgID = strings.TrimSpace(r.Header.Get("X-Tenant-ID"))
+	}
+	tenantScope := resolveTenantScope(r, orgID, "")
 
 	identifier := "all"
-	if groupID > 0 {
+	switch {
+	case orgID != "" && groupID > 0:
+		identifier = fmt.Sprintf("org_%s_group_%d", orgID, groupID)
+	case orgID != "":
+		identifier = fmt.Sprintf("org_%s", orgID)
+	case groupID > 0:
 		identifier = fmt.Sprintf("group_%d", groupID)
 	}
 	jsonCacheKey := g.Cache.BuildKey("puzzle", tenantScope, "leaderboard_json", identifier)
@@ -638,7 +647,13 @@ func (g *GameEngineHandler) GetLeaderboardHandler(w http.ResponseWriter, r *http
 	var query string
 	var args []interface{}
 
-	if groupID > 0 {
+	if orgID != "" && groupID > 0 {
+		query = "SELECT id, username, avatar, total_xp, total_stars FROM puzzle_users WHERE organisation_id = ? AND group_id = ? ORDER BY total_xp DESC LIMIT 20"
+		args = append(args, orgID, groupID)
+	} else if orgID != "" {
+		query = "SELECT id, username, avatar, total_xp, total_stars FROM puzzle_users WHERE organisation_id = ? ORDER BY total_xp DESC LIMIT 20"
+		args = append(args, orgID)
+	} else if groupID > 0 {
 		query = "SELECT id, username, avatar, total_xp, total_stars FROM puzzle_users WHERE group_id = ? ORDER BY total_xp DESC LIMIT 20"
 		args = append(args, groupID)
 	} else {
@@ -673,7 +688,11 @@ func (g *GameEngineHandler) GetLeaderboardHandler(w http.ResponseWriter, r *http
 
 		// Warm up Redis Sorted Set with entries
 		zsetKey := g.Cache.BuildKey("puzzle", tenantScope, "leaderboard", "xp")
-		if groupID > 0 {
+		if orgID != "" && groupID > 0 {
+			zsetKey = g.Cache.BuildKey("puzzle", tenantScope, fmt.Sprintf("org_%s_group_%d", orgID, groupID), "leaderboard_xp")
+		} else if orgID != "" {
+			zsetKey = g.Cache.BuildKey("puzzle", tenantScope, fmt.Sprintf("org_%s", orgID), "leaderboard_xp")
+		} else if groupID > 0 {
 			zsetKey = g.Cache.BuildKey("puzzle", tenantScope, fmt.Sprintf("group_%d", groupID), "leaderboard_xp")
 		}
 		for _, entry := range leaderboard {

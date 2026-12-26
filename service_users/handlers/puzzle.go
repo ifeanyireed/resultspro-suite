@@ -160,14 +160,17 @@ func HandlePlayerCodeLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Code string `json:"code"`
+		Code  string `json:"code"`
+		Email string `json:"email"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Code) == "" {
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || (strings.TrimSpace(req.Code) == "" && strings.TrimSpace(req.Email) == "") {
 		utils.JSONError(w, http.StatusBadRequest, "Access code is required")
 		return
 	}
 
 	code := strings.TrimSpace(req.Code)
+	normalizedCode := strings.ReplaceAll(code, "-", "")
+	email := strings.TrimSpace(strings.ToLower(req.Email))
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
@@ -197,20 +200,31 @@ func HandlePlayerCodeLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 2. Check if it matches a Student Access Code
+	// 2. Check if it matches a Student Access Code (or optional Email + Access Code)
 	var user models.PuzzleUser
 	var gID sql.NullInt64
 	var oID sql.NullString
 	var accCode sql.NullString
+	var userEmail sql.NullString
 
-	err = db.DB.QueryRowContext(ctx, `
-		SELECT id, username, access_code, role, organisation_id, group_id, avatar, assigned_world_id, total_xp, total_stars
-		FROM puzzle_users WHERE access_code = $1 LIMIT 1
-	`, code).Scan(
-		&user.ID, &user.Username, &accCode, &user.Role, &oID, &gID, &user.Avatar, &user.AssignedWorldID, &user.TotalXP, &user.TotalStars,
-	)
+	if email != "" && normalizedCode != "" {
+		err = db.DB.QueryRowContext(ctx, `
+			SELECT id, username, COALESCE(email, ''), access_code, role, organisation_id, group_id, avatar, assigned_world_id, total_xp, total_stars
+			FROM puzzle_users WHERE LOWER(email) = LOWER($1) AND REPLACE(access_code, '-', '') = $2 LIMIT 1
+		`, email, normalizedCode).Scan(
+			&user.ID, &user.Username, &userEmail, &accCode, &user.Role, &oID, &gID, &user.Avatar, &user.AssignedWorldID, &user.TotalXP, &user.TotalStars,
+		)
+	} else {
+		err = db.DB.QueryRowContext(ctx, `
+			SELECT id, username, COALESCE(email, ''), access_code, role, organisation_id, group_id, avatar, assigned_world_id, total_xp, total_stars
+			FROM puzzle_users WHERE access_code = $1 OR REPLACE(access_code, '-', '') = $2 LIMIT 1
+		`, code, normalizedCode).Scan(
+			&user.ID, &user.Username, &userEmail, &accCode, &user.Role, &oID, &gID, &user.Avatar, &user.AssignedWorldID, &user.TotalXP, &user.TotalStars,
+		)
+	}
 
 	if err == nil {
+		user.Email = userEmail.String
 		user.AccessCode = accCode.String
 		user.OrganisationID = oID.String
 		if gID.Valid {
@@ -226,6 +240,7 @@ func HandlePlayerCodeLogin(w http.ResponseWriter, r *http.Request) {
 			"user": map[string]interface{}{
 				"id":                user.ID,
 				"username":          user.Username,
+				"email":             user.Email,
 				"role":              user.Role,
 				"access_code":       user.AccessCode,
 				"organisation_id":   user.OrganisationID,
@@ -256,15 +271,17 @@ func HandlePlayerVerifySession(w http.ResponseWriter, r *http.Request) {
 			var gID sql.NullInt64
 			var oID sql.NullString
 			var accCode sql.NullString
+			var userEmail sql.NullString
 
 			err = db.DB.QueryRowContext(ctx, `
-				SELECT id, username, access_code, role, organisation_id, group_id, avatar, assigned_world_id, total_xp, total_stars
+				SELECT id, username, COALESCE(email, ''), access_code, role, organisation_id, group_id, avatar, assigned_world_id, total_xp, total_stars
 				FROM puzzle_users WHERE id = $1 LIMIT 1
 			`, claims.UserID).Scan(
-				&user.ID, &user.Username, &accCode, &user.Role, &oID, &gID, &user.Avatar, &user.AssignedWorldID, &user.TotalXP, &user.TotalStars,
+				&user.ID, &user.Username, &userEmail, &accCode, &user.Role, &oID, &gID, &user.Avatar, &user.AssignedWorldID, &user.TotalXP, &user.TotalStars,
 			)
 
 			if err == nil {
+				user.Email = userEmail.String
 				user.AccessCode = accCode.String
 				user.OrganisationID = oID.String
 				if gID.Valid {
@@ -795,7 +812,7 @@ func HandlePlayerUsersAdmin(w http.ResponseWriter, r *http.Request) {
 		groupID := r.URL.Query().Get("group_id")
 
 		query := `
-			SELECT u.id, u.username, u.access_code, u.role, u.organisation_id, COALESCE(o.name, ''),
+			SELECT u.id, u.username, COALESCE(u.email, ''), u.access_code, u.role, u.organisation_id, COALESCE(o.name, ''),
 			       u.group_id, COALESCE(g.name, ''), u.avatar, u.assigned_world_id, u.total_xp, u.total_stars, u.created_at
 			FROM puzzle_users u
 			LEFT JOIN puzzle_organisations o ON o.id = u.organisation_id
@@ -829,10 +846,12 @@ func HandlePlayerUsersAdmin(w http.ResponseWriter, r *http.Request) {
 			var gID sql.NullInt64
 			var oID sql.NullString
 			var accCode sql.NullString
+			var userEmail sql.NullString
 			_ = rows.Scan(
-				&u.ID, &u.Username, &accCode, &u.Role, &oID, &u.OrganisationName,
+				&u.ID, &u.Username, &userEmail, &accCode, &u.Role, &oID, &u.OrganisationName,
 				&gID, &u.GroupName, &u.Avatar, &u.AssignedWorldID, &u.TotalXP, &u.TotalStars, &u.CreatedAt,
 			)
+			u.Email = userEmail.String
 			u.AccessCode = accCode.String
 			u.OrganisationID = oID.String
 			if gID.Valid {
@@ -862,20 +881,21 @@ func HandlePlayerUsersAdmin(w http.ResponseWriter, r *http.Request) {
 			u.AssignedWorldID = 1
 		}
 
+		u.Email = strings.TrimSpace(strings.ToLower(u.Email))
 		if u.ID > 0 {
 			_, err := db.DB.ExecContext(ctx, `
-				UPDATE puzzle_users SET username = $1, access_code = $2, role = $3, organisation_id = $4, group_id = $5, avatar = $6, assigned_world_id = $7
-				WHERE id = $8
-			`, u.Username, u.AccessCode, u.Role, u.OrganisationID, u.GroupID, u.Avatar, u.AssignedWorldID, u.ID)
+				UPDATE puzzle_users SET username = $1, email = $2, access_code = $3, role = $4, organisation_id = $5, group_id = $6, avatar = $7, assigned_world_id = $8
+				WHERE id = $9
+			`, u.Username, u.Email, u.AccessCode, u.Role, u.OrganisationID, u.GroupID, u.Avatar, u.AssignedWorldID, u.ID)
 			if err != nil {
 				utils.JSONError(w, http.StatusInternalServerError, "Update error")
 				return
 			}
 		} else {
 			err := db.DB.QueryRowContext(ctx, `
-				INSERT INTO puzzle_users (username, access_code, role, organisation_id, group_id, avatar, assigned_world_id, total_xp, total_stars)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, 0, 0) RETURNING id
-			`, u.Username, u.AccessCode, u.Role, u.OrganisationID, u.GroupID, u.Avatar, u.AssignedWorldID).Scan(&u.ID)
+				INSERT INTO puzzle_users (username, email, access_code, role, organisation_id, group_id, avatar, assigned_world_id, total_xp, total_stars)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0, 0) RETURNING id
+			`, u.Username, u.Email, u.AccessCode, u.Role, u.OrganisationID, u.GroupID, u.Avatar, u.AssignedWorldID).Scan(&u.ID)
 			if err != nil {
 				utils.JSONError(w, http.StatusInternalServerError, "Insert error")
 				return
@@ -967,13 +987,14 @@ func HandlePlayerBatchSaveUsers(w http.ResponseWriter, r *http.Request) {
 			gID = &req.GroupID
 		}
 
+		u.Email = strings.TrimSpace(strings.ToLower(u.Email))
 		var id int
 		err := db.DB.QueryRowContext(ctx, `
-			INSERT INTO puzzle_users (username, access_code, role, organisation_id, group_id, avatar, assigned_world_id, total_xp, total_stars)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, 0, 0)
-			ON CONFLICT (username) DO UPDATE SET access_code = EXCLUDED.access_code, avatar = EXCLUDED.avatar
+			INSERT INTO puzzle_users (username, email, access_code, role, organisation_id, group_id, avatar, assigned_world_id, total_xp, total_stars)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0, 0)
+			ON CONFLICT (username) DO UPDATE SET access_code = EXCLUDED.access_code, avatar = EXCLUDED.avatar, email = COALESCE(NULLIF(EXCLUDED.email, ''), puzzle_users.email)
 			RETURNING id
-		`, u.Username, u.AccessCode, u.Role, orgID, gID, u.Avatar, u.AssignedWorldID).Scan(&id)
+		`, u.Username, u.Email, u.AccessCode, u.Role, orgID, gID, u.Avatar, u.AssignedWorldID).Scan(&id)
 
 		if err == nil {
 			u.ID = id

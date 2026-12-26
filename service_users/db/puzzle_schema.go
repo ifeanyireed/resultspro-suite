@@ -54,6 +54,7 @@ func InitPuzzleSchema() {
 		`CREATE TABLE IF NOT EXISTS puzzle_users (
 			id SERIAL PRIMARY KEY,
 			username VARCHAR(100) UNIQUE NOT NULL,
+			email VARCHAR(255) DEFAULT '',
 			access_code VARCHAR(50) UNIQUE DEFAULT NULL,
 			role VARCHAR(50) DEFAULT 'student',
 			organisation_id VARCHAR(100) REFERENCES puzzle_organisations(id) ON DELETE SET NULL,
@@ -64,6 +65,8 @@ func InitPuzzleSchema() {
 			total_stars INT DEFAULT 0,
 			created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 		);`,
+		`ALTER TABLE puzzle_users ADD COLUMN IF NOT EXISTS email VARCHAR(255) DEFAULT '';`,
+		`CREATE INDEX IF NOT EXISTS idx_puzzle_users_email ON puzzle_users (LOWER(email));`,
 
 		`CREATE TABLE IF NOT EXISTS puzzle_subscriptions (
 			id VARCHAR(100) PRIMARY KEY,
