@@ -107,7 +107,22 @@ func (s *SubscriptionHelper) GetPlanLimits(planName string) models.PlanLimits {
 				"monthly_ai_credits_1000",
 			},
 		}
-	case "academy":
+	case "academy_plus", "academy plus":
+		return models.PlanLimits{
+			MaxStudents:       500,
+			MaxTeachers:       25,
+			MaxResultsPerTerm: 500,
+			MaxCampuses:       1,
+			MonthlyAICredits:  200,
+			StorageGB:         0,
+			MaxFileSizeMB:     0,
+			Features: []string{
+				"up_to_500_students", "up_to_10_courses", "custom_domain",
+				"external_media_links_only", "no_media_quota", "byo_paystack",
+				"monthly_ai_credits_200",
+			},
+		}
+	case "academy_pro", "academy pro", "academy":
 		return models.PlanLimits{
 			MaxStudents:       1000,
 			MaxTeachers:       50,

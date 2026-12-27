@@ -16,17 +16,20 @@ type CanonicalSeedPlan struct {
 	Price            float64
 	AnnualPrice      float64
 	Period           string
+	Currency         string
 	MaxStudents      int
+	MaxTeachers      int
 	MaxCampuses      int
 	MonthlyAICredits int
 	StorageGB        int
 	Features         []string
 	CtaText          string
+	RedirectURL      string
 	Highlight        bool
 	AccessLevel      string
 }
 
-// CanonicalPlans returns the simplified 5-plan catalog (+ free commission-based Agents & pay-as-you-go add-ons).
+// CanonicalPlans returns the 6-plan catalog (+ free commission-based Agents & pay-as-you-go add-ons).
 func CanonicalPlans() []CanonicalSeedPlan {
 	return []CanonicalSeedPlan{
 		{
@@ -36,7 +39,9 @@ func CanonicalPlans() []CanonicalSeedPlan {
 			Price:            0,
 			AnnualPrice:      0,
 			Period:           "forever",
+			Currency:         "NGN",
 			MaxStudents:      500,
+			MaxTeachers:      50,
 			MaxCampuses:      1,
 			MonthlyAICredits: 100,
 			StorageGB:        5,
@@ -48,6 +53,7 @@ func CanonicalPlans() []CanonicalSeedPlan {
 				"Scratch Cards, Coin Packs & Tutor Sessions Purchased Pay-As-You-Go",
 			},
 			CtaText:     "Start Free",
+			RedirectURL: "/onboard/school",
 			Highlight:   false,
 			AccessLevel: "FREE",
 		},
@@ -58,7 +64,9 @@ func CanonicalPlans() []CanonicalSeedPlan {
 			Price:            5000,
 			AnnualPrice:      50000,
 			Period:           "per month",
+			Currency:         "NGN",
 			MaxStudents:      5,
+			MaxTeachers:      0,
 			MaxCampuses:      1,
 			MonthlyAICredits: 100,
 			StorageGB:        5,
@@ -70,6 +78,7 @@ func CanonicalPlans() []CanonicalSeedPlan {
 				"Parent AI Result Interpreter & Unified Progress Reports",
 			},
 			CtaText:     "Choose Family Plus",
+			RedirectURL: "/onboard/parent",
 			Highlight:   true,
 			AccessLevel: "FAMILY_PLUS",
 		},
@@ -80,7 +89,9 @@ func CanonicalPlans() []CanonicalSeedPlan {
 			Price:            65000,
 			AnnualPrice:      156000,
 			Period:           "per term",
+			Currency:         "NGN",
 			MaxStudents:      2000,
+			MaxTeachers:      300,
 			MaxCampuses:      1,
 			MonthlyAICredits: 1000,
 			StorageGB:        25,
@@ -92,6 +103,7 @@ func CanonicalPlans() []CanonicalSeedPlan {
 				"Custom Institutional Domain (portal.school.edu.ng) & 25 GB Storage",
 			},
 			CtaText:     "Deploy School Pro",
+			RedirectURL: "/onboard/school",
 			Highlight:   true,
 			AccessLevel: "SCHOOL_PRO",
 		},
@@ -102,7 +114,9 @@ func CanonicalPlans() []CanonicalSeedPlan {
 			Price:            180000,
 			AnnualPrice:      432000,
 			Period:           "per term",
+			Currency:         "NGN",
 			MaxStudents:      999999,
+			MaxTeachers:      999999,
 			MaxCampuses:      999999,
 			MonthlyAICredits: 5000,
 			StorageGB:        100,
@@ -114,30 +128,59 @@ func CanonicalPlans() []CanonicalSeedPlan {
 				"Dedicated Account Manager & Priority SLA",
 			},
 			CtaText:     "Go Enterprise",
+			RedirectURL: "/onboard/school",
 			Highlight:   false,
 			AccessLevel: "ENTERPRISE",
 		},
 		{
-			Name:             "ACADEMY",
+			Name:             "ACADEMY PLUS",
+			AppModule:        "CoursesPRO",
+			Category:         "Academy",
+			Price:            15000,
+			AnnualPrice:      150000,
+			Period:           "per month",
+			Currency:         "NGN",
+			MaxStudents:      500,
+			MaxTeachers:      25,
+			MaxCampuses:      1,
+			MonthlyAICredits: 200,
+			StorageGB:        0,
+			Features: []string{
+				"Standalone CoursesPRO BuilderOS Cohort LMS (Up to 500 Learners & 10 Courses)",
+				"No Hosted Media Quota (0 GB) — Embed External Videos (YouTube, Vimeo, Loom)",
+				"200 Monthly AI Credits + Custom Academy Domain & Certificates",
+				"BYO Paystack or Managed DVA Split Settlement",
+				"Isolated from CampusPRO (Upgrade to Academy Pro for Protected S3 Media)",
+			},
+			CtaText:     "Start Academy Plus",
+			RedirectURL: "/coursespro",
+			Highlight:   false,
+			AccessLevel: "ACADEMY_PLUS",
+		},
+		{
+			Name:             "ACADEMY PRO",
 			AppModule:        "CoursesPRO",
 			Category:         "Academy",
 			Price:            35000,
 			AnnualPrice:      350000,
 			Period:           "per month",
+			Currency:         "NGN",
 			MaxStudents:      1000,
+			MaxTeachers:      50,
 			MaxCampuses:      1,
 			MonthlyAICredits: 500,
 			StorageGB:        25,
 			Features: []string{
 				"Standalone CoursesPRO BuilderOS Cohort LMS (Up to 1,000 Learners & 25 Courses)",
-				"25 GB Protected S3 Video & Media Storage (500 MB Max/File)",
-				"Custom Academy Domain, Certificates & Cohort Store",
+				"25 GB Protected S3 Video & Media Storage (500 MB Max/File) + CloudFront Playback",
+				"500 Monthly AI Credits + Custom Academy Domain & Verifiable Certificates",
 				"BYO Paystack or Managed DVA Split Settlement",
-				"Isolated from CampusPRO (Upgrade to Enterprise for Unlimited)",
+				"Isolated from CampusPRO (Upgrade to Enterprise for Unlimited & 100 GB)",
 			},
-			CtaText:     "Launch Academy",
+			CtaText:     "Launch Academy Pro",
+			RedirectURL: "/coursespro",
 			Highlight:   true,
-			AccessLevel: "ACADEMY",
+			AccessLevel: "ACADEMY_PRO",
 		},
 	}
 }
@@ -168,6 +211,10 @@ func SeedCanonicalPlans(gormDB *gorm.DB, overwrite bool) (int, error) {
 			}
 		}
 
+		currency := p.Currency
+		if currency == "" {
+			currency = "NGN"
+		}
 		featJSON, _ := json.Marshal(p.Features)
 		plan := models.Plan{
 			ID:               uuid.New().String(),
@@ -177,12 +224,15 @@ func SeedCanonicalPlans(gormDB *gorm.DB, overwrite bool) (int, error) {
 			MonthlyPrice:     p.Price,
 			AnnualPrice:      p.AnnualPrice,
 			Period:           p.Period,
+			Currency:         currency,
 			MaxStudents:      p.MaxStudents,
+			MaxTeachers:      p.MaxTeachers,
 			MaxCampuses:      p.MaxCampuses,
 			MonthlyAICredits: p.MonthlyAICredits,
 			StorageGB:        p.StorageGB,
 			Features:         string(featJSON),
 			CtaText:          p.CtaText,
+			RedirectURL:      p.RedirectURL,
 			Highlight:        p.Highlight,
 			AccessLevel:      p.AccessLevel,
 			IsActive:         true,

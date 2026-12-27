@@ -32,6 +32,12 @@ export default function InvoicesPage() {
 
   const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
 
+  const getAdminAuthHeaders = (): Record<string, string> => {
+    if (typeof window === 'undefined') return {};
+    const token = localStorage.getItem('resultspro_admin_token') || localStorage.getItem('accessToken') || '';
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
   useEffect(() => {
     fetchPlans();
     if (activeTab === 'Discount Links') {
@@ -52,7 +58,9 @@ export default function InvoicesPage() {
   const fetchLinks = async () => {
     setLoadingLinks(true);
     try {
-      const res = await fetch(`${USERS_API}/api/v1/billing/discount-links`);
+      const res = await fetch(`${USERS_API}/api/v1/billing/discount-links`, {
+        headers: { ...getAdminAuthHeaders() },
+      });
       if (res.ok) {
         const data = await res.json();
         setLinks(data || []);
@@ -69,7 +77,7 @@ export default function InvoicesPage() {
     try {
       const res = await fetch(`${USERS_API}/api/v1/billing/discount-links`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
         body: JSON.stringify({
           code: formData.code,
           plan_id: formData.plan_id,
@@ -92,7 +100,10 @@ export default function InvoicesPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this link?')) return;
     try {
-      const res = await fetch(`${USERS_API}/api/v1/billing/discount-links/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${USERS_API}/api/v1/billing/discount-links/${id}`, {
+        method: 'DELETE',
+        headers: { ...getAdminAuthHeaders() },
+      });
       if (res.ok) {
         toast.success('Link deleted');
         fetchLinks();

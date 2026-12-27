@@ -174,13 +174,14 @@ func TestOnboardingCanonicalPlanPricing(t *testing.T) {
 	assertQuote("suite", "SCHOOL_PRO", 6500000)
 	assertQuote("suite", "FAMILY_PLUS", 500000)
 	assertQuote("suite", "ENTERPRISE", 18000000)
-	assertQuote("CoursesPRO", "ACADEMY", 3500000)
+	assertQuote("CoursesPRO", "ACADEMY_PLUS", 1500000)
+	assertQuote("CoursesPRO", "ACADEMY_PRO", 3500000)
 }
 
 func TestCanonicalPlansCatalogAndLimitMapping(t *testing.T) {
 	plans := services.CanonicalPlans()
-	if len(plans) != 5 {
-		t.Fatalf("expected 5 canonical plans, got %d", len(plans))
+	if len(plans) != 6 {
+		t.Fatalf("expected 6 canonical plans, got %d", len(plans))
 	}
 
 	free := utils.SubHelper.GetPlanLimits("FREE")
@@ -198,9 +199,14 @@ func TestCanonicalPlansCatalogAndLimitMapping(t *testing.T) {
 		t.Fatalf("unexpected SCHOOL PRO limits: %+v", pro)
 	}
 
-	acad := utils.SubHelper.GetPlanLimits("ACADEMY")
-	if acad.MaxStudents != 1000 || acad.StorageGB != 25 || acad.MonthlyAICredits != 500 {
-		t.Fatalf("unexpected ACADEMY limits: %+v", acad)
+	acadPlus := utils.SubHelper.GetPlanLimits("ACADEMY PLUS")
+	if acadPlus.MaxStudents != 500 || acadPlus.StorageGB != 0 || acadPlus.MaxFileSizeMB != 0 || acadPlus.MonthlyAICredits != 200 {
+		t.Fatalf("unexpected ACADEMY PLUS limits: %+v", acadPlus)
+	}
+
+	acadPro := utils.SubHelper.GetPlanLimits("ACADEMY PRO")
+	if acadPro.MaxStudents != 1000 || acadPro.StorageGB != 25 || acadPro.MaxFileSizeMB != 500 || acadPro.MonthlyAICredits != 500 {
+		t.Fatalf("unexpected ACADEMY PRO limits: %+v", acadPro)
 	}
 
 	ent := utils.SubHelper.GetPlanLimits("ENTERPRISE")

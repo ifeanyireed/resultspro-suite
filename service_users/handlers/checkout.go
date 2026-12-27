@@ -109,8 +109,10 @@ func canonicalOnboardingPlanNaira(appMod, resourceID string) (string, float64, b
 		return "SCHOOL PRO", 65000, true
 	case "enterprise", "multi-campus", "multi-campus institutional":
 		return "ENTERPRISE", 180000, true
-	case "academy":
-		return "ACADEMY", 35000, true
+	case "academy_plus", "academy plus":
+		return "ACADEMY PLUS", 15000, true
+	case "academy_pro", "academy pro", "academy":
+		return "ACADEMY PRO", 35000, true
 	}
 	switch mod {
 	case "scholars_ng", "suite":
@@ -802,40 +804,52 @@ func applyLocalEntitlementTx(tx *gorm.DB, intent *models.PaymentIntent) {
 	switch intent.PaymentType {
 	case "subscription":
 		var plan models.Plan
-		if tx.Where("id = ? OR LOWER(name) = LOWER(?)", intent.ResourceID, intent.ResourceID).First(&plan).Error == nil {
-			if strings.EqualFold(intent.AppModule, "examspro") {
-				expires := now.AddDate(0, 1, 0)
-				if strings.EqualFold(intent.BillingCycle, "annual") {
-					expires = now.AddDate(1, 0, 0)
-				}
-				if strings.HasPrefix(strings.ToUpper(plan.AccessLevel), "ICAN_") {
-					tx.Exec("UPDATE users SET has_ican = ?, ican_plan = ?, ican_expires_at = ? WHERE id = ?", true, plan.AccessLevel, expires, intent.UserID)
-				} else {
-					tx.Exec("UPDATE users SET is_premium = ?, premium_expires_at = ? WHERE id = ?", true, expires, intent.UserID)
-				}
-			} else if intent.TenantID != "" {
-				tx.Exec("UPDATE tenants SET subscription_tier = ?, updated_at = ? WHERE id = ?", strings.ToUpper(plan.Name), now, intent.TenantID)
-			}
+		hasPlan := tx.Where("id = ? OR LOWER(name) = LOWER(?) OR LOWER(REPLACE(name, ' ', '_')) = LOWER(?)", intent.ResourceID, intent.ResourceID, intent.ResourceID).First(&plan).Error == nil
+		resolvedPlanName := strings.ToUpper(strings.TrimSpace(intent.ResourceID))
+		if hasPlan && strings.TrimSpace(plan.Name) != "" {
+			resolvedPlanName = strings.ToUpper(strings.TrimSpace(plan.Name))
+		}
+		normalizedPlanKey := strings.ReplaceAll(resolvedPlanName, " ", "_")
 
-			if strings.EqualFold(intent.AppModule, "puzzlepro") && intent.TenantID != "" {
-				renewal := now.AddDate(0, 1, 0).Format("2006-01-02")
-				if strings.EqualFold(intent.BillingCycle, "annual") {
-					renewal = now.AddDate(1, 0, 0).Format("2006-01-02")
-				}
-				seats := plan.MaxStudents
-				if seats <= 0 {
-					seats = 500
-				}
-				subID := "sub_" + strings.ReplaceAll(intent.TenantID, "-", "")[:12]
-				priceStr := fmt.Sprintf("₦%.0f/%s", float64(intent.TotalAmountKobo)/100.0, intent.BillingCycle)
-				tx.Exec(`
-					INSERT INTO puzzle_subscriptions (id, organisation_id, organisation_name, user_email, plan_name, status, seats, price, renewal_date)
-					VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)
-					ON CONFLICT (id) DO UPDATE SET plan_name = EXCLUDED.plan_name, status = 'active', seats = EXCLUDED.seats, price = EXCLUDED.price, renewal_date = EXCLUDED.renewal_date
-				`, subID, intent.TenantID, intent.AppModule, intent.PayerEmail, plan.Name, seats, priceStr, renewal)
+		expires := now.AddDate(0, 1, 0)
+		if strings.EqualFold(intent.BillingCycle, "annual") {
+			expires = now.AddDate(1, 0, 0)
+		}
+
+		if normalizedPlanKey == "FAMILY_PLUS" && intent.UserID != "" {
+			var existingSubID string
+			if err := tx.Raw("SELECT id FROM user_subscriptions WHERE user_id = ? AND type = 'FAMILY' LIMIT 1", intent.UserID).Scan(&existingSubID).Error; err == nil && existingSubID != "" {
+				tx.Exec("UPDATE user_subscriptions SET tier = 'FAMILY_PLUS', status = 'ACTIVE', expires_at = ?, updated_at = ? WHERE id = ?", expires, now, existingSubID)
+			} else {
+				tx.Exec(
+					"INSERT INTO user_subscriptions (id, user_id, type, tier, status, expires_at, created_at, updated_at) VALUES (?, ?, 'FAMILY', 'FAMILY_PLUS', 'ACTIVE', ?, ?, ?)",
+					uuid.New().String(), intent.UserID, expires, now, now,
+				)
 			}
-		} else if intent.TenantID != "" && strings.TrimSpace(intent.ResourceID) != "" {
-			tx.Exec("UPDATE tenants SET subscription_tier = ?, updated_at = ? WHERE id = ?", strings.ToUpper(intent.ResourceID), now, intent.TenantID)
+			tx.Exec("UPDATE users SET is_premium = ?, premium_expires_at = ?, has_ican = ?, ican_plan = ?, ican_expires_at = ? WHERE id = ?", true, expires, true, "FAMILY_PLUS", expires, intent.UserID)
+		} else if strings.EqualFold(intent.AppModule, "examspro") && hasPlan && intent.UserID != "" {
+			if strings.HasPrefix(strings.ToUpper(plan.AccessLevel), "ICAN_") {
+				tx.Exec("UPDATE users SET has_ican = ?, ican_plan = ?, ican_expires_at = ? WHERE id = ?", true, plan.AccessLevel, expires, intent.UserID)
+			} else {
+				tx.Exec("UPDATE users SET is_premium = ?, premium_expires_at = ? WHERE id = ?", true, expires, intent.UserID)
+			}
+		} else if intent.TenantID != "" && normalizedPlanKey != "" {
+			tx.Exec("UPDATE tenants SET subscription_tier = ?, updated_at = ? WHERE id = ?", normalizedPlanKey, now, intent.TenantID)
+		}
+
+		if hasPlan && strings.EqualFold(intent.AppModule, "puzzlepro") && intent.TenantID != "" {
+			renewal := expires.Format("2006-01-02")
+			seats := plan.MaxStudents
+			if seats <= 0 {
+				seats = 500
+			}
+			subID := "sub_" + strings.ReplaceAll(intent.TenantID, "-", "")[:12]
+			priceStr := fmt.Sprintf("₦%.0f/%s", float64(intent.TotalAmountKobo)/100.0, intent.BillingCycle)
+			tx.Exec(`
+				INSERT INTO puzzle_subscriptions (id, organisation_id, organisation_name, user_email, plan_name, status, seats, price, renewal_date)
+				VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?)
+				ON CONFLICT (id) DO UPDATE SET plan_name = EXCLUDED.plan_name, status = 'active', seats = EXCLUDED.seats, price = EXCLUDED.price, renewal_date = EXCLUDED.renewal_date
+			`, subID, intent.TenantID, intent.AppModule, intent.PayerEmail, plan.Name, seats, priceStr, renewal)
 		}
 
 	case "pack_entitlement":

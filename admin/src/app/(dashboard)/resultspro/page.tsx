@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
 import { LayoutDashboard, KeyRound, Building2, Users, DollarSign, FileText, Mail, Headset } from 'lucide-react';
@@ -57,6 +58,22 @@ export default function ResultProCommandCenter() {
       <MotionRise delay={0.1} className="px-1 sm:px-4 md:p-8 py-4 sm:py-6 w-full">
         {activeTab === 'overview' && <OverviewTab />}
         {activeTab === 'scratch-cards' && <ScratchCardsTab />}
+        {activeTab === 'subscriptions' && (
+          <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">Centralized 6-Plan Catalog & Quotas</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Manage FREE, FAMILY PLUS, SCHOOL PRO, ENTERPRISE, ACADEMY PLUS, and ACADEMY PRO plans from the central command center.
+              </p>
+            </div>
+            <Link
+              href="/subscriptions"
+              className="inline-flex items-center justify-center bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors whitespace-nowrap"
+            >
+              Open Subscriptions & Plans
+            </Link>
+          </div>
+        )}
       </MotionRise>
     </MotionStagger>
   );

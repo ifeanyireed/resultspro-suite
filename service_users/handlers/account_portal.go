@@ -276,6 +276,39 @@ func HandleAccountOverview(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	// 2b. Personal / Family Subscriptions (e.g. FAMILY PLUS)
+	if rows, qErr := db.DB.Query(`
+		SELECT id, COALESCE(type, 'FAMILY'), COALESCE(tier, ''), COALESCE(status, 'ACTIVE'), expires_at
+		FROM user_subscriptions
+		WHERE user_id = ?
+		ORDER BY created_at DESC LIMIT 20`, userID); qErr == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var id, subType, tier, status string
+			var expiresAt sql.NullString
+			if rows.Scan(&id, &subType, &tier, &status, &expiresAt) == nil {
+				exp := ""
+				if expiresAt.Valid && len(expiresAt.String) >= 10 {
+					exp = expiresAt.String[:10]
+				}
+				planLabel := strings.ReplaceAll(strings.TrimSpace(tier), "_", " ")
+				if planLabel == "" {
+					planLabel = subType
+				}
+				subscriptions = append(subscriptions, accountSubscriptionItem{
+					ID:                id,
+					Source:            "user_subscription",
+					AppModule:         "suite",
+					PlanName:          planLabel,
+					Status:            strings.ToLower(status),
+					RenewalOrExpiryAt: exp,
+					CanCancel:         strings.EqualFold(status, "ACTIVE"),
+					CanManageBilling:  true,
+				})
+			}
+		}
+	}
+
 	// 3. Suite Pack Entitlements (ClassroomPRO, TutorsPRO, etc.)
 	if rows, qErr := db.DB.Query(`
 		SELECT id, COALESCE(app_module, ''), COALESCE(pack_id, ''), COALESCE(status, 'ACTIVE'), valid_until
@@ -469,6 +502,16 @@ func HandleCancelAccountSubscription(w http.ResponseWriter, r *http.Request) {
 		res, execErr := db.DB.Exec(
 			"UPDATE puzzle_subscriptions SET status = 'cancelled' WHERE id = ? AND LOWER(user_email) = LOWER(?)",
 			input.SubscriptionID, email,
+		)
+		if execErr != nil {
+			utils.JSONError(w, http.StatusInternalServerError, "Failed to cancel subscription")
+			return
+		}
+		affected, _ = res.RowsAffected()
+	case "user_subscription":
+		res, execErr := db.DB.Exec(
+			"UPDATE user_subscriptions SET status = 'CANCELLED', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?",
+			input.SubscriptionID, userID,
 		)
 		if execErr != nil {
 			utils.JSONError(w, http.StatusInternalServerError, "Failed to cancel subscription")

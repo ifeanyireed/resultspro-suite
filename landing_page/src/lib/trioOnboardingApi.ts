@@ -341,7 +341,7 @@ export async function provisionSchoolIntoTrio(
           payload.logoUrl && !payload.logoUrl.startsWith('blob:')
             ? payload.logoUrl
             : '',
-        subscription_tier: payload.paymentOption || 'PRO',
+        subscription_tier: payload.paymentOption || 'FREE',
         enabled_modules: JSON.stringify([
           'campuspro',
           'classroompro',

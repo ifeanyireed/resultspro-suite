@@ -8,7 +8,24 @@ import { MotionRise } from '@/components/ScrollRiseProvider';
 
 const FALLBACK_ACADEMY_PLANS = [
   {
-    name: 'ACADEMY',
+    name: 'ACADEMY PLUS',
+    monthly_price: 15000,
+    annual_price: 150000,
+    currency: '₦',
+    period: 'per month',
+    features: [
+      'Up to 500 Learners & 10 Courses',
+      'No Hosted Media Quota (0 GB) — Embed External Videos (YouTube, Vimeo, Loom)',
+      '200 Monthly AI Credits + Custom Academy Domain & Certificates',
+      'BYO Paystack or Managed DVA Split Settlement',
+      'Isolated from CampusPRO',
+    ],
+    cta: 'Start Academy Plus',
+    highlight: false,
+    redirectUrl: '/signup',
+  },
+  {
+    name: 'ACADEMY PRO',
     monthly_price: 35000,
     annual_price: 350000,
     currency: '₦',
@@ -16,11 +33,11 @@ const FALLBACK_ACADEMY_PLANS = [
     features: [
       'Up to 1,000 Learners & 25 Courses',
       '25 GB Protected S3 Video & Media Storage (500 MB max/file)',
-      'Custom Academy Domain & Certificate Generation',
+      '500 Monthly AI Credits + Custom Academy Domain & Verifiable Certificates',
       'BYO Paystack or Managed DVA Split Settlement',
       'Isolated from CampusPRO',
     ],
-    cta: 'Launch Academy',
+    cta: 'Launch Academy Pro',
     highlight: true,
     redirectUrl: '/signup',
   },

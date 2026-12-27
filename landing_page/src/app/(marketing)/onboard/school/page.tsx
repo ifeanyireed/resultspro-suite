@@ -120,7 +120,9 @@ export default function SchoolOnboarding() {
         curriculum: formData.curriculum,
         codingPathway: formData.codingPathway,
         logoUrl: formData.logoUrl,
-        paymentOption: formData.paymentOption,
+        // Always provision newly onboarded schools on FREE until Paystack confirms payment;
+        // FinalizePaymentIntent upgrades tenants.subscription_tier after settlement.
+        paymentOption: 'FREE',
         referralCode: formData.referralCode,
         sessionData,
         classesList,
@@ -223,7 +225,9 @@ export default function SchoolOnboarding() {
         curriculum: formData.curriculum,
         codingPathway: formData.codingPathway,
         logoUrl: formData.logoUrl,
-        paymentOption: formData.paymentOption,
+        // Always provision newly onboarded schools on FREE until Paystack confirms payment;
+        // FinalizePaymentIntent upgrades tenants.subscription_tier after settlement.
+        paymentOption: 'FREE',
         referralCode: formData.referralCode,
         sessionData,
         classesList,

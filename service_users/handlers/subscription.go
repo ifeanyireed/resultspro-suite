@@ -498,6 +498,9 @@ func HandleCreatePlan(w http.ResponseWriter, r *http.Request) {
 	
 	input.ID = uuid.New().String()
 	input.IsActive = true
+	if strings.TrimSpace(input.Currency) == "" {
+		input.Currency = "NGN"
+	}
 	
 	if err := db.GormDB.Create(&input).Error; err != nil {
 		utils.JSONError(w, http.StatusInternalServerError, "Failed to create plan")
@@ -542,7 +545,12 @@ func HandleUpdatePlan(w http.ResponseWriter, r *http.Request) {
 	existing.MaxStudents = input.MaxStudents
 	existing.MaxTeachers = input.MaxTeachers
 	existing.MaxResultsPerTerm = input.MaxResultsPerTerm
+	existing.MaxCampuses = input.MaxCampuses
+	existing.MonthlyAICredits = input.MonthlyAICredits
 	existing.StorageGB = input.StorageGB
+	if strings.TrimSpace(input.Currency) != "" {
+		existing.Currency = input.Currency
+	}
 
 	if err := db.GormDB.Save(&existing).Error; err != nil {
 		utils.JSONError(w, http.StatusInternalServerError, "Failed to update plan")

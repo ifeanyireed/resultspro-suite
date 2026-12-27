@@ -472,9 +472,9 @@ func main() {
 	mux.HandleFunc("GET /api/v1/billing/plans", handlers.HandleGetPlans)
 	mux.HandleFunc("POST /api/v1/admin/plans/seed", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleSeedCanonicalPlans))
 	mux.HandleFunc("POST /api/v1/billing/initialize", handlers.HandleInitializePayment)
-	mux.HandleFunc("POST /api/v1/billing/plans", handlers.HandleCreatePlan)
-	mux.HandleFunc("PUT /api/v1/billing/plans/{id}", handlers.HandleUpdatePlan)
-	mux.HandleFunc("DELETE /api/v1/billing/plans/{id}", handlers.HandleDeletePlan)
+	mux.HandleFunc("POST /api/v1/billing/plans", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleCreatePlan))
+	mux.HandleFunc("PUT /api/v1/billing/plans/{id}", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleUpdatePlan))
+	mux.HandleFunc("DELETE /api/v1/billing/plans/{id}", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleDeletePlan))
 
 	// Discount Links
 	mux.HandleFunc("GET /api/v1/billing/discount-links", handlers.HandleGetDiscountLinks)
