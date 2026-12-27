@@ -21,6 +21,7 @@ import {
 } from '@/services/api';
 import { authenticateUser } from '@/services/rbac';
 import { clearClientSession } from '@/lib/auth/clientSession';
+import { clearWorkspaceOrgIds } from '@/lib/workspaceOrg';
 import {
   IconBuildingSkyscraper,
   IconUsers,
@@ -330,6 +331,7 @@ export default function AdminControlsPage() {
 
   const handleLogout = async () => {
     await clearClientSession();
+    clearWorkspaceOrgIds();
     setIsAuthenticated(false);
     localStorage.removeItem('puzzlepro_admin_session');
     localStorage.removeItem('puzzlepro_school_session');

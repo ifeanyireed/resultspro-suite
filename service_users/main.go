@@ -664,6 +664,7 @@ func main() {
 	mux.HandleFunc("/api/v1/player/users/world", requireAuthForWrites(handlers.HandlePlayerAssignWorld))
 	mux.HandleFunc("/api/v1/player/users/batch", requireAuthForWrites(handlers.HandlePlayerBatchSaveUsers))
 	mux.HandleFunc("/api/v1/player/users/sync-tenant", requireAuthForWrites(handlers.HandlePlayerSyncTenantStudents))
+	mux.HandleFunc("/api/v1/player/my-family-workspace", handlers.HandlePlayerMyFamilyWorkspace)
 	mux.HandleFunc("/api/v1/users/world", requireAuthForWrites(handlers.HandlePlayerAssignWorld))
 	mux.HandleFunc("/api/v1/users/batch", requireAuthForWrites(handlers.HandlePlayerBatchSaveUsers))
 	mux.HandleFunc("/api/v1/users/sync-tenant", requireAuthForWrites(handlers.HandlePlayerSyncTenantStudents))

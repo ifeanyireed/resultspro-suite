@@ -8,6 +8,7 @@ import {
   hydrateClientSession,
   clearClientSession,
 } from "@/lib/auth/clientSession";
+import { resolveStrictWorkspaceOrg, clearWorkspaceOrgIds } from "@/lib/workspaceOrg";
 import {
   fetchOrganisations,
   fetchUsers,
@@ -64,22 +65,6 @@ const FAMILY_FALLBACK_PLANS: BillingPlan[] = [
     ],
   },
 ];
-
-function resolveActiveOrgId(): string {
-  if (typeof window === "undefined") return "";
-  const urlOrg = new URLSearchParams(window.location.search).get("orgId");
-  if (urlOrg) return urlOrg;
-  const activeOrg = localStorage.getItem("puzzlepro_active_org_id");
-  if (activeOrg) return activeOrg;
-  try {
-    const raw = localStorage.getItem("puzzlepro_family_session");
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return parsed?.orgId || parsed?.organisationId || parsed?.id || "";
-    }
-  } catch {}
-  return "";
-}
 
 function normalizeFeatures(raw: string[] | string | undefined): string[] {
   if (Array.isArray(raw)) return raw;
@@ -141,29 +126,30 @@ export default function FamilySettingsAndBillingPage() {
   useEffect(() => {
     if (!authChecked) return;
     let active = true;
-    const resolvedOrgId = resolveActiveOrgId();
-    setOrgId(resolvedOrgId);
-    if (!resolvedOrgId) {
-      setIsLoading(false);
-      return;
-    }
-
     setIsLoading(true);
-    Promise.all([
-      fetchOrganisations(undefined, resolvedOrgId),
-      fetchUsers(resolvedOrgId),
-      fetchSubscriptions(),
-      fetchBillingPlans("PuzzlePRO"),
-    ])
-      .then(([orgs, fetchedUsers, subs, fetchedPlans]) => {
+
+    resolveStrictWorkspaceOrg("family")
+      .then(async ({ orgId: resolvedOrgId, organisation: org }) => {
         if (!active) return;
-        if (orgs && orgs.length > 0) {
-          const org = orgs[0];
+        setOrgId(resolvedOrgId);
+        if (!resolvedOrgId) {
+          setOrganisation(null);
+          setWards([]);
+          return;
+        }
+        if (org) {
           setOrganisation(org);
           setNameInput(org.name || "");
           setEmailInput(org.contactEmail || org.contact_email || "");
           setPhoneInput(org.contactPhone || org.contact_phone || "");
         }
+
+        const [fetchedUsers, subs, fetchedPlans] = await Promise.all([
+          fetchUsers(resolvedOrgId),
+          fetchSubscriptions(),
+          fetchBillingPlans("PuzzlePRO"),
+        ]);
+        if (!active) return;
         setWards(fetchedUsers || []);
         const matchedSub = (subs || []).find((s) => s.organisationId === resolvedOrgId) || null;
         setSubscription(matchedSub);
@@ -186,6 +172,7 @@ export default function FamilySettingsAndBillingPage() {
 
   const handleLogout = async () => {
     await clearClientSession();
+    clearWorkspaceOrgIds();
     localStorage.removeItem("puzzlepro_family_session");
     localStorage.removeItem("puzzlepro_admin_session");
     localStorage.removeItem("puzzlepro_school_session");

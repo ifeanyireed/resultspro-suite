@@ -305,10 +305,134 @@ type tenantStudentCandidate struct {
 	Avatar   string
 }
 
+// EnsurePuzzleFamilyWorkspaceForParent provisions a dedicated type='family' PuzzlePRO workspace
+// (`fam_<parentUserID>`) with its own 6-digit family group code and distinct 8-digit child access codes.
+func EnsurePuzzleFamilyWorkspaceForParent(ctx context.Context, parentUserID string) (string, int, error) {
+	if db.DB == nil || db.DB.DB == nil || strings.TrimSpace(parentUserID) == "" {
+		return "", 0, nil
+	}
+	parentID := strings.TrimSpace(parentUserID)
+	familyOrgID := "fam_" + parentID
+
+	var fullName, email, phone string
+	_ = db.DB.QueryRowContext(ctx, `
+		SELECT COALESCE(full_name, ''), COALESCE(email, ''), COALESCE(phone, '')
+		FROM public.users WHERE id = $1 LIMIT 1
+	`, parentID).Scan(&fullName, &email, &phone)
+
+	familyName := strings.TrimSpace(fullName)
+	if familyName != "" {
+		familyName = familyName + " Family"
+	} else {
+		familyName = "Family Workspace"
+	}
+
+	_, err := db.DB.ExecContext(ctx, `
+		INSERT INTO puzzle_organisations (id, name, domain, contact_email, contact_phone, logo_url, token, google_ads_enabled, type, tenant_id)
+		VALUES ($1, $2, '', $3, $4, '/logo.png', $5, TRUE, 'family', $1)
+		ON CONFLICT (id) DO NOTHING
+	`, familyOrgID, familyName, email, phone, "fam_tok_"+parentID)
+	if err != nil {
+		return "", 0, err
+	}
+
+	_ = ensureDefaultPuzzleGroupForOrg(ctx, familyOrgID)
+
+	rows, err := db.DB.QueryContext(ctx, `
+		SELECT DISTINCT u.id, COALESCE(u.full_name, ''), COALESCE(u.email, ''), COALESCE(u.avatar_url, '')
+		FROM public.users u
+		INNER JOIN family_relationships fr ON fr.child_user_id = u.id
+		WHERE fr.parent_user_id = $1
+	`, parentID)
+	if err != nil {
+		return familyOrgID, 0, err
+	}
+
+	var children []tenantStudentCandidate
+	for rows.Next() {
+		var c tenantStudentCandidate
+		if scanErr := rows.Scan(&c.UserID, &c.FullName, &c.Email, &c.Avatar); scanErr == nil {
+			children = append(children, c)
+		}
+	}
+	rows.Close()
+
+	provisioned := 0
+	for _, c := range children {
+		created, provErr := provisionStudentRecord(ctx, familyOrgID, c.UserID, c.FullName, c.Email, c.Avatar, familyName)
+		if provErr == nil && created {
+			provisioned++
+		}
+	}
+	return familyOrgID, provisioned, nil
+}
+
+// HandlePlayerMyFamilyWorkspace resolves (or auto-provisions) the authenticated parent's dedicated Family workspace.
+// GET /api/v1/player/my-family-workspace
+func HandlePlayerMyFamilyWorkspace(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	userID, err := utils.GetUserIDFromRequest(r)
+	if err != nil || strings.TrimSpace(userID) == "" {
+		utils.JSONError(w, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+	if db.DB == nil || db.DB.DB == nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Database unavailable")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	familyOrgID, _, provErr := EnsurePuzzleFamilyWorkspaceForParent(ctx, userID)
+	if provErr != nil || familyOrgID == "" {
+		utils.JSONError(w, http.StatusInternalServerError, "Failed to resolve family workspace")
+		return
+	}
+
+	var org struct {
+		ID               string `json:"id"`
+		Name             string `json:"name"`
+		Domain           string `json:"domain"`
+		ContactEmail     string `json:"contact_email"`
+		ContactPhone     string `json:"contact_phone"`
+		LogoURL          string `json:"logo_url"`
+		Token            string `json:"token"`
+		GoogleAdsEnabled bool   `json:"google_ads_enabled"`
+		Type             string `json:"type"`
+	}
+	if scanErr := db.DB.QueryRowContext(ctx, `
+		SELECT id, name, COALESCE(domain, ''), COALESCE(contact_email, ''), COALESCE(contact_phone, ''),
+		       COALESCE(logo_url, '/logo.png'), token, COALESCE(google_ads_enabled, true), COALESCE(type, 'family')
+		FROM puzzle_organisations WHERE id = $1 LIMIT 1
+	`, familyOrgID).Scan(
+		&org.ID, &org.Name, &org.Domain, &org.ContactEmail, &org.ContactPhone,
+		&org.LogoURL, &org.Token, &org.GoogleAdsEnabled, &org.Type,
+	); scanErr != nil {
+		utils.JSONError(w, http.StatusNotFound, "Family workspace not found")
+		return
+	}
+
+	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
+		"success":      true,
+		"org_id":       org.ID,
+		"organisation": org,
+	})
+}
+
 // AutoProvisionTenantStudents ensures every active student or family child in a tenant has a PuzzlePRO record and 8-digit access code.
 func AutoProvisionTenantStudents(ctx context.Context, tenantID string) (int, error) {
 	if db.DB == nil || db.DB.DB == nil || strings.TrimSpace(tenantID) == "" {
 		return 0, nil
+	}
+
+	if strings.HasPrefix(strings.TrimSpace(tenantID), "fam_") {
+		parentID := strings.TrimPrefix(strings.TrimSpace(tenantID), "fam_")
+		_, provisioned, err := EnsurePuzzleFamilyWorkspaceForParent(ctx, parentID)
+		return provisioned, err
 	}
 
 	_ = ensurePuzzleOrganisationForTenant(ctx, tenantID)
@@ -431,6 +555,33 @@ func BackfillAllTenantStudentsToPuzzlePro() {
 	}
 	if totalProvisioned > 0 {
 		log.Printf("✅ [PuzzlePro] Auto-provisioned %d student access codes across %d tenants.", totalProvisioned, len(tenantIDs))
+	}
+
+	// Also ensure every parent in family_relationships has a dedicated fam_<parent_id> workspace
+	parentRows, pErr := db.DB.QueryContext(ctx, `
+		SELECT DISTINCT parent_user_id FROM family_relationships
+		WHERE parent_user_id IS NOT NULL AND parent_user_id != ''
+	`)
+	if pErr == nil {
+		var parentIDs []string
+		for parentRows.Next() {
+			var pid string
+			if scanErr := parentRows.Scan(&pid); scanErr == nil && strings.TrimSpace(pid) != "" {
+				parentIDs = append(parentIDs, pid)
+			}
+		}
+		parentRows.Close()
+
+		famProvisioned := 0
+		for _, pid := range parentIDs {
+			_, count, famErr := EnsurePuzzleFamilyWorkspaceForParent(ctx, pid)
+			if famErr == nil {
+				famProvisioned += count
+			}
+		}
+		if famProvisioned > 0 {
+			log.Printf("✅ [PuzzlePro] Auto-provisioned %d child access codes across %d family workspaces.", famProvisioned, len(parentIDs))
+		}
 	}
 }
 

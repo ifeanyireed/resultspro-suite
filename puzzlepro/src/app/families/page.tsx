@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getStoredAccessToken, hydrateClientSession, clearClientSession } from "@/lib/auth/clientSession";
+import { resolveStrictWorkspaceOrg, clearWorkspaceOrgIds } from "@/lib/workspaceOrg";
 import { fetchOrganisations, fetchUsers, fetchGroups, saveUser, assignWorld, type GroupApiItem } from "@/services/api";
 import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
@@ -50,22 +51,6 @@ interface SyncedWard {
   totalXp: number;
   badges: string[];
   completion: number;
-}
-
-function resolveActiveOrgId(): string {
-  if (typeof window === "undefined") return "";
-  const urlOrg = new URLSearchParams(window.location.search).get("orgId");
-  if (urlOrg) return urlOrg;
-  const activeOrg = localStorage.getItem("puzzlepro_active_org_id");
-  if (activeOrg) return activeOrg;
-  try {
-    const raw = localStorage.getItem("puzzlepro_family_session");
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return parsed?.orgId || parsed?.organisationId || parsed?.id || "";
-    }
-  } catch {}
-  return "";
 }
 
 function generateStudentCode(): string {
@@ -127,24 +112,25 @@ export default function PuzzleProFamiliesConsole() {
   useEffect(() => {
     if (!authChecked) return;
     let active = true;
-    const resolvedOrgId = resolveActiveOrgId();
-    setOrgId(resolvedOrgId);
-
-    if (!resolvedOrgId) {
-      setIsLoadingData(false);
-      return;
-    }
-
     setIsLoadingData(true);
-    Promise.all([
-      fetchOrganisations(undefined, resolvedOrgId),
-      fetchUsers(resolvedOrgId),
-      fetchGroups(resolvedOrgId),
-    ])
-      .then(async ([orgs, fetchedUsers, fetchedGroups]) => {
+
+    resolveStrictWorkspaceOrg("family")
+      .then(async ({ orgId: resolvedOrgId, organisation: org }) => {
         if (!active) return;
-        const org = orgs && orgs.length > 0 ? orgs[0] : null;
+        setOrgId(resolvedOrgId);
+        if (!resolvedOrgId) {
+          setOrganisation(null);
+          setWards([]);
+          setGroups([]);
+          return;
+        }
         if (org) setOrganisation(org);
+
+        const [fetchedUsers, fetchedGroups] = await Promise.all([
+          fetchUsers(resolvedOrgId),
+          fetchGroups(resolvedOrgId),
+        ]);
+        if (!active) return;
         setGroups(fetchedGroups || []);
 
         const mappedWards = await Promise.all(
@@ -199,6 +185,7 @@ export default function PuzzleProFamiliesConsole() {
 
   const handleLogout = async () => {
     await clearClientSession();
+    clearWorkspaceOrgIds();
     localStorage.removeItem("puzzlepro_family_session");
     localStorage.removeItem("puzzlepro_admin_session");
     localStorage.removeItem("puzzlepro_school_session");

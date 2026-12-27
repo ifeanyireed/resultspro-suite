@@ -1,6 +1,7 @@
 import { fetchOrganisations, fetchUsers } from './api';
 import { persistClientSession } from '@/lib/auth/clientSession';
 import { getUsersApiBase } from '@/lib/auth/config';
+import { storeWorkspaceOrgId, fetchMyFamilyWorkspace } from '@/lib/workspaceOrg';
 
 export interface RBACSession {
   isAuthenticated: boolean;
@@ -52,23 +53,26 @@ export async function authenticateUser(
             : [data?.user?.role].filter(Boolean);
           const lowerRoles = roles.map((r) => String(r).toLowerCase());
           const orgId = data?.tenant_id || data?.user?.tenant_id || '';
-          if (orgId) {
-            sessionStorage.setItem('puzzlepro_active_org_id', orgId);
-            localStorage.setItem('puzzlepro_active_org_id', orgId);
-          }
 
           if (lowerRoles.some((r) => ['platform-admin', 'superadmin', 'super-admin', 'admin'].includes(r))) {
+            if (orgId) {
+              sessionStorage.setItem('puzzlepro_active_org_id', orgId);
+              localStorage.setItem('puzzlepro_active_org_id', orgId);
+            }
             localStorage.setItem('puzzlepro_admin_session', 'authenticated');
             return { isAuthenticated: true, role: 'admin', orgId, user: data.user, redirectUrl: '/controls' };
           }
           if (lowerRoles.includes('parent')) {
+            const fam = await fetchMyFamilyWorkspace(token);
+            const famOrgId = fam.orgId || '';
+            if (famOrgId) storeWorkspaceOrgId('family', famOrgId);
             localStorage.setItem('puzzlepro_family_session', 'authenticated');
             return {
               isAuthenticated: true,
               role: 'family',
-              orgId,
+              orgId: famOrgId,
               user: data.user,
-              redirectUrl: orgId ? `/families?orgId=${orgId}` : '/families',
+              redirectUrl: famOrgId ? `/families?orgId=${famOrgId}` : '/families',
             };
           }
           if (lowerRoles.includes('student')) {
@@ -111,6 +115,7 @@ export async function authenticateUser(
               redirectUrl: (studentPayload.organisation_id || orgId) ? `/studio?orgId=${studentPayload.organisation_id || orgId}` : '/studio',
             };
           }
+          if (orgId) storeWorkspaceOrgId('school', orgId);
           localStorage.setItem('puzzlepro_school_session', 'authenticated');
           return {
             isAuthenticated: true,
@@ -243,11 +248,9 @@ export async function authenticateUser(
 
     if (matchOrg) {
       const orgId = matchOrg.id;
-      sessionStorage.setItem('puzzlepro_active_org_id', orgId);
-      localStorage.setItem('puzzlepro_active_org_id', orgId);
-
       const type = matchOrg.type || 'school';
       if (type === 'family') {
+        storeWorkspaceOrgId('family', orgId);
         localStorage.setItem('puzzlepro_family_session', 'authenticated');
         return {
           isAuthenticated: true,
@@ -256,6 +259,8 @@ export async function authenticateUser(
           redirectUrl: `/families?orgId=${orgId}`,
         };
       } else if (type === 'admin' || type === 'enterprise') {
+        sessionStorage.setItem('puzzlepro_active_org_id', orgId);
+        localStorage.setItem('puzzlepro_active_org_id', orgId);
         localStorage.setItem('puzzlepro_admin_session', 'authenticated');
         return {
           isAuthenticated: true,
@@ -264,6 +269,7 @@ export async function authenticateUser(
           redirectUrl: '/controls',
         };
       } else {
+        storeWorkspaceOrgId('school', orgId);
         localStorage.setItem('puzzlepro_school_session', 'authenticated');
         return {
           isAuthenticated: true,
