@@ -341,7 +341,7 @@ export async function provisionSchoolIntoTrio(
           payload.logoUrl && !payload.logoUrl.startsWith('blob:')
             ? payload.logoUrl
             : '',
-        subscription_tier: payload.paymentOption || 'PRO',
+        subscription_tier: payload.paymentOption || 'FREE',
         enabled_modules: JSON.stringify([
           'campuspro',
           'classroompro',
@@ -740,11 +740,13 @@ export async function finalizeParentOnboardingInTrio(params: {
     class: string;
   }>;
   tenantId?: string;
-}): Promise<void> {
+}): Promise<{ token?: string; userId?: string }> {
   const tid = params.tenantId || detectActiveTenantId();
+  let signupToken: string | undefined;
+  let signupUserId: string | undefined;
 
   if (params.parentEmail && params.parentPassword) {
-    await usersFetch('/api/v1/auth/signup', {
+    const signupRes = await usersFetch('/api/v1/auth/signup', {
       method: 'POST',
       body: JSON.stringify({
         email: params.parentEmail.trim(),
@@ -753,7 +755,14 @@ export async function finalizeParentOnboardingInTrio(params: {
         phone: params.parentPhone.trim(),
         tenant_id: tid || undefined,
       }),
-    }).catch(() => {});
+    }).catch(() => null);
+    if (signupRes) {
+      signupToken = signupRes.token || signupRes.access_token;
+      signupUserId = signupRes.user?.id;
+      if (signupToken && typeof document !== 'undefined') {
+        document.cookie = `token=${encodeURIComponent(signupToken)}; path=/; max-age=${7 * 86400}; SameSite=Lax`;
+      }
+    }
   }
 
   await campusFetch('/api/v1/campus/parents', tid, {
@@ -793,6 +802,8 @@ export async function finalizeParentOnboardingInTrio(params: {
       }),
     }).catch(() => {});
   }
+
+  return { token: signupToken, userId: signupUserId };
 }
 
 /**

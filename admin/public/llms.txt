@@ -1,0 +1,17 @@
+# ResultsPRO Suite Admin Control Hub
+
+> ResultsPRO Suite Admin Control Hub (`https://admin.resultspro.ng`) is the internal operations, partner agent, and support staff command console for the ResultsPRO Suite ecosystem.
+
+Access to this application is restricted to authenticated platform administrators, partner sales agents, school administrators, and support staff. For public product information, pricing, and school onboarding, refer to `https://www.resultspro.ng/llms.txt`.
+
+## Internal Consoles (Authentication Required)
+
+- **Super Admin Command (`/overview`, `/users`, `/subscriptions`, `/invoices`, `/demos`, `/webinars`, `/agents`, `/cms/*`)**: Cross-ecosystem user management, Paystack subscription & invoice operations, demo/webinar scheduling, CMS blog/email management, and product ops for CampusOS, ResultsPRO, ClassroomPRO, ExamsPRO, CoursesPRO, TutorsPRO, and Scholars.ng.
+- **Partner Agent Portal (`/agent/*`)**: Partner lead pipeline, portfolio tracking, commission ledger, store, and settings.
+- **Support Staff & Knowledge Base (`/support/*`)**: Live support chat, ticket queues, and internal/public knowledge base management.
+- **School Command Mirror (`/school/*`)**: Administrative school analytics, classes, results, students, teachers, tutors, and settings.
+
+## Public Reference
+
+- [ResultsPRO Suite Marketing & Product Hub](https://www.resultspro.ng/llms.txt)
+- [Login](https://admin.resultspro.ng/login)

@@ -18,10 +18,20 @@ import {
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
 import type { Tenant } from '@/components/TenantProvider';
 
-const PLAYER_SERVICE_URL = (
-  process.env.NEXT_PUBLIC_PLAYER_SERVICE_URL ||
-  'https://player-service-y1ur.onrender.com/api/v1'
-).replace(/\/+$/, '');
+const PLAYER_SERVICE_URL = `${(
+  process.env.NEXT_PUBLIC_USERS_API ||
+  'https://resultspro-service-users.vercel.app'
+).replace(/\/+$/, '')}/api/v1`;
+
+function getAuthHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  if (typeof window === 'undefined') return extra;
+  const token =
+    localStorage.getItem('accessToken') ||
+    localStorage.getItem('token') ||
+    localStorage.getItem('authToken') ||
+    '';
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
+}
 
 export interface SchoolStudent {
   id: string;
@@ -279,7 +289,7 @@ export default function PuzzlePROStudentManager({
     try {
       await fetch(`${PLAYER_SERVICE_URL}/users/assign-world`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ id, worldId }),
       });
     } catch (err) {
@@ -320,7 +330,10 @@ export default function PuzzlePROStudentManager({
     setActionLoading(true);
     try {
       for (const id of selectedStudentIds) {
-        await fetch(`${PLAYER_SERVICE_URL}/users?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await fetch(`${PLAYER_SERVICE_URL}/users?id=${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders(),
+        });
       }
       setSelectedStudentIds([]);
       await loadDatabaseData();
@@ -347,7 +360,7 @@ export default function PuzzlePROStudentManager({
     try {
       await fetch(`${PLAYER_SERVICE_URL}/users`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           id: editingStudent ? editingStudent.id : undefined,
           username: studentForm.name.trim(),
@@ -378,7 +391,10 @@ export default function PuzzlePROStudentManager({
     if (!confirm('Delete this student record from PuzzlePRO?')) return;
     setActionLoading(true);
     try {
-      await fetch(`${PLAYER_SERVICE_URL}/users?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await fetch(`${PLAYER_SERVICE_URL}/users?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
       await loadDatabaseData();
     } catch (err) {
       console.error('Error deleting student:', err);
@@ -396,7 +412,7 @@ export default function PuzzlePROStudentManager({
     try {
       await fetch(`${PLAYER_SERVICE_URL}/groups`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           id: editingGroup ? editingGroup.id : 0,
           organisationId: activeOrgId,
@@ -422,8 +438,8 @@ export default function PuzzlePROStudentManager({
     if (!confirm('Delete this class group?')) return;
     setGroups((prev) => prev.filter((g) => g.id !== id));
     try {
-      await fetch(`${PLAYER_SERVICE_URL}/groups?id=${id}`, { method: 'DELETE' });
-      await fetch(`${PLAYER_SERVICE_URL}/groups/${id}`, { method: 'DELETE' });
+      await fetch(`${PLAYER_SERVICE_URL}/groups?id=${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+      await fetch(`${PLAYER_SERVICE_URL}/groups/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
     } catch {
       // ignore backend endpoint differences
     }
@@ -436,7 +452,7 @@ export default function PuzzlePROStudentManager({
     try {
       await fetch(`${PLAYER_SERVICE_URL}/centres`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           id: editingCentre ? editingCentre.id : 0,
           organisationId: activeOrgId,

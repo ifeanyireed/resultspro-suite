@@ -336,6 +336,11 @@ func HandlePlayerOrganisations(w http.ResponseWriter, r *http.Request) {
 		typeFilter := r.URL.Query().Get("type")
 		idFilter := r.URL.Query().Get("id")
 
+		if idFilter != "" {
+			_ = ensurePuzzleOrganisationForTenant(ctx, idFilter)
+			_, _ = AutoProvisionTenantStudents(ctx, idFilter)
+		}
+
 		query := `SELECT id, name, domain, contact_email, contact_phone, logo_url, token, google_ads_enabled, type, created_at FROM puzzle_organisations`
 		var args []interface{}
 		var conditions []string
@@ -412,8 +417,12 @@ func HandlePlayerOrganisations(w http.ResponseWriter, r *http.Request) {
 			org.ID = fmt.Sprintf("org_%d", time.Now().Unix()%1000000)
 			isNew = true
 		}
-		if org.Token == "" {
-			org.Token = fmt.Sprintf("TOKEN_%s_%d", strings.ToUpper(strings.ReplaceAll(org.Name, " ", "")[:min(4, len(org.Name))]), rand.Intn(9000)+1000)
+		if isNew || org.Token == "" || !strings.HasPrefix(org.Token, "EMB.") {
+			if signedEmbedToken, genErr := utils.GenerateSignedEmbedToken(org.ID, 0); genErr == nil && signedEmbedToken != "" {
+				org.Token = signedEmbedToken
+			} else if org.Token == "" {
+				org.Token = fmt.Sprintf("TOKEN_%s_%d", strings.ToUpper(strings.ReplaceAll(org.Name, " ", "")[:min(4, len(org.Name))]), rand.Intn(9000)+1000)
+			}
 		}
 		if org.Password == "" {
 			org.Password = "school123"
@@ -431,6 +440,7 @@ func HandlePlayerOrganisations(w http.ResponseWriter, r *http.Request) {
 				contact_email = EXCLUDED.contact_email,
 				contact_phone = EXCLUDED.contact_phone,
 				logo_url = EXCLUDED.logo_url,
+				token = CASE WHEN EXCLUDED.token LIKE 'EMB.%' THEN EXCLUDED.token ELSE puzzle_organisations.token END,
 				google_ads_enabled = EXCLUDED.google_ads_enabled,
 				type = EXCLUDED.type
 		`, org.ID, org.Name, org.Domain, org.ContactEmail, org.ContactPhone, org.Password, org.LogoURL, org.Token, org.GoogleAdsEnabled, org.Type)
@@ -440,9 +450,10 @@ func HandlePlayerOrganisations(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		_ = ensureDefaultPuzzleGroupForOrg(ctx, org.ID)
+
 		if isNew && org.ContactEmail != "" {
-			signedEmbedToken, _ := utils.GenerateSignedEmbedToken(org.ID, 0)
-			utils.DefaultPuzzleMailer.SendWelcomeEmail(org.ContactEmail, org.Name, org.Type, org.Password, signedEmbedToken)
+			utils.DefaultPuzzleMailer.SendWelcomeEmail(org.ContactEmail, org.Name, org.Type, org.Password, org.Token)
 		}
 
 		utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
@@ -643,6 +654,10 @@ func HandlePlayerGroups(w http.ResponseWriter, r *http.Request) {
 		orgID := r.URL.Query().Get("organisation_id")
 		centreID := r.URL.Query().Get("centre_id")
 
+		if orgID != "" && orgID != "ALL" {
+			_ = ensureDefaultPuzzleGroupForOrg(ctx, orgID)
+		}
+
 		query := `
 			SELECT g.id, g.organisation_id, g.centre_id, COALESCE(c.name, ''), g.name, g.code, g.assigned_world_id, g.created_at
 			FROM puzzle_groups g
@@ -690,7 +705,7 @@ func HandlePlayerGroups(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if g.Code == "" {
-			g.Code = fmt.Sprintf("%06d", rand.Intn(900000)+100000)
+			g.Code = generateUniqueGroupCode(ctx)
 		}
 		if g.AssignedWorldID <= 0 {
 			g.AssignedWorldID = 1
@@ -811,8 +826,12 @@ func HandlePlayerUsersAdmin(w http.ResponseWriter, r *http.Request) {
 		orgID := r.URL.Query().Get("organisation_id")
 		groupID := r.URL.Query().Get("group_id")
 
+		if orgID != "" && orgID != "ALL" {
+			_, _ = AutoProvisionTenantStudents(ctx, orgID)
+		}
+
 		query := `
-			SELECT u.id, u.username, COALESCE(u.email, ''), u.access_code, u.role, u.organisation_id, COALESCE(o.name, ''),
+			SELECT u.id, COALESCE(u.user_id, ''), u.username, COALESCE(u.email, ''), u.access_code, u.role, u.organisation_id, COALESCE(o.name, ''),
 			       u.group_id, COALESCE(g.name, ''), u.avatar, u.assigned_world_id, u.total_xp, u.total_stars, u.created_at
 			FROM puzzle_users u
 			LEFT JOIN puzzle_organisations o ON o.id = u.organisation_id
@@ -847,10 +866,12 @@ func HandlePlayerUsersAdmin(w http.ResponseWriter, r *http.Request) {
 			var oID sql.NullString
 			var accCode sql.NullString
 			var userEmail sql.NullString
+			var extUserID sql.NullString
 			_ = rows.Scan(
-				&u.ID, &u.Username, &userEmail, &accCode, &u.Role, &oID, &u.OrganisationName,
+				&u.ID, &extUserID, &u.Username, &userEmail, &accCode, &u.Role, &oID, &u.OrganisationName,
 				&gID, &u.GroupName, &u.Avatar, &u.AssignedWorldID, &u.TotalXP, &u.TotalStars, &u.CreatedAt,
 			)
+			u.UserID = extUserID.String
 			u.Email = userEmail.String
 			u.AccessCode = accCode.String
 			u.OrganisationID = oID.String
@@ -882,6 +903,13 @@ func HandlePlayerUsersAdmin(w http.ResponseWriter, r *http.Request) {
 		}
 
 		u.Email = strings.TrimSpace(strings.ToLower(u.Email))
+		if u.GroupID == nil && strings.TrimSpace(u.OrganisationID) != "" {
+			if strings.TrimSpace(u.GroupName) != "" {
+				u.GroupID = ensurePuzzleGroupForCohort(ctx, u.OrganisationID, u.GroupName)
+			} else {
+				u.GroupID = ensureDefaultPuzzleGroupForOrg(ctx, u.OrganisationID)
+			}
+		}
 		if u.ID > 0 {
 			_, err := db.DB.ExecContext(ctx, `
 				UPDATE puzzle_users SET username = $1, email = $2, access_code = $3, role = $4, organisation_id = $5, group_id = $6, avatar = $7, assigned_world_id = $8
@@ -985,6 +1013,13 @@ func HandlePlayerBatchSaveUsers(w http.ResponseWriter, r *http.Request) {
 		var gID *int = u.GroupID
 		if gID == nil && req.GroupID > 0 {
 			gID = &req.GroupID
+		}
+		if gID == nil && strings.TrimSpace(orgID) != "" {
+			if strings.TrimSpace(u.GroupName) != "" {
+				gID = ensurePuzzleGroupForCohort(ctx, orgID, u.GroupName)
+			} else {
+				gID = ensureDefaultPuzzleGroupForOrg(ctx, orgID)
+			}
 		}
 
 		u.Email = strings.TrimSpace(strings.ToLower(u.Email))
@@ -1234,6 +1269,44 @@ func HandlePlayerResetPassword(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func extractEmbedOriginHost(raw string) string {
+	raw = strings.TrimSpace(strings.ToLower(raw))
+	if raw == "" {
+		return ""
+	}
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	host := strings.ToLower(strings.TrimSpace(parsed.Hostname()))
+	return strings.TrimPrefix(host, "www.")
+}
+
+func isEmbedOriginAllowed(callerHost, allowedDomain string) bool {
+	if callerHost == "" {
+		return true
+	}
+	// Always allow first-party ResultsPRO / Scholars.ng and local dev origins
+	if callerHost == "localhost" ||
+		callerHost == "127.0.0.1" ||
+		strings.HasSuffix(callerHost, ".localhost") ||
+		strings.HasSuffix(callerHost, ".nip.io") ||
+		callerHost == "resultspro.ng" ||
+		strings.HasSuffix(callerHost, ".resultspro.ng") ||
+		callerHost == "scholars.ng" ||
+		strings.HasSuffix(callerHost, ".scholars.ng") {
+		return true
+	}
+	normalizedAllowed := extractEmbedOriginHost(allowedDomain)
+	if normalizedAllowed == "" || normalizedAllowed == "*" {
+		return true
+	}
+	return callerHost == normalizedAllowed || strings.HasSuffix(callerHost, "."+normalizedAllowed)
+}
+
 func HandlePlayerVerifyEmbedToken(w http.ResponseWriter, r *http.Request) {
 	token := r.URL.Query().Get("token")
 	payload, err := utils.VerifySignedEmbedToken(token)
@@ -1262,9 +1335,51 @@ func HandlePlayerVerifyEmbedToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	rawOrigin := r.URL.Query().Get("origin")
+	if strings.TrimSpace(rawOrigin) == "" {
+		rawOrigin = r.Header.Get("Origin")
+	}
+	if strings.TrimSpace(rawOrigin) == "" {
+		rawOrigin = r.Header.Get("Referer")
+	}
+	callerHost := extractEmbedOriginHost(rawOrigin)
+	if !isEmbedOriginAllowed(callerHost, org.Domain) {
+		utils.JSONResponse(w, http.StatusForbidden, map[string]interface{}{
+			"valid": false,
+			"error": fmt.Sprintf("Origin '%s' is not authorized for '%s'. Whitelist this domain in School Settings.", callerHost, org.Name),
+		})
+		return
+	}
+
+	planName := "School Starter"
+	subStatus := "active"
+	seats := 500
+	_ = db.DB.QueryRowContext(ctx, `
+		SELECT plan_name, status, seats
+		FROM puzzle_subscriptions
+		WHERE organisation_id = $1
+		ORDER BY created_at DESC
+		LIMIT 1
+	`, org.ID).Scan(&planName, &subStatus, &seats)
+
 	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
 		"valid":        true,
 		"organisation": org,
+		"entitlements": map[string]interface{}{
+			"google_ads_enabled": org.GoogleAdsEnabled,
+			"plan_name":          planName,
+			"status":             subStatus,
+			"seats":              seats,
+			"allowed_worlds":     []int{1, 2, 3, 4, 5, 6},
+			"allowed_domain":     org.Domain,
+		},
+		"token_info": map[string]interface{}{
+			"is_signed": true,
+			"minimal_payload": map[string]interface{}{
+				"org_id": payload.OrgID,
+				"exp":    payload.Expiration,
+			},
+		},
 	})
 }
 
@@ -1287,6 +1402,11 @@ func HandlePlayerGenerateEmbedToken(w http.ResponseWriter, r *http.Request) {
 		utils.JSONError(w, http.StatusInternalServerError, "Failed generating embed token")
 		return
 	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	_, _ = db.DB.ExecContext(ctx, `UPDATE puzzle_organisations SET token = $1 WHERE id = $2`, token, req.OrgID)
+
 	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
 		"success": true,
 		"token":   token,

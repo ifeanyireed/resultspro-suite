@@ -22,7 +22,7 @@ const CONFETTI_SVGS = [
   getCdnUrl('/confetti4.svg'),
 ];
 
-const CONFETTI_PARTICLES = Array.from({ length: 18 }, (_, i) => ({
+const CONFETTI_PARTICLES = Array.from({ length: 6 }, (_, i) => ({
   id: i,
   svg: CONFETTI_SVGS[i % CONFETTI_SVGS.length],
   left: (i * 5.3 + 12) % 95,
@@ -85,7 +85,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           src={getCdnUrl('/full_maze.jpeg')}
           alt="Full Maze Background"
           fill
-          className="object-cover object-center filter brightness-90 contrast-110 blur-xl scale-105 opacity-60"
+          className="object-cover object-center opacity-40"
           priority
         />
         {/* Semi-transparent Dark Backdrop Overlay */}

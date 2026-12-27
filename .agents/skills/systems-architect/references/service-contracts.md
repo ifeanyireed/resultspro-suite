@@ -24,7 +24,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 
 **Consolidated Role**: Merges legacy `auth_resultspro` (IdP) + `acad_resultspro` (Academic Graph) + central billing/entitlements + PuzzlePRO org/player schemas.
 
-- **Key Tables**: `tenants` (`id`, `name`, `slug`, `custom_domain`, `default_subdomain`, `logo_url`, `enabled_modules`), `users`, `user_tenant_roles` (`user_id`, `tenant_id`, `role`, `status`), `plans` (`max_students`, `max_campuses`, `max_teachers`, `monthly_ai_credits`, `app_module`), `tenant_ai_credits`, `SuitePackEntitlement` (`scope`: `SINGLE` | `GROUP`, `valid_from`, `valid_until`), `puzzle_organisations`, `puzzle_users`.
+- **Key Tables**: `tenants` (`id`, `name`, `slug`, `custom_domain`, `default_subdomain`, `logo_url`, `enabled_modules`), `users`, `user_tenant_roles` (`user_id`, `tenant_id`, `role`, `status`), `plans` (`max_students`, `max_campuses`, `max_teachers`, `monthly_ai_credits`, `app_module`), `tenant_ai_credits`, `SuitePackEntitlement` (`scope`: `SINGLE` | `GROUP`, `valid_from`, `valid_until`), `payment_intents`, `payment_outbox_events`, `payment_ledger_entries`, `puzzle_organisations`, `puzzle_users`.
 - **Auth, MFA & SMS OTP**: `POST /api/v1/auth/{signup,login,introspect,refresh,logout,logout-all,verify-email,forgot-password,reset-password,change-password,change-email}`, `POST /api/v1/auth/{send-phone-otp,verify-phone-otp}` (Termii SMS OTP via `/auth/*` or `/api/v1/auth/*`, Sender ID `ResultsPRO`, default channel `generic`, Redis 45s cooldown / 10m TTL / 5 max attempts / 1h verification token), `PATCH /auth/update-profile`, `POST /auth/mfa/{setup,verify,disable,challenge}`. *(Note: Auth routes are `/auth/login` or `/api/v1/auth/login`, NOT `/api/auth/login`.)*
 - **Profiles & Family Graph**:
   - `GET /intelligence/profile/{userId}` (identity + roles + enrollment + dependents + teaching assignments)
@@ -34,8 +34,13 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
   - `GET /api/public/tenant/resolve?domain=<hostname>`
   - `POST /api/v1/tenants` (`/intelligence/tenant/create`), `GET /api/v1/tenants/{tenantId}`, `PATCH /api/v1/tenants/{tenantId}/verify`
   - `GET /intelligence/tenant/{tenantId}/hierarchy`, `GET|POST /api/v1/tenants/{tenantId}/branding`, `POST /api/v1/tenants/{tenantId}/roles`
-- **Subscriptions, Entitlements & AI Credits**:
-  - `POST /api/v1/subscriptions/checkout`, `POST /api/v1/subscriptions/webhook`
+- **Central Checkout, Subscriptions, Entitlements & AI Credits**:
+  - `POST /api/v1/checkout/quote` (server-side price, discount, 7.5% VAT, gateway fee breakdown)
+  - `POST /api/v1/checkout/sessions` (idempotent Paystack session initialization across `platform`, `tenant_subaccount`, `tenant_byo`)
+  - `GET /api/v1/checkout/sessions/{reference}` & `POST /api/v1/checkout/sessions/{reference}/verify`
+  - `POST /api/webhooks/paystack` (unified HMAC-SHA512 webhook -> `FinalizePaymentIntent()`)
+  - `GET /api/v1/admin/payments/intents`, `POST /api/v1/admin/payments/{reference}/refund`, `POST /api/v1/admin/payments/{reference}/retry-fulfillment`
+  - `POST /api/v1/subscriptions/checkout`, `POST /api/v1/subscriptions/webhook` (legacy adapters)
   - `GET /api/v1/subscriptions/tenant/{tenantId}`
   - `GET /api/v1/subscriptions/limits?tenant_id={id}&resource={students|campuses|teachers|ai_credits|results}`
   - `GET /api/v1/subscriptions/entitlements/check?user_id=...&tenant_id=...&app_module=...&pack_id=...`
@@ -60,6 +65,8 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
   - `POST /api/v1/campus/exam-scores/sync`
   - `/v1/campus/attendance/{clock,rollcall}`, `/v1/campus/homework`
   - `POST /api/v1/campus/student/{exeat,facility-report,clinic-appointment,library-reserve}`
+  - `POST /api/internal/payments/settled` (HMAC-SHA256 `X-Internal-Payment-Signature` receiver from `service_users` outbox to mark `campus_fee_invoices` paid)
+  - Plan limit guard (`handlers/subscription_guard.go`): enforces `402 PLAN_LIMIT_EXCEEDED` via `service_users` `/api/v1/subscriptions/limits` on branch, student, and teaching-staff creation (`ENFORCE_SUBSCRIPTION_LIMITS=strict` fails closed)
 
 ---
 
@@ -69,7 +76,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 
 - **Key Tables**: `cls_curriculum_topics`, `cls_notes`, `cls_lesson_versions`, `cls_flashcards`, `cls_flashcard_progress`, `cls_video_lessons`, `cls_quizzes`, `cls_quiz_attempts`, `cls_package_manifests`, `cls_gamification_profiles`, `clp_student_topic_mastery`, plus Study Pack tables `cls_study_packs`, `cls_pack_exams`, `cls_pack_badges`, `cls_student_pack_badges`, `cls_study_pack_items`, `cls_study_pack_versions`, `cls_pack_orders`, `cls_pack_entitlements`, `cls_pack_downloads`.
 - **Key APIs**:
-  - `POST /api/packs/:packId/{claim,checkout}`, `POST /api/webhooks/paystack` *(new billing webhooks should consolidate into `service_users`)*
+  - `POST /api/packs/:packId/{claim,checkout}`, `POST /api/webhooks/paystack` *(legacy; new checkouts route via `service_users` `/api/v1/checkout/sessions` -> `POST /api/internal/payments/settled` HMAC-SHA256)*
   - `POST /api/sync/push` (offline quiz/exam attempts, progress, `BADGE_EARNED`)
   - `GET /api/sync/status` (returns `revoked_pack_ids` and manifest updates)
 
@@ -80,14 +87,14 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 **Role**: Assessment consolidation, broadsheets, PDF report cards, SHA-256 scratch cards, AI marksheet OCR / audit / remarks.
 
 - **Key Tables**: `res_instances`, `res_student_results`, `res_scratch_card_batches`, `res_scratch_cards`.
-- *(See `release-and-audit-state.md` for current decoupling gaps with `service_campuspro` and `service_users` AI credits.)*
+- **AI Credit Enforcement (`handlers/ai_credits_guard.go`)**: Enforces `402 AI_CREDITS_EXHAUSTED` via `service_users` `POST /api/v1/subscriptions/ai-credits/consume` on OCR (`5`), AI Audit (`10`), Comment Studio (`1`), and Intelligence Query (`1`; `ENFORCE_AI_CREDITS=strict` fails closed).
 
 ---
 
 ## 6. `service_tutorspro` (Go Gin, `:8080`)
 
 **Role**: Tutor marketplace, calendar slots, bookings, reviews, payouts, and the **Lesson Quality & Student Progress Assessment System** (Lesson Management, Virtual Classroom, 5-dimension Student Rubric, decoupled 6-dimension Tutor Quality, Student Experience, 6-stage Skill Mastery, and LQA records — see [`tutorspro-lesson-assessment.md`](./tutorspro-lesson-assessment.md)).
-- **Key Endpoints**: `POST /api/v1/tutor/onboarding`, `GET /api/entitlements/check` (proxies `service_users` `/api/v1/subscriptions/entitlements/check?app_module=TutorsPRO`), `POST /api/lessons/assessment`, `GET /api/lessons/assessments`, `POST /api/lessons/experience`, `GET /api/admin/lqa-report`, plus `/api/public/*` (`directory:v2` Redis cache, skips caching empty lists), `/api/auth/me`, `/api/tutor/*`, `/api/student/*`, `/api/parent/*`, `/api/school/*`, `/api/platform-admin/*`, `/api/super-admin/*`.
+- **Key Endpoints**: `POST /api/v1/tutor/onboarding`, `GET /api/entitlements/check` (proxies `service_users` `/api/v1/subscriptions/entitlements/check?app_module=TutorsPRO`), `POST /api/internal/payments/settled` (HMAC-SHA256 `X-Internal-Payment-Signature` booking settlement receiver), `POST /api/lessons/assessment`, `GET /api/lessons/assessments`, `POST /api/lessons/experience`, `GET /api/admin/lqa-report`, plus `/api/public/*` (`directory:v2` Redis cache, skips caching empty lists), `/api/auth/me`, `/api/tutor/*`, `/api/student/*`, `/api/parent/*`, `/api/school/*`, `/api/platform-admin/*`, `/api/super-admin/*`.
 
 ---
 
@@ -100,5 +107,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 
 ## 8. Standalone Services (Excluded from CampusPRO Integration)
 
-- **`service_coursespro` (Go Gin + Gorilla WS, `:8080`)**: BuilderOS (`crs_*` tables, `db.WithTenant(c)` via `X-Tenant-Domain`). Planned 4-phase migration (`coursespro/ARCHITECTURE_MIGRATION_PLAN.md`): edge `x-tenant-slug` injection, React Query, stateless JWT `tenants` claims (eliminating per-request `/auth/introspect`), and Neon Postgres RLS (`SET LOCAL app.current_tenant = $1`).
+- **`service_coursespro` (Go Gin + Gorilla WS, `:8080`)**: BuilderOS (`crs_*` tables, `db.WithTenant(c)` via `X-Tenant-Domain`), plus `POST /api/internal/payments/settled` (HMAC-SHA256 `X-Internal-Payment-Signature` enrollment activation receiver from `service_users` outbox). Planned 4-phase migration (`coursespro/ARCHITECTURE_MIGRATION_PLAN.md`): edge `x-tenant-slug` injection, React Query, stateless JWT `tenants` claims (eliminating per-request `/auth/introspect`), and Neon Postgres RLS (`SET LOCAL app.current_tenant = $1`).
 - **`service_examspro` (Go Gin + Melody WS, `:8080`)**: CBT engine, question banks, `gemini-1.5-flash` AI study assistant, coin economy (`-5` topic, `-2` chat/ask, `-3` hint, `+1/+3/+15` quiz/streak, `+25` referral), live battle rooms.
+- **`service_users` Central Account & SSO Handoff**: `POST /api/v1/auth/sso-code` (60s single-use Redis token), `POST /api/v1/auth/sso-exchange`, `GET /api/v1/account/overview` (strictly JWT `sub`-scoped profile, workspaces, cross-app subscriptions, `payment_intents`, and referral wallet), `POST /api/v1/account/subscriptions/cancel` (step-up TOTP/password verified).
+- **`service_users` Canonical Plans Seeder**: Startup `EnsureDefaultPlansSeeded` + `POST /api/v1/admin/plans/seed` (`5` canonical plans: `FREE`, `FAMILY PLUS`, `SCHOOL PRO`, `ENTERPRISE`, `ACADEMY` + free Agents + Pay-As-You-Go Add-Ons).

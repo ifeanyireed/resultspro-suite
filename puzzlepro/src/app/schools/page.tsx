@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getStoredAccessToken, hydrateClientSession, clearClientSession } from "@/lib/auth/clientSession";
-import { fetchOrganisations, fetchUsers, saveUser, assignWorld } from "@/services/api";
+import { fetchOrganisations, fetchUsers, fetchSubscriptions, fetchGroups, saveUser, assignWorld, type GroupApiItem } from "@/services/api";
 import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
   IconWorld,
@@ -18,6 +18,9 @@ import {
   IconLayoutDashboard,
   IconPlus,
   IconX,
+  IconSettings,
+  IconCopy,
+  IconExternalLink,
 } from "@tabler/icons-react";
 import { PuzzleProDashboardLayout, DashboardMenuItem } from "@/components/layout/ModernDashboardLayout";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
@@ -78,6 +81,10 @@ export default function PuzzleProSchoolsConsole() {
   const [newStudentGroup, setNewStudentGroup] = useState("JSS 1 Gold");
   const [newStudentWorldId, setNewStudentWorldId] = useState<number>(1);
   const [isSavingStudent, setIsSavingStudent] = useState(false);
+  const [seatLimit, setSeatLimit] = useState<number>(500);
+  const [seatLimitError, setSeatLimitError] = useState<string | null>(null);
+  const [groups, setGroups] = useState<GroupApiItem[]>([]);
+  const [copiedGroupKey, setCopiedGroupKey] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -121,13 +128,20 @@ export default function PuzzleProSchoolsConsole() {
     Promise.all([
       fetchOrganisations(undefined, resolvedOrgId),
       fetchUsers(resolvedOrgId),
+      fetchSubscriptions(),
+      fetchGroups(resolvedOrgId),
     ])
-      .then(([orgs, fetchedUsers]) => {
+      .then(([orgs, fetchedUsers, subs, fetchedGroups]) => {
         if (!active) return;
         if (orgs && orgs.length > 0) {
           setOrganisation(orgs[0]);
         }
         setUsers(fetchedUsers || []);
+        setGroups(fetchedGroups || []);
+        const matchedSub = (subs || []).find((s) => s.organisationId === resolvedOrgId);
+        if (matchedSub && typeof matchedSub.seats === "number") {
+          setSeatLimit(matchedSub.seats);
+        }
       })
       .finally(() => {
         if (active) setIsLoadingData(false);
@@ -215,6 +229,11 @@ export default function PuzzleProSchoolsConsole() {
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStudentName.trim() || !orgId) return;
+    if (seatLimit > 0 && users.length >= seatLimit) {
+      setSeatLimitError(`Seat limit reached (${users.length}/${seatLimit}). Upgrade your plan in Settings & Billing.`);
+      return;
+    }
+    setSeatLimitError(null);
     setIsSavingStudent(true);
     try {
       const created = await saveUser({
@@ -232,6 +251,7 @@ export default function PuzzleProSchoolsConsole() {
         setNewStudentName("");
         setNewStudentEmail("");
         setShowAddStudentModal(false);
+        fetchGroups(orgId).then((refreshed) => setGroups(refreshed || []));
       }
     } finally {
       setIsSavingStudent(false);
@@ -245,11 +265,26 @@ export default function PuzzleProSchoolsConsole() {
       : 0;
   const topCohort = [...cohorts].sort((a, b) => b.avgXp - a.avgXp)[0];
   const orgDisplayName = organisation?.name || "School Workspace";
+  const primaryGroupCode = groups[0]?.code || "";
+
+  const findGroupForCohort = (className: string): GroupApiItem | undefined => {
+    const target = className.trim().toLowerCase();
+    const matched = groups.find((g) => (g.name || "").trim().toLowerCase() === target);
+    if (matched) return matched;
+    return groups.length === 1 ? groups[0] : undefined;
+  };
+
+  const handleCopyGroupText = (key: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedGroupKey(key);
+    setTimeout(() => setCopiedGroupKey(null), 2000);
+  };
 
   const schoolMenuItems: DashboardMenuItem[] = [
     { key: "schools", label: "Dashboard", icon: <IconLayoutDashboard className="w-6 h-6" />, href: orgId ? `/schools?orgId=${orgId}` : "/schools" },
     { key: "codes", label: "Students & Codes", icon: <IconKey className="w-6 h-6" />, href: orgId ? `/schools/students?orgId=${orgId}` : "/schools/students" },
-    { key: "studio", label: "Code Studio", icon: <IconPlayerPlay className="w-6 h-6" />, href: orgId ? `/studio?orgId=${orgId}` : "/studio" },
+    { key: "settings", label: "Settings & Billing", icon: <IconSettings className="w-6 h-6" />, href: orgId ? `/schools/settings?orgId=${orgId}` : "/schools/settings" },
   ];
 
   return (
@@ -259,6 +294,7 @@ export default function PuzzleProSchoolsConsole() {
       userName="School Coordinator"
       userEmail={orgDisplayName}
       userAvatar="/images/character2.jpg"
+      orgId={orgId}
       menuItems={schoolMenuItems}
       activeMenuKey="schools"
       searchValue={searchQuery}
@@ -281,7 +317,14 @@ export default function PuzzleProSchoolsConsole() {
             {orgId && (
               <button
                 type="button"
-                onClick={() => setShowAddStudentModal(true)}
+                onClick={() => {
+                  if (seatLimit > 0 && users.length >= seatLimit) {
+                    setSeatLimitError(`Seat limit reached (${users.length}/${seatLimit}). Upgrade your plan in Settings & Billing.`);
+                    return;
+                  }
+                  setSeatLimitError(null);
+                  setShowAddStudentModal(true);
+                }}
                 className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <IconPlus className="w-4 h-4 text-blue-600" strokeWidth={2} />
@@ -306,6 +349,82 @@ export default function PuzzleProSchoolsConsole() {
         </div>
 
         {/* Top Metric Cards (tutorspro 4-card aspect-square grid) */}
+        {primaryGroupCode && (
+          <div className="mb-5 bg-white rounded-[1.5rem] p-4 md:p-5 shadow-sm border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <IconKey className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
+                    School Group Code
+                  </span>
+                  <span className="font-mono text-lg font-bold tracking-widest text-gray-900">
+                    {primaryGroupCode}
+                  </span>
+                  {groups.length > 1 && (
+                    <span className="text-xs text-gray-500">
+                      ({groups.length} cohort codes)
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Students enter this 6-digit code on <span className="font-semibold text-gray-700">/codes</span> to look up their 8-digit studio login code.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleCopyGroupText("primary-code", primaryGroupCode)}
+                className="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                {copiedGroupKey === "primary-code" ? (
+                  <IconCheck className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <IconCopy className="w-3.5 h-3.5" />
+                )}
+                {copiedGroupKey === "primary-code" ? "Copied" : "Copy Code"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleCopyGroupText(
+                    "primary-link",
+                    `${typeof window !== "undefined" ? window.location.origin : "https://games.resultspro.ng"}/codes?code=${encodeURIComponent(primaryGroupCode)}`
+                  )
+                }
+                className="px-3.5 py-2 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                {copiedGroupKey === "primary-link" ? (
+                  <IconCheck className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <IconCopy className="w-3.5 h-3.5" />
+                )}
+                {copiedGroupKey === "primary-link" ? "Link Copied" : "Copy /codes Link"}
+              </button>
+              <Link
+                href={`/codes?code=${encodeURIComponent(primaryGroupCode)}`}
+                className="px-3.5 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5"
+              >
+                <IconExternalLink className="w-3.5 h-3.5" />
+                Open /codes
+              </Link>
+            </div>
+          </div>
+        )}
+        {seatLimitError && (
+          <div className="mb-4 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center justify-between gap-3">
+            <span>{seatLimitError}</span>
+            <Link
+              href={orgId ? `/schools/settings?orgId=${orgId}` : "/schools/settings"}
+              className="font-bold underline shrink-0"
+            >
+              Upgrade Plan
+            </Link>
+          </div>
+        )}
         <MotionStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
           {/* Card 1: Hero Accent */}
           <div className="bg-gradient-to-br from-[#146ef5] to-[#0a2e70] rounded-[1.5rem] p-6 shadow-sm flex flex-col justify-between aspect-square relative overflow-hidden group hover:-translate-y-1 transition-transform">
@@ -462,6 +581,45 @@ export default function PuzzleProSchoolsConsole() {
                           {cohort.completionRate}%
                         </span>
                       </div>
+
+                      {(() => {
+                        const cohortGroup = findGroupForCohort(cohort.className);
+                        if (!cohortGroup?.code) return null;
+                        const copyKey = `cohort-${cohort.id}`;
+                        return (
+                          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-gray-200">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                                Group Code
+                              </span>
+                              <span className="font-mono text-xs font-bold tracking-widest text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
+                                {cohortGroup.code}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleCopyGroupText(copyKey, cohortGroup.code || "")}
+                                className="text-xs font-semibold text-gray-700 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
+                              >
+                                {copiedGroupKey === copyKey ? (
+                                  <IconCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                ) : (
+                                  <IconCopy className="w-3.5 h-3.5" />
+                                )}
+                                {copiedGroupKey === copyKey ? "Copied" : "Copy"}
+                              </button>
+                              <Link
+                                href={`/codes?code=${encodeURIComponent(cohortGroup.code)}`}
+                                className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1"
+                              >
+                                /codes
+                                <IconExternalLink className="w-3 h-3" />
+                              </Link>
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
                         <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">

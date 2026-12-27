@@ -95,15 +95,37 @@ func HandlePlatformPaystackWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Verify signature
+	// Verify signature (supports platform key or BYO tenant Paystack secret key)
 	if secretKey != "" {
 		mac := hmac.New(sha512.New, []byte(secretKey))
 		mac.Write(body)
 		expectedSignature := hex.EncodeToString(mac.Sum(nil))
 
 		if signature != expectedSignature && os.Getenv("NODE_ENV") != "development" {
-			http.Error(w, `{"error":"Invalid signature"}`, http.StatusUnauthorized)
-			return
+			var probe struct {
+				Data struct {
+					Reference string `json:"reference"`
+				} `json:"data"`
+			}
+			_ = json.Unmarshal(body, &probe)
+			byoVerified := false
+			if probe.Data.Reference != "" && db.GormDB != nil {
+				var pi models.PaymentIntent
+				if db.GormDB.Where("reference = ? AND settlement_mode = ?", probe.Data.Reference, "tenant_byo").First(&pi).Error == nil && pi.TenantID != "" {
+					var tenant models.Tenant
+					if db.GormDB.Where("id = ?", pi.TenantID).First(&tenant).Error == nil && strings.TrimSpace(tenant.PaystackSecretKey) != "" {
+						byoMac := hmac.New(sha512.New, []byte(strings.TrimSpace(tenant.PaystackSecretKey)))
+						byoMac.Write(body)
+						if signature == hex.EncodeToString(byoMac.Sum(nil)) {
+							byoVerified = true
+						}
+					}
+				}
+			}
+			if !byoVerified {
+				http.Error(w, `{"error":"Invalid signature"}`, http.StatusUnauthorized)
+				return
+			}
 		}
 	}
 
@@ -140,6 +162,29 @@ func HandlePlatformPaystackWebhook(w http.ResponseWriter, r *http.Request) {
 	if db.GormDB == nil {
 		http.Error(w, `{"error":"DB not initialized"}`, http.StatusInternalServerError)
 		return
+	}
+
+	// Central PaymentIntent fast-path (idempotent settlement + outbox dispatch)
+	if payload.Data.Reference != "" {
+		var centralIntent models.PaymentIntent
+		if db.GormDB.Where("reference = ?", payload.Data.Reference).First(&centralIntent).Error == nil {
+			switch payload.Event {
+			case "charge.success":
+				if _, finErr := FinalizePaymentIntent(payload.Data.Reference, payload.Data.Authorization.AuthorizationCode, int64(payload.Data.Amount), body); finErr != nil {
+					http.Error(w, `{"error":"Central settlement error"}`, http.StatusInternalServerError)
+					return
+				}
+			case "charge.failed", "invoice.payment_failed":
+				_ = db.GormDB.Model(&centralIntent).Update("status", "failed").Error
+			case "refund.processed":
+				_ = db.GormDB.Model(&centralIntent).Update("status", "refunded").Error
+				_ = db.GormDB.Exec("UPDATE suite_pack_entitlements SET status = 'REVOKED' WHERE payment_ref = ?", payload.Data.Reference).Error
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`{"status":"received"}`))
+			return
+		}
 	}
 
 	// Fallback to PlatformPayment if metadata is missing

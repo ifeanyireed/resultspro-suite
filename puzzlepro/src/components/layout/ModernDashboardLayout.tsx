@@ -245,6 +245,7 @@ interface PuzzleProDashboardLayoutProps {
   userName: string;
   userEmail: string;
   userAvatar?: string;
+  orgId?: string;
   menuItems?: DashboardMenuItem[];
   activeMenuKey?: string;
   searchValue?: string;
@@ -260,6 +261,7 @@ function SidebarContentInner({
   userName,
   userEmail,
   userAvatar,
+  studioHref,
   menuItems,
   activeMenuKey,
   onLogout,
@@ -270,6 +272,7 @@ function SidebarContentInner({
   userName: string;
   userEmail: string;
   userAvatar: string;
+  studioHref: string;
   menuItems: DashboardMenuItem[];
   activeMenuKey?: string;
   onLogout?: () => void;
@@ -278,9 +281,7 @@ function SidebarContentInner({
   const { isCollapsed } = useSidebar();
   const pathname = usePathname();
 
-  const defaultPortalLinks: DashboardMenuItem[] = [
-    { key: 'studio', label: 'Code Studio', icon: <TablerSchool className="w-6 h-6" />, href: '/studio' },
-  ];
+  const defaultPortalLinks: DashboardMenuItem[] = [];
 
   const itemsToRender = menuItems.length > 0 ? menuItems : defaultPortalLinks;
 
@@ -295,8 +296,8 @@ function SidebarContentInner({
             className="flex items-center gap-3 text-decoration-none"
           >
             <Image
-              src={getCdnUrl('/monkey1.svg')}
-              alt="PuzzlePRO"
+              src="/logo.png"
+              alt="PuzzlePRO Logo"
               width={48}
               height={48}
               className="w-12 h-12 object-contain shrink-0"
@@ -369,51 +370,15 @@ function SidebarContentInner({
         </div>
 
         {/* SYSTEM Section (matching tutorspro px-6 mt-8 space-y-1 + border-t) */}
-        <div className={`${isCollapsed ? 'px-2 mt-6' : 'px-6 mt-8'} space-y-1 transition-all`}>
-          {!isCollapsed && (
-            <p className="px-2 text-xs font-semibold text-gray-400 tracking-wider uppercase mb-3">
-              SYSTEM
-            </p>
-          )}
+        {onLogout && (
+          <div className={`${isCollapsed ? 'px-2 mt-6' : 'px-6 mt-8'} space-y-1 transition-all`}>
+            {!isCollapsed && (
+              <p className="px-2 text-xs font-semibold text-gray-400 tracking-wider uppercase mb-3">
+                SYSTEM
+              </p>
+            )}
 
-          <div className="pt-4 mt-4 border-t border-gray-100 space-y-1">
-            <Link
-              href="/studio"
-              onClick={onNavigateMobile}
-              title={isCollapsed ? 'Code Studio' : undefined}
-              className={`flex items-center ${
-                isCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-4 py-2'
-              } text-lg rounded-xl font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors`}
-            >
-              <TablerCode className="w-6 h-6 shrink-0" />
-              {!isCollapsed && <span className="truncate">Code Studio</span>}
-            </Link>
-
-            <Link
-              href="/codes"
-              onClick={onNavigateMobile}
-              title={isCollapsed ? 'Student Codes' : undefined}
-              className={`flex items-center ${
-                isCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-4 py-2'
-              } text-lg rounded-xl font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors`}
-            >
-              <TablerKey className="w-6 h-6 shrink-0" />
-              {!isCollapsed && <span className="truncate">Student Codes</span>}
-            </Link>
-
-            <Link
-              href="/contact"
-              onClick={onNavigateMobile}
-              title={isCollapsed ? 'Support' : undefined}
-              className={`flex items-center ${
-                isCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-4 py-2'
-              } text-lg rounded-xl font-normal text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-colors`}
-            >
-              <TablerHelpCircle className="w-6 h-6 shrink-0" />
-              {!isCollapsed && <span className="truncate">Support</span>}
-            </Link>
-
-            {onLogout && (
+            <div className="pt-4 mt-4 border-t border-gray-100 space-y-1">
               <button
                 type="button"
                 onClick={() => {
@@ -428,9 +393,9 @@ function SidebarContentInner({
                 <TablerLogout className="w-6 h-6 shrink-0" />
                 {!isCollapsed && <span className="truncate">Logout</span>}
               </button>
-            )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Bottom Profile Card (matching tutorspro rounded-[1.5rem] p-6) */}
@@ -469,7 +434,7 @@ function SidebarContentInner({
             </p>
 
             <Link
-              href="/studio"
+              href={studioHref}
               className="block text-center w-full bg-[#146ef5] hover:bg-[#105bd1] transition-colors text-white text-xs font-semibold py-3 rounded-full relative z-10 shadow-md"
             >
               Launch Code Studio
@@ -488,6 +453,7 @@ export function PuzzleProDashboardLayout({
   userName,
   userEmail,
   userAvatar = '/images/character1.jpg',
+  orgId,
   menuItems = [],
   activeMenuKey,
   searchValue,
@@ -497,6 +463,26 @@ export function PuzzleProDashboardLayout({
   onLogout,
 }: PuzzleProDashboardLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [clientOrgId, setClientOrgId] = useState('');
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const urlOrg = new URLSearchParams(window.location.search).get('orgId') || '';
+    const storedOrg = localStorage.getItem('puzzlepro_active_org_id') || '';
+    setClientOrgId(urlOrg || storedOrg);
+  }, []);
+
+  const resolvedOrgId = orgId || clientOrgId;
+  const studioHref = resolvedOrgId
+    ? `/studio?orgId=${encodeURIComponent(resolvedOrgId)}`
+    : '/studio';
+  const codesBasePath =
+    portalName.toLowerCase().includes('guardian') || portalName.toLowerCase().includes('family')
+      ? '/families/children'
+      : '/schools/students';
+  const codesHref = resolvedOrgId
+    ? `${codesBasePath}?orgId=${encodeURIComponent(resolvedOrgId)}`
+    : codesBasePath;
 
   return (
     <ModernDashboardLayout
@@ -509,6 +495,7 @@ export function PuzzleProDashboardLayout({
           userName={userName}
           userEmail={userEmail}
           userAvatar={userAvatar}
+          studioHref={studioHref}
           menuItems={menuItems}
           activeMenuKey={activeMenuKey}
           onLogout={onLogout}
@@ -543,7 +530,7 @@ export function PuzzleProDashboardLayout({
           <div className="flex items-center gap-4 shrink-0">
             {headerRight}
             <Link
-              href="/codes"
+              href={codesHref}
               aria-label="Student Access Codes"
               className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-500 shadow-sm hover:text-gray-900 transition-colors relative"
             >

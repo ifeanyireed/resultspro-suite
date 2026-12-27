@@ -198,7 +198,7 @@ export default function StudentCodesPage() {
                         </p>
                       </div>
                       <Image
-                        src={getCdnUrl('/monkey1.svg')}
+                        src="/logo.png"
                         alt="PuzzlePRO Logo"
                         width={44}
                         height={44}

@@ -60,11 +60,41 @@ export default function SettingsPage() {
     }
   };
 
+  const openCentralAccountPortal = async () => {
+    const accountBase = (process.env.NEXT_PUBLIC_LANDING_URL || 'https://www.resultspro.ng').replace(/\/+$/, '');
+    const usersApi = (process.env.NEXT_PUBLIC_USERS_API || 'https://resultspro-service-users.onrender.com').replace(/\/+$/, '');
+    const returnTo = encodeURIComponent(window.location.href);
+    try {
+      const token = document.cookie.match(/(?:^|;\s*)token=([^;]+)/)?.[1] || localStorage.getItem('token') || '';
+      if (token) {
+        const res = await fetch(`${usersApi}/api/v1/auth/sso-code`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${decodeURIComponent(token)}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.code) {
+          window.location.href = `${accountBase}/account?sso_code=${encodeURIComponent(data.code)}&return_to=${returnTo}`;
+          return;
+        }
+      }
+    } catch {}
+    window.location.href = `${accountBase}/account?return_to=${returnTo}`;
+  };
+
   return (
     <MotionRise className="flex flex-col gap-6 max-w-4xl">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Settings</h1>
-        <p className="text-sm text-gray-500 mt-1">Manage your account preferences and configurations.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Settings</h1>
+          <p className="text-sm text-gray-500 mt-1">Manage your account preferences and configurations.</p>
+        </div>
+        <button
+          type="button"
+          onClick={openCentralAccountPortal}
+          className="px-5 py-2.5 rounded-full bg-[#146ef5] hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors self-start sm:self-auto"
+        >
+          Manage Account, MFA &amp; Billing
+        </button>
       </div>
 
       {/* Horizontal Tabs */}

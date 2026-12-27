@@ -30,7 +30,11 @@ func GetCoursesProPlanLimits(planName string) (normalizedPlan string, quotaBytes
 	switch norm {
 	case "enterprise", "premium", "institutional", "multi-campus", "multicampus":
 		return "ENTERPRISE", 100 * bytesPerGB, 2048 * bytesPerMB
-	case "pro", "scale", "growth":
+	case "academy_plus", "academy plus":
+		return "ACADEMY_PLUS", 0, 0
+	case "academy_pro", "academy pro", "academy":
+		return "ACADEMY_PRO", 25 * bytesPerGB, 500 * bytesPerMB
+	case "pro", "scale", "growth", "school_pro", "school pro":
 		return "PRO", 25 * bytesPerGB, 500 * bytesPerMB
 	default:
 		return "STARTER", 5 * bytesPerGB, 250 * bytesPerMB
@@ -79,7 +83,7 @@ func resolveTenantPlanLimits(ctx context.Context, tenantID string) (string, int6
 
 	cacheKey := db.BuildKey("courses", tenantID, "media", "plan")
 	var cached cachedPlanLimits
-	if db.GlobalRedis != nil && db.GlobalRedis.GetJSON(ctx, cacheKey, &cached) && cached.QuotaBytes > 0 {
+	if db.GlobalRedis != nil && db.GlobalRedis.GetJSON(ctx, cacheKey, &cached) && cached.Plan != "" {
 		planName = cached.Plan
 	} else {
 		usersURL := strings.TrimRight(os.Getenv("USERS_SERVICE_URL"), "/")
@@ -204,6 +208,16 @@ func (h *Handler) AdminPresignMediaUpload(c *gin.Context) {
 	}
 
 	plan, quotaBytes, maxFileBytes := resolveTenantPlanLimits(c.Request.Context(), tenantID)
+	if quotaBytes <= 0 || maxFileBytes <= 0 {
+		c.JSON(http.StatusPaymentRequired, gin.H{
+			"error":               fmt.Sprintf("Direct media uploads are not included in the %s plan (0 GB media quota). Embed external videos or upgrade to ACADEMY PRO for 25 GB protected S3 storage.", plan),
+			"code":                "MEDIA_UPLOAD_NOT_ALLOWED",
+			"plan":                plan,
+			"quota_bytes":         0,
+			"max_file_size_bytes": 0,
+		})
+		return
+	}
 	if req.SizeBytes > maxFileBytes {
 		c.JSON(http.StatusRequestEntityTooLarge, gin.H{
 			"error":               fmt.Sprintf("File exceeds the %d MB single-file limit for the %s plan. Upgrade your plan or compress the file first.", maxFileBytes/bytesPerMB, plan),
@@ -310,7 +324,16 @@ func (h *Handler) AdminConfirmMediaUpload(c *gin.Context) {
 		return
 	}
 
-	_, _, maxFileBytes := resolveTenantPlanLimits(c.Request.Context(), asset.TenantID)
+	plan, quotaBytes, maxFileBytes := resolveTenantPlanLimits(c.Request.Context(), asset.TenantID)
+	if quotaBytes <= 0 || maxFileBytes <= 0 {
+		_ = storage.GlobalS3.DeleteObject(c.Request.Context(), asset.StorageKey)
+		_ = db.WithTenant(c).Model(&asset).Update("status", "DELETED").Error
+		c.JSON(http.StatusPaymentRequired, gin.H{
+			"error": fmt.Sprintf("Direct media uploads are not included in the %s plan (0 GB media quota).", plan),
+			"code":  "MEDIA_UPLOAD_NOT_ALLOWED",
+		})
+		return
+	}
 	if actualSize > maxFileBytes {
 		_ = storage.GlobalS3.DeleteObject(c.Request.Context(), asset.StorageKey)
 		_ = db.WithTenant(c).Model(&asset).Update("status", "DELETED").Error
@@ -422,6 +445,7 @@ func (h *Handler) AdminGetMediaUsage(c *gin.Context) {
 		"used_bytes":            stats.UsedBytes,
 		"quota_bytes":           quotaBytes,
 		"max_file_size_bytes":   maxFileBytes,
+		"media_uploads_allowed": quotaBytes > 0 && maxFileBytes > 0,
 		"asset_count":           stats.AssetCount,
 		"s3_configured":         storage.GlobalS3.IsConfigured(),
 		"cloudfront_configured": storage.GlobalS3.HasCloudFront(),

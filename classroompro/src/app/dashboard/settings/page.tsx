@@ -79,11 +79,41 @@ export default function SettingsPage() {
     { id: "notifications", label: "Notifications", icon: <Bell className="w-4 h-4" /> },
   ];
 
+  const openCentralAccountPortal = async () => {
+    const accountBase = (process.env.NEXT_PUBLIC_LANDING_URL || "https://www.resultspro.ng").replace(/\/+$/, "");
+    const usersApi = (process.env.NEXT_PUBLIC_USERS_API || "https://resultspro-service-users.onrender.com").replace(/\/+$/, "");
+    const returnTo = encodeURIComponent(window.location.href);
+    try {
+      const token = document.cookie.match(/(?:^|;\s*)token=([^;]+)/)?.[1] || localStorage.getItem("token") || "";
+      if (token) {
+        const res = await fetch(`${usersApi}/api/v1/auth/sso-code`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${decodeURIComponent(token)}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.code) {
+          window.location.href = `${accountBase}/account?sso_code=${encodeURIComponent(data.code)}&return_to=${returnTo}`;
+          return;
+        }
+      }
+    } catch {}
+    window.location.href = `${accountBase}/account?return_to=${returnTo}`;
+  };
+
   return (
     <div className="flex-1">
       
       
       <main className="p-8 max-w-4xl space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-blue-50 border border-blue-100 rounded-2xl p-4">
+          <div>
+            <p className="text-sm font-bold text-slate-900">Central Account, MFA &amp; Suite Billing</p>
+            <p className="text-xs text-slate-600">Manage two-factor authentication, subscriptions, and payment receipts across all ResultsPRO apps.</p>
+          </div>
+          <Button type="button" onClick={openCentralAccountPortal} className="bg-blue-600 hover:bg-blue-700 text-white rounded-full text-xs font-semibold shrink-0">
+            Manage Account, MFA &amp; Billing
+          </Button>
+        </div>
         <MotionRise className="flex flex-col md:flex-row gap-8">
           {/* Tabs */}
           <div className="w-full md:w-64 space-y-1">

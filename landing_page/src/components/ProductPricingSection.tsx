@@ -259,7 +259,7 @@ const defaultProductPlans: Record<string, any[]> = {
       ],
       cta: 'Start Solo',
       highlight: false,
-      redirectUrl: '/onboard/puzzlepro'
+      redirectUrl: '/onboard/parent'
     },
     {
       name: 'FAMILY',
@@ -275,7 +275,7 @@ const defaultProductPlans: Record<string, any[]> = {
       ],
       cta: 'Get Family Plan',
       highlight: true,
-      redirectUrl: '/onboard/puzzlepro'
+      redirectUrl: '/onboard/parent'
     },
     {
       name: 'SCHOOL STARTER',
@@ -287,6 +287,8 @@ const defaultProductPlans: Record<string, any[]> = {
         'Up to 500 Students',
         'Educator Portal & Class Rosters',
         'Passwordless 8-Digit Student Access Codes',
+        'White-Label iFrame Embed for School Portal',
+        'Ad-Free Student Coding Studio',
         'School Coding Leaderboards'
       ],
       cta: 'Start with Starter',
@@ -302,6 +304,8 @@ const defaultProductPlans: Record<string, any[]> = {
       features: [
         'Unlimited Students',
         'Inter-House & Inter-School Coding Leagues',
+        'White-Label iFrame Embed for School Portal',
+        'Ad-Free Student Coding Studio',
         'Full STEM Curriculum Integration',
         'Dedicated Support'
       ],
@@ -312,47 +316,48 @@ const defaultProductPlans: Record<string, any[]> = {
   ],
   CoursesPRO: [
     {
-      name: 'STARTER',
+      name: 'ACADEMY PLUS',
       monthly_price: 15000,
-      annual_price: 165000,
+      annual_price: 150000,
       currency: '₦',
       period: 'per month',
       features: [
-        'Up to 100 Students',
-        'Up to 5 Courses',
-        'Course Creator Studio',
-        'Standard Video Hosting & Basic Certificates',
-        'Email Support'
+        'Up to 500 Learners & 10 Courses',
+        'No Hosted Media Quota (0 GB) — External Video Links Only',
+        'Course Creator Studio & Basic Certificates',
+        'Custom Academy Domain & BYO Paystack',
+        '200 Monthly AI Credits'
       ],
-      cta: 'Start with Starter',
+      cta: 'Start Academy Plus',
       highlight: false,
       redirectUrl: '/onboard/coursespro'
     },
     {
-      name: 'PRO',
+      name: 'ACADEMY PRO',
       monthly_price: 35000,
-      annual_price: 385000,
+      annual_price: 350000,
       currency: '₦',
       period: 'per month',
       features: [
-        'Up to 1,000 Students',
-        'Up to 25 Courses',
+        'Up to 1,000 Learners & 25 Courses',
+        '25 GB Protected S3 Video & Media Storage (500 MB Max/File)',
         'Advanced Course Builder & Verifiable Certificates',
-        'Custom Academy Domain',
-        'Priority Support'
+        'Custom Academy Domain & BYO Paystack',
+        '500 Monthly AI Credits'
       ],
-      cta: 'Upgrade to Pro',
+      cta: 'Launch Academy Pro',
       highlight: true,
       redirectUrl: '/onboard/coursespro'
     },
     {
       name: 'ENTERPRISE',
-      monthly_price: 80000,
-      annual_price: 880000,
+      monthly_price: 180000,
+      annual_price: 432000,
       currency: '₦',
-      period: 'per month',
+      period: 'per term',
       features: [
-        'Unlimited Students & Courses',
+        'Unlimited Learners & Courses',
+        '100 GB Protected S3 Storage (2 GB Max/File)',
         'White-Label Certificates & Portal',
         'Dedicated Account Manager',
         '24/7 Priority Support'

@@ -307,6 +307,12 @@ func HandleCampusStaff(w http.ResponseWriter, r *http.Request) {
 		if input.Cadre == "" {
 			input.Cadre = "TEACHING"
 		}
+		if strings.EqualFold(input.Cadre, "TEACHING") {
+			if allowed, limitPayload := checkCampusPlanLimit(r, tenantID, "teachers"); !allowed {
+				JSONResponse(w, http.StatusPaymentRequired, limitPayload)
+				return
+			}
+		}
 		if input.Designation == "" {
 			input.Designation = "Subject Teacher"
 		}

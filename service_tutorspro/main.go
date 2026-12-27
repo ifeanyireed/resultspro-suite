@@ -73,6 +73,8 @@ func main() {
 		protected.GET("/admin/lqa-report", h.GetAdminLQAReport)
 	}
 
+	r.POST("/api/internal/payments/settled", h.HandleInternalPaymentSettled)
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

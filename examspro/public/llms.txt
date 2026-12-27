@@ -1,0 +1,28 @@
+# ExamsPRO
+
+> ExamsPRO (`https://exams.resultspro.ng`) is a Nigerian Computer-Based Testing (CBT) practice platform for JAMB UTME, WAEC, NECO, and ICAN exams with 2026 syllabus coverage, AI tutoring, and live multiplayer competitions.
+
+Designed for secondary school and professional exam candidates, ExamsPRO combines realistic CBT simulation with AI-powered explanations, digital textbooks, and competitive battle modes.
+
+## Key Features
+
+- **Multi-Exam CBT Practice**: Past questions and syllabus-mapped mocks for JAMB UTME, WAEC, NECO, and ICAN.
+- **AI Study Assistant**: Step-by-step question explanations and targeted topic guidance.
+- **Battle Mode, Live Rooms & Tournaments**: 1v1 matchmaking, live group quiz rooms, spectator mode, and ranked leaderboards.
+- **Digital Textbooks & Syllabus Tracker**: Structured subject textbooks and 2026 syllabus checklists.
+
+## Key Routes
+
+- [Home](https://exams.resultspro.ng/): Exam prep overview and entry point.
+- [Practice Hub](https://exams.resultspro.ng/practice): Subject and exam selection (`/practice/<examId>`).
+- [AI Study Assistant](https://exams.resultspro.ng/study-assistant): Interactive AI tutor for exam prep.
+- [Battle Mode](https://exams.resultspro.ng/battle-mode), [Live Quiz](https://exams.resultspro.ng/live), [Tournaments](https://exams.resultspro.ng/tournament), [Spectate](https://exams.resultspro.ng/spectate).
+- [Analytics](https://exams.resultspro.ng/analytics), [Leaderboard](https://exams.resultspro.ng/leaderboard), [Achievements](https://exams.resultspro.ng/achievements), [Archive](https://exams.resultspro.ng/archive).
+- [Shop](https://exams.resultspro.ng/shop), [Helpdesk](https://exams.resultspro.ng/helpdesk), [Support](https://exams.resultspro.ng/support).
+- [Login](https://exams.resultspro.ng/login), [Sign Up](https://exams.resultspro.ng/signup), [Privacy](https://exams.resultspro.ng/privacy), [Terms](https://exams.resultspro.ng/terms).
+
+## Related Ecosystem Apps
+
+- [ResultsPRO Suite Hub](https://www.resultspro.ng/llms.txt)
+- [ICAN Exam Prep Landing](https://www.resultspro.ng/ican)
+- [ClassroomPRO](https://classroom.resultspro.ng/llms.txt)

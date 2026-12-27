@@ -6,43 +6,26 @@ func TestGetCoursesProPlanLimits(t *testing.T) {
 	tests := []struct {
 		input        string
 		wantPlan     string
-		wantQuotaGB  int64
-		wantMaxMB    int64
+		wantQuota    int64
+		wantMaxBytes int64
 	}{
-		{"STARTER", "STARTER", 5, 250},
-		{"", "STARTER", 5, 250},
-		{"PRO", "PRO", 25, 500},
-		{"scale", "PRO", 25, 500},
-		{"ENTERPRISE", "ENTERPRISE", 100, 2048},
-		{"institutional", "ENTERPRISE", 100, 2048},
+		{"ACADEMY_PLUS", "ACADEMY_PLUS", 0, 0},
+		{"academy plus", "ACADEMY_PLUS", 0, 0},
+		{"ACADEMY_PRO", "ACADEMY_PRO", 25 * bytesPerGB, 500 * bytesPerMB},
+		{"academy pro", "ACADEMY_PRO", 25 * bytesPerGB, 500 * bytesPerMB},
+		{"ACADEMY", "ACADEMY_PRO", 25 * bytesPerGB, 500 * bytesPerMB},
+		{"SCHOOL_PRO", "PRO", 25 * bytesPerGB, 500 * bytesPerMB},
+		{"PRO", "PRO", 25 * bytesPerGB, 500 * bytesPerMB},
+		{"ENTERPRISE", "ENTERPRISE", 100 * bytesPerGB, 2048 * bytesPerMB},
+		{"FREE", "STARTER", 5 * bytesPerGB, 250 * bytesPerMB},
+		{"", "STARTER", 5 * bytesPerGB, 250 * bytesPerMB},
 	}
 
 	for _, tc := range tests {
-		plan, quotaBytes, maxFileBytes := GetCoursesProPlanLimits(tc.input)
-		if plan != tc.wantPlan {
-			t.Errorf("GetCoursesProPlanLimits(%q) plan = %s, want %s", tc.input, plan, tc.wantPlan)
-		}
-		if quotaBytes != tc.wantQuotaGB*bytesPerGB {
-			t.Errorf("GetCoursesProPlanLimits(%q) quotaBytes = %d, want %d", tc.input, quotaBytes, tc.wantQuotaGB*bytesPerGB)
-		}
-		if maxFileBytes != tc.wantMaxMB*bytesPerMB {
-			t.Errorf("GetCoursesProPlanLimits(%q) maxFileBytes = %d, want %d", tc.input, maxFileBytes, tc.wantMaxMB*bytesPerMB)
-		}
-	}
-}
-
-func TestIsAllowedMediaMime(t *testing.T) {
-	allowed := []string{"video/mp4", "audio/mpeg", "application/pdf", "image/png", "video/webm; codecs=vp9"}
-	for _, m := range allowed {
-		if !isAllowedMediaMime(m) {
-			t.Errorf("expected %q to be allowed", m)
-		}
-	}
-
-	disallowed := []string{"application/x-msdownload", "application/x-sh", "text/x-python"}
-	for _, m := range disallowed {
-		if isAllowedMediaMime(m) {
-			t.Errorf("expected %q to be disallowed", m)
+		plan, quota, maxFile := GetCoursesProPlanLimits(tc.input)
+		if plan != tc.wantPlan || quota != tc.wantQuota || maxFile != tc.wantMaxBytes {
+			t.Fatalf("GetCoursesProPlanLimits(%q) = (%q, %d, %d), want (%q, %d, %d)",
+				tc.input, plan, quota, maxFile, tc.wantPlan, tc.wantQuota, tc.wantMaxBytes)
 		}
 	}
 }

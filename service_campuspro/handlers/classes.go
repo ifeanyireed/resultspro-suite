@@ -622,6 +622,10 @@ func HandleCampusArmStudents(w http.ResponseWriter, r *http.Request) {
 			JSONError(w, http.StatusBadRequest, "arm_id and student_name are required")
 			return
 		}
+		if allowed, limitPayload := checkCampusPlanLimit(r, tenantID, "students"); !allowed {
+			JSONResponse(w, http.StatusPaymentRequired, limitPayload)
+			return
+		}
 
 		if input.Gender == "" {
 			input.Gender = "MALE"

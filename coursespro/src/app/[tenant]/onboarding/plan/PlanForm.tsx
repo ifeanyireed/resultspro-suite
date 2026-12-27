@@ -121,29 +121,33 @@ export default function PlanForm({ tenant }: { tenant: any }) {
         return;
       }
       const USERS_API = process.env.NEXT_PUBLIC_USERS_API || "";
+      const cleanCohortId = String(cohortId).replace(/['"]+/g, '');
       const dashboardTarget = window.location.origin + (window.location.pathname.startsWith(`/${tenant.slug}`) ? `/${tenant.slug}` : '') + `/dashboard`;
-      
-      const res = await fetch(`${USERS_API}/api/v1/payments/initialize`, {
+      const idempotencyKey = `coursespro_${tenant.id}_${cleanCohortId}_${plan}_${Math.floor(Date.now() / 60000)}`;
+
+      let res = await fetch(`${USERS_API}/api/v1/checkout/sessions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-Tenant-ID': tenant.id,
           'X-Tenant-Domain': tenant.slug,
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
+          app_module: 'coursespro',
+          payment_type: 'cohort_enrollment',
+          resource_id: cleanCohortId,
+          tenant_id: tenant.id,
+          billing_cycle: isFree ? 'upfront' : plan,
           amount: chargeAmount,
-          purpose: 'cohort_enrollment',
-          plan_type: isFree ? 'upfront' : plan,
           force_card: (!isFree && plan === 'monthly') ? requireCardForInstallments : false,
-          reference_id: cohortId,
-          callback_url: dashboardTarget
+          callback_url: dashboardTarget,
+          idempotency_key: idempotencyKey
         })
       });
-      
-      const data = await res.json();
-      // Ensure enrollment is also registered directly with service_coursespro
-      try {
-        await fetch(`${COURSES_API}/api/student/enroll/confirm`, {
+
+      if (res.status === 404) {
+        res = await fetch(`${USERS_API}/api/v1/payments/initialize`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -151,23 +155,44 @@ export default function PlanForm({ tenant }: { tenant: any }) {
             'Authorization': `Bearer ${token}`
           },
           body: JSON.stringify({
-            cohort_id: cohortId.replace(/['"]+/g, ''),
-            reference: data.reference || '',
-            plan_type: isFree ? 'upfront' : plan
+            amount: chargeAmount,
+            purpose: 'cohort_enrollment',
+            plan_type: isFree ? 'upfront' : plan,
+            force_card: (!isFree && plan === 'monthly') ? requireCardForInstallments : false,
+            reference_id: cleanCohortId,
+            callback_url: dashboardTarget
           })
         });
-      } catch (confirmErr) {
-        console.warn("Direct enrollment confirm warning:", confirmErr);
       }
+
+      const data = await res.json();
 
       if (res.ok) {
         Cookies.remove('selected_cohort_id');
         if (isFree || data.access_code === 'free') {
-          window.location.href = data.authorization_url || dashboardTarget;
+          try {
+            await fetch(`${COURSES_API}/api/student/enroll/confirm`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Tenant-Domain': tenant.slug,
+                'Authorization': `Bearer ${token}`
+              },
+              body: JSON.stringify({
+                cohort_id: cleanCohortId,
+                reference: data.reference || '',
+                plan_type: isFree ? 'upfront' : plan
+              })
+            });
+          } catch (confirmErr) {
+            console.warn("Direct enrollment confirm warning:", confirmErr);
+          }
+          window.location.href = data.checkout_url || data.authorization_url || dashboardTarget;
           return;
         }
-        if (data.authorization_url) {
-          window.location.href = data.authorization_url;
+        const redirectUrl = data.checkout_url || data.authorization_url;
+        if (redirectUrl) {
+          window.location.href = redirectUrl;
         }
       } else {
         console.error("Payment failed", data);

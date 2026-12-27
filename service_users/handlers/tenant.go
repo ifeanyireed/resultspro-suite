@@ -705,6 +705,10 @@ func HandleAssignTenantRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if strings.ToLower(input.Role) == "student" {
+		go AutoProvisionSingleStudent(input.UserID, input.TenantID)
+	}
+
 	utils.JSONResponse(w, http.StatusOK, map[string]string{"message": "Role assigned successfully"})
 }
 

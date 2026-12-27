@@ -61,14 +61,44 @@ export default function StudentSettings() {
     { id: 'billing', name: 'Billing', icon: CreditCard },
   ];
 
+  const openCentralAccountPortal = async () => {
+    const accountBase = (process.env.NEXT_PUBLIC_LANDING_URL || 'https://www.resultspro.ng').replace(/\/+$/, '');
+    const usersApi = (process.env.NEXT_PUBLIC_USERS_API || 'https://resultspro-service-users.onrender.com').replace(/\/+$/, '');
+    const returnTo = encodeURIComponent(window.location.href);
+    try {
+      const token = document.cookie.match(/(?:^|;\s*)token=([^;]+)/)?.[1] || localStorage.getItem('token') || '';
+      if (token) {
+        const res = await fetch(`${usersApi}/api/v1/auth/sso-code`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${decodeURIComponent(token)}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.code) {
+          window.location.href = `${accountBase}/account?sso_code=${encodeURIComponent(data.code)}&return_to=${returnTo}`;
+          return;
+        }
+      }
+    } catch {}
+    window.location.href = `${accountBase}/account?return_to=${returnTo}`;
+  };
+
   return (
     <RoleGate allowedRoles={['STUDENT', 'PARENT', 'SUPERADMIN']}>
       <main className="min-h-screen bg-gray-50 pb-24">
         <div className="max-w-6xl mx-auto px-4 md:px-8 pt-12">
           
-          <MotionRise className="mb-10">
-             <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-2">Settings</h1>
-             <p className="text-sm text-gray-500">Manage your profile, preferences, and account settings.</p>
+          <MotionRise className="mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+             <div>
+               <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-2">Settings</h1>
+               <p className="text-sm text-gray-500">Manage your profile, preferences, and account settings.</p>
+             </div>
+             <button
+               type="button"
+               onClick={openCentralAccountPortal}
+               className="px-5 py-2.5 rounded-full bg-[#146ef5] hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors self-start sm:self-auto"
+             >
+               Manage Account, MFA &amp; Billing
+             </button>
           </MotionRise>
 
           <MotionStagger className="flex flex-col lg:flex-row gap-8 items-start">

@@ -504,5 +504,221 @@
     "uploaded_at": "2026-12-11T03:24:34.866Z",
     "bytes": 2894827,
     "format": "jpg"
+  },
+  "full_maze.jpeg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328216/puzzlepro/assets/full_maze.jpg",
+    "uploaded_at": "2026-12-26T23:24:31Z",
+    "bytes": 2234595,
+    "format": "jpg"
+  },
+  "1_1_1.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328214/puzzlepro/assets/1_1_1.svg",
+    "uploaded_at": "2026-12-26T23:36:54Z",
+    "bytes": 40083,
+    "format": "svg"
+  },
+  "2_1_1.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328214/puzzlepro/assets/2_1_1.svg",
+    "uploaded_at": "2026-12-26T23:36:54Z",
+    "bytes": 126658,
+    "format": "svg"
+  },
+  "adventure1.jpeg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328216/puzzlepro/assets/adventure1.jpg",
+    "uploaded_at": "2026-12-26T23:36:56Z",
+    "bytes": 1994579,
+    "format": "jpg"
+  },
+  "1_2_1.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328217/puzzlepro/assets/1_2_1.svg",
+    "uploaded_at": "2026-12-26T23:36:57Z",
+    "bytes": 71670,
+    "format": "svg"
+  },
+  "1_1_2.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328217/puzzlepro/assets/1_1_2.svg",
+    "uploaded_at": "2026-12-26T23:36:57Z",
+    "bytes": 40676,
+    "format": "svg"
+  },
+  "1_1_3.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328217/puzzlepro/assets/1_1_3.svg",
+    "uploaded_at": "2026-12-26T23:36:57Z",
+    "bytes": 40105,
+    "format": "svg"
+  },
+  "1_2_2.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328217/puzzlepro/assets/1_2_2.svg",
+    "uploaded_at": "2026-12-26T23:36:57Z",
+    "bytes": 72002,
+    "format": "svg"
+  },
+  "1_1_4.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328219/puzzlepro/assets/1_1_4.svg",
+    "uploaded_at": "2026-12-26T23:36:59Z",
+    "bytes": 40569,
+    "format": "svg"
+  },
+  "1_2_3.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328219/puzzlepro/assets/1_2_3.svg",
+    "uploaded_at": "2026-12-26T23:36:59Z",
+    "bytes": 71831,
+    "format": "svg"
+  },
+  "1_1_5.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328220/puzzlepro/assets/1_1_5.svg",
+    "uploaded_at": "2026-12-26T23:37:00Z",
+    "bytes": 40690,
+    "format": "svg"
+  },
+  "1_2_4.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328220/puzzlepro/assets/1_2_4.svg",
+    "uploaded_at": "2026-12-26T23:37:00Z",
+    "bytes": 71865,
+    "format": "svg"
+  },
+  "1_2_5.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328222/puzzlepro/assets/1_2_5.svg",
+    "uploaded_at": "2026-12-26T23:37:02Z",
+    "bytes": 72099,
+    "format": "svg"
+  },
+  "1_1_6.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328221/puzzlepro/assets/1_1_6.svg",
+    "uploaded_at": "2026-12-26T23:37:01Z",
+    "bytes": 40968,
+    "format": "svg"
+  },
+  "1_2_6.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328222/puzzlepro/assets/1_2_6.svg",
+    "uploaded_at": "2026-12-26T23:37:02Z",
+    "bytes": 72021,
+    "format": "svg"
+  },
+  "1_1_7.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328222/puzzlepro/assets/1_1_7.svg",
+    "uploaded_at": "2026-12-26T23:37:02Z",
+    "bytes": 40969,
+    "format": "svg"
+  },
+  "1_1_8.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328224/puzzlepro/assets/1_1_8.svg",
+    "uploaded_at": "2026-12-26T23:37:04Z",
+    "bytes": 41032,
+    "format": "svg"
+  },
+  "1_2_7.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328224/puzzlepro/assets/1_2_7.svg",
+    "uploaded_at": "2026-12-26T23:37:04Z",
+    "bytes": 72825,
+    "format": "svg"
+  },
+  "1_2_8.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328224/puzzlepro/assets/1_2_8.svg",
+    "uploaded_at": "2026-12-26T23:37:04Z",
+    "bytes": 72345,
+    "format": "svg"
+  },
+  "1_1_9.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328226/puzzlepro/assets/1_1_9.svg",
+    "uploaded_at": "2026-12-26T23:37:06Z",
+    "bytes": 41314,
+    "format": "svg"
+  },
+  "1_2_9.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328226/puzzlepro/assets/1_2_9.svg",
+    "uploaded_at": "2026-12-26T23:37:06Z",
+    "bytes": 72857,
+    "format": "svg"
+  },
+  "1_1_10.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328227/puzzlepro/assets/1_1_10.svg",
+    "uploaded_at": "2026-12-26T23:37:07Z",
+    "bytes": 41437,
+    "format": "svg"
+  },
+  "1_2_10.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328227/puzzlepro/assets/1_2_10.svg",
+    "uploaded_at": "2026-12-26T23:37:07Z",
+    "bytes": 72495,
+    "format": "svg"
+  },
+  "1_1_11.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328228/puzzlepro/assets/1_1_11.svg",
+    "uploaded_at": "2026-12-26T23:37:08Z",
+    "bytes": 41483,
+    "format": "svg"
+  },
+  "1_2_11.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328229/puzzlepro/assets/1_2_11.svg",
+    "uploaded_at": "2026-12-26T23:37:09Z",
+    "bytes": 73341,
+    "format": "svg"
+  },
+  "1_1_12.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328229/puzzlepro/assets/1_1_12.svg",
+    "uploaded_at": "2026-12-26T23:37:09Z",
+    "bytes": 42251,
+    "format": "svg"
+  },
+  "1_2_12.svg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328230/puzzlepro/assets/1_2_12.svg",
+    "uploaded_at": "2026-12-26T23:37:10Z",
+    "bytes": 73680,
+    "format": "svg"
+  },
+  "images/board_game_tabletop_bg.jpg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328231/puzzlepro/assets/images/board_game_tabletop_bg.jpg",
+    "uploaded_at": "2026-12-26T23:37:11Z",
+    "bytes": 1009770,
+    "format": "jpg"
+  },
+  "images/jungle_swamp_bg.jpg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328232/puzzlepro/assets/images/jungle_swamp_bg.jpg",
+    "uploaded_at": "2026-12-26T23:37:12Z",
+    "bytes": 1041104,
+    "format": "jpg"
+  },
+  "images/cowboy_hat.jpg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328233/puzzlepro/assets/images/cowboy_hat.jpg",
+    "uploaded_at": "2026-12-26T23:37:13Z",
+    "bytes": 663743,
+    "format": "jpg"
+  },
+  "images/frog_hat.jpg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328233/puzzlepro/assets/images/frog_hat.jpg",
+    "uploaded_at": "2026-12-26T23:37:13Z",
+    "bytes": 547752,
+    "format": "jpg"
+  },
+  "images/gold_crown.jpg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328234/puzzlepro/assets/images/gold_crown.jpg",
+    "uploaded_at": "2026-12-26T23:37:14Z",
+    "bytes": 721587,
+    "format": "jpg"
+  },
+  "images/knight_helmet.jpg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328234/puzzlepro/assets/images/knight_helmet.jpg",
+    "uploaded_at": "2026-12-26T23:37:14Z",
+    "bytes": 444424,
+    "format": "jpg"
+  },
+  "images/pirate_hat.jpg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328235/puzzlepro/assets/images/pirate_hat.jpg",
+    "uploaded_at": "2026-12-26T23:37:15Z",
+    "bytes": 715178,
+    "format": "jpg"
+  },
+  "images/sombrero.jpg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328235/puzzlepro/assets/images/sombrero.jpg",
+    "uploaded_at": "2026-12-26T23:37:15Z",
+    "bytes": 775389,
+    "format": "jpg"
+  },
+  "images/viking_helmet.jpg": {
+    "url": "https://res.cloudinary.com/qsdwzejd/image/upload/v1798328237/puzzlepro/assets/images/viking_helmet.jpg",
+    "uploaded_at": "2026-12-26T23:37:17Z",
+    "bytes": 683838,
+    "format": "jpg"
   }
 }

@@ -239,6 +239,9 @@ func main() {
 		}
 	}
 
+	// Signed server-to-server settlement callback from service_users central checkout outbox
+	mux.HandleFunc("/api/internal/payments/settled", handlers.HandleInternalPaymentSettled)
+
 	corsHandler := middleware.EnableCORS(mux)
 
 	log.Printf("⚡ CampusPRO Engine started on port :%s", config.Port)

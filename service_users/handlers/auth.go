@@ -143,6 +143,8 @@ func HandleSignup(w http.ResponseWriter, r *http.Request) {
 				uuid.New().String(), userID, tenantID, now.UTC().Format("2006-01-02 15:04:05"), now.UTC().Format("2006-01-02 15:04:05"))
 			if err != nil {
 				log.Printf("Failed to assign tenant role: %v", err)
+			} else {
+				go AutoProvisionSingleStudent(userID, tenantID)
 			}
 		}
 	}

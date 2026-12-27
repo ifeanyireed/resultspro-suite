@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Cookies from 'js-cookie';
 import { IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconLoader2 as Loader2, IconArrowRight as ArrowRight, IconShieldCheck as ShieldCheck, IconCoins as Coins } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
@@ -27,18 +28,45 @@ function VerifyContent() {
 
     const verify = async () => {
       try {
-        const res = await api.get(`/payment/verify?reference=${reference}`);
+        const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
+        const token = Cookies.get('token');
+        if (USERS_API && token) {
+          const centralRes = await fetch(`${USERS_API}/api/v1/checkout/sessions/${encodeURIComponent(reference)}/verify`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            }
+          });
+          if (centralRes.ok) {
+            const data = await centralRes.json();
+            if (data.intent?.status === 'succeeded') {
+              setStatus('success');
+              setDetails({
+                packName: data.packName || data.intent?.resource_id,
+                coins: data.coins || 0
+              });
+              fetchUser();
+              return;
+            }
+          } else if (centralRes.status !== 404) {
+            const errData = await centralRes.json().catch(() => ({}));
+            throw new Error(errData.error || 'Verification failed');
+          }
+        }
+
+        const res = await api.get(`/payment/verify?reference=${encodeURIComponent(reference)}`);
         setStatus('success');
-        setDetails({ 
-          packName: res.data.packName, 
-          coins: res.data.coins 
+        setDetails({
+          packName: res.data.packName,
+          coins: res.data.coins
         });
         // Refresh user to update coin balance
         fetchUser();
       } catch (err: any) {
         console.error('Verification failed:', err);
         setStatus('error');
-        setDetails({ error: err.response?.data?.error || 'Verification failed' });
+        setDetails({ error: err.response?.data?.error || err.message || 'Verification failed' });
       }
     };
 

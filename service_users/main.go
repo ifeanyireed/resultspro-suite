@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"log"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"service_users.resultspro.ng/handlers"
 	"service_users.resultspro.ng/middleware"
 	"service_users.resultspro.ng/models"
+	"service_users.resultspro.ng/services"
 	"service_users.resultspro.ng/utils"
 )
 
@@ -36,8 +38,18 @@ func main() {
 		go func() {
 			db.InitPuzzleSchema()
 			db.InitTenantIsolationSchema()
+			handlers.BackfillAllTenantStudentsToPuzzlePro()
 			if db.GormDB != nil {
-				_ = db.GormDB.AutoMigrate(&models.Plan{}, &models.TenantAICredit{}, &models.SuitePackEntitlement{})
+				_ = db.GormDB.AutoMigrate(
+					&models.Plan{},
+					&models.TenantAICredit{},
+					&models.SuitePackEntitlement{},
+					&models.PaymentIntent{},
+					&models.PaymentOutboxEvent{},
+					&models.PaymentLedgerEntry{},
+				)
+				services.EnsureDefaultPlansSeeded(db.GormDB)
+				go services.StartPaymentOutboxWorker(context.Background())
 			}
 			handlers.EnsureBlogSchema()
 			handlers.EnsureDemoSchema()
@@ -168,6 +180,12 @@ func main() {
 
 	mux.HandleFunc("/auth/mfa/challenge", handlers.HandleMFAChallenge)
 	mux.HandleFunc("/api/v1/auth/mfa/challenge", handlers.HandleMFAChallenge)
+
+	// Central Account Portal & Cross-Domain Single-Use SSO Handoff
+	mux.HandleFunc("POST /api/v1/auth/sso-code", handlers.HandleCreateSSOCode)
+	mux.HandleFunc("POST /api/v1/auth/sso-exchange", handlers.HandleExchangeSSOCode)
+	mux.HandleFunc("GET /api/v1/account/overview", handlers.HandleAccountOverview)
+	mux.HandleFunc("POST /api/v1/account/subscriptions/cancel", handlers.HandleCancelAccountSubscription)
 
 	// --- 2. Universal Handshake, Discovery & Profiles ---
 	mux.HandleFunc("/intelligence/profile/", handlers.HandleGetProfile)
@@ -452,10 +470,11 @@ func main() {
 	mux.HandleFunc("GET /api/v1/subscriptions/entitlements", middleware.RequireAuth(handlers.HandleListUserPackEntitlements))
 	mux.HandleFunc("POST /api/v1/subscriptions/packs/checkout", middleware.RequireAuth(handlers.HandleCheckoutPackOrWorld))
 	mux.HandleFunc("GET /api/v1/billing/plans", handlers.HandleGetPlans)
+	mux.HandleFunc("POST /api/v1/admin/plans/seed", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleSeedCanonicalPlans))
 	mux.HandleFunc("POST /api/v1/billing/initialize", handlers.HandleInitializePayment)
-	mux.HandleFunc("POST /api/v1/billing/plans", handlers.HandleCreatePlan)
-	mux.HandleFunc("PUT /api/v1/billing/plans/{id}", handlers.HandleUpdatePlan)
-	mux.HandleFunc("DELETE /api/v1/billing/plans/{id}", handlers.HandleDeletePlan)
+	mux.HandleFunc("POST /api/v1/billing/plans", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleCreatePlan))
+	mux.HandleFunc("PUT /api/v1/billing/plans/{id}", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleUpdatePlan))
+	mux.HandleFunc("DELETE /api/v1/billing/plans/{id}", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleDeletePlan))
 
 	// Discount Links
 	mux.HandleFunc("GET /api/v1/billing/discount-links", handlers.HandleGetDiscountLinks)
@@ -566,7 +585,16 @@ func main() {
 	mux.HandleFunc("PUT /api/v1/support/kb/articles/{id}", middleware.RequireAuth(handlers.UpdateKBArticle))
 	mux.HandleFunc("DELETE /api/v1/support/kb/articles/{id}", middleware.RequireAuth(handlers.DeleteKBArticle))
 
-	// Payments
+	// Central Checkout Engine & Payments
+	mux.HandleFunc("POST /api/v1/checkout/quote", handlers.HandleCheckoutQuote)
+	mux.HandleFunc("POST /api/v1/checkout/sessions", handlers.HandleCreateCheckoutSession)
+	mux.HandleFunc("GET /api/v1/checkout/sessions/{reference}", handlers.HandleGetOrVerifyCheckoutSession)
+	mux.HandleFunc("POST /api/v1/checkout/sessions/{reference}/verify", handlers.HandleGetOrVerifyCheckoutSession)
+	mux.HandleFunc("GET /api/v1/admin/payments/intents", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleAdminListPaymentIntents))
+	mux.HandleFunc("POST /api/v1/admin/payments/{reference}/refund", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleAdminRefundPayment))
+	mux.HandleFunc("POST /api/v1/admin/payments/{reference}/retry-fulfillment", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleAdminRetryFulfillment))
+
+	// Legacy Payments (kept for backward compatibility)
 	mux.HandleFunc("POST /api/v1/payments/initialize", handlers.HandleTenantPaymentInitialize)
 	mux.HandleFunc("POST /api/v1/payments/verify", handlers.HandleTenantPaymentVerify)
 	mux.HandleFunc("POST /api/internal/payments/charge-authorization", handlers.HandleChargeAuthorization)
@@ -606,30 +634,42 @@ func main() {
 	mux.HandleFunc("/api/v1/engine/progress", handlers.HandlePlayerProgressionProxy)
 	mux.HandleFunc("/api/v1/leaderboard", handlers.HandlePlayerProgressionProxy)
 
+	requireAuthForWrites := func(next http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
+				middleware.RequireAuth(next)(w, r)
+				return
+			}
+			next(w, r)
+		}
+	}
+
 	// Organisations / Schools & Families Portal
-	mux.HandleFunc("/api/v1/organisations", handlers.HandlePlayerOrganisations)
-	mux.HandleFunc("/api/v1/organisations/google-ads", handlers.HandlePlayerToggleGoogleAds)
-	mux.HandleFunc("/api/v1/organisations/profile", handlers.HandlePlayerUpdateProfile)
-	mux.HandleFunc("/api/v1/organisations/password", handlers.HandlePlayerUpdatePassword)
-	mux.HandleFunc("/api/v1/player/organisations", handlers.HandlePlayerOrganisations)
+	mux.HandleFunc("/api/v1/organisations", requireAuthForWrites(handlers.HandlePlayerOrganisations))
+	mux.HandleFunc("/api/v1/organisations/google-ads", requireAuthForWrites(handlers.HandlePlayerToggleGoogleAds))
+	mux.HandleFunc("/api/v1/organisations/profile", requireAuthForWrites(handlers.HandlePlayerUpdateProfile))
+	mux.HandleFunc("/api/v1/organisations/password", requireAuthForWrites(handlers.HandlePlayerUpdatePassword))
+	mux.HandleFunc("/api/v1/player/organisations", requireAuthForWrites(handlers.HandlePlayerOrganisations))
 
 	// Centres & Groups
-	mux.HandleFunc("/api/v1/centres", handlers.HandlePlayerCentres)
-	mux.HandleFunc("/api/v1/groups", handlers.HandlePlayerGroups)
+	mux.HandleFunc("/api/v1/centres", requireAuthForWrites(handlers.HandlePlayerCentres))
+	mux.HandleFunc("/api/v1/groups", requireAuthForWrites(handlers.HandlePlayerGroups))
 	mux.HandleFunc("/api/v1/group/students", handlers.HandlePlayerGroupStudents)
-	mux.HandleFunc("/api/v1/player/centres", handlers.HandlePlayerCentres)
-	mux.HandleFunc("/api/v1/player/groups", handlers.HandlePlayerGroups)
+	mux.HandleFunc("/api/v1/player/centres", requireAuthForWrites(handlers.HandlePlayerCentres))
+	mux.HandleFunc("/api/v1/player/groups", requireAuthForWrites(handlers.HandlePlayerGroups))
 	mux.HandleFunc("/api/v1/player/group/students", handlers.HandlePlayerGroupStudents)
 
 	// Player Users & Admin
-	mux.HandleFunc("/api/v1/player/users", handlers.HandlePlayerUsersAdmin)
-	mux.HandleFunc("/api/v1/player/users/world", handlers.HandlePlayerAssignWorld)
-	mux.HandleFunc("/api/v1/player/users/batch", handlers.HandlePlayerBatchSaveUsers)
-	mux.HandleFunc("/api/v1/users/world", handlers.HandlePlayerAssignWorld)
-	mux.HandleFunc("/api/v1/users/batch", handlers.HandlePlayerBatchSaveUsers)
+	mux.HandleFunc("/api/v1/player/users", requireAuthForWrites(handlers.HandlePlayerUsersAdmin))
+	mux.HandleFunc("/api/v1/player/users/world", requireAuthForWrites(handlers.HandlePlayerAssignWorld))
+	mux.HandleFunc("/api/v1/player/users/batch", requireAuthForWrites(handlers.HandlePlayerBatchSaveUsers))
+	mux.HandleFunc("/api/v1/player/users/sync-tenant", requireAuthForWrites(handlers.HandlePlayerSyncTenantStudents))
+	mux.HandleFunc("/api/v1/users/world", requireAuthForWrites(handlers.HandlePlayerAssignWorld))
+	mux.HandleFunc("/api/v1/users/batch", requireAuthForWrites(handlers.HandlePlayerBatchSaveUsers))
+	mux.HandleFunc("/api/v1/users/sync-tenant", requireAuthForWrites(handlers.HandlePlayerSyncTenantStudents))
 
 	// Subscriptions
-	mux.HandleFunc("/api/v1/player/subscriptions", handlers.HandlePlayerSubscriptions)
+	mux.HandleFunc("/api/v1/player/subscriptions", requireAuthForWrites(handlers.HandlePlayerSubscriptions))
 
 	// Auth & Verification
 	mux.HandleFunc("/api/v1/player/auth/send-verification", handlers.HandlePlayerSendVerification)
@@ -640,10 +680,10 @@ func main() {
 	// Embed Tokens
 	mux.HandleFunc("/api/v1/embed/verify", handlers.HandlePlayerVerifyEmbedToken)
 	mux.HandleFunc("/api/v1/embed/handshake", handlers.HandlePlayerVerifyEmbedToken)
-	mux.HandleFunc("/api/v1/embed/generate-token", handlers.HandlePlayerGenerateEmbedToken)
+	mux.HandleFunc("/api/v1/embed/generate-token", requireAuthForWrites(handlers.HandlePlayerGenerateEmbedToken))
 	mux.HandleFunc("/api/v1/player/embed/verify", handlers.HandlePlayerVerifyEmbedToken)
 	mux.HandleFunc("/api/v1/player/embed/handshake", handlers.HandlePlayerVerifyEmbedToken)
-	mux.HandleFunc("/api/v1/player/embed/generate-token", handlers.HandlePlayerGenerateEmbedToken)
+	mux.HandleFunc("/api/v1/player/embed/generate-token", requireAuthForWrites(handlers.HandlePlayerGenerateEmbedToken))
 
 	// Email & Contact
 	mux.HandleFunc("/api/v1/email/send", handlers.HandlePlayerSendEmail)

@@ -7,11 +7,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 )
 
-var puzzleEmbedSecretKey = []byte("PUZZLEPRO_EMBED_TOKEN_HMAC_SECRET_2026")
+func getPuzzleEmbedSecretKey() []byte {
+	if s := strings.TrimSpace(os.Getenv("PUZZLE_EMBED_SECRET")); s != "" {
+		return []byte(s)
+	}
+	if s := strings.TrimSpace(os.Getenv("JWT_SECRET")); s != "" {
+		return []byte(s)
+	}
+	return []byte("PUZZLEPRO_EMBED_TOKEN_HMAC_SECRET_2026")
+}
 
 type PuzzleEmbedTokenPayload struct {
 	OrgID      string `json:"org_id"`
@@ -36,7 +45,7 @@ func GenerateSignedEmbedToken(orgID string, duration time.Duration) (string, err
 
 	payloadB64 := base64.RawURLEncoding.EncodeToString(payloadBytes)
 
-	h := hmac.New(sha256.New, puzzleEmbedSecretKey)
+	h := hmac.New(sha256.New, getPuzzleEmbedSecretKey())
 	h.Write([]byte(payloadB64))
 	sig := base64.RawURLEncoding.EncodeToString(h.Sum(nil))
 
@@ -53,7 +62,7 @@ func VerifySignedEmbedToken(tokenStr string) (*PuzzleEmbedTokenPayload, error) {
 	payloadB64 := parts[1]
 	sig := parts[2]
 
-	h := hmac.New(sha256.New, puzzleEmbedSecretKey)
+	h := hmac.New(sha256.New, getPuzzleEmbedSecretKey())
 	h.Write([]byte(payloadB64))
 	expectedSig := base64.RawURLEncoding.EncodeToString(h.Sum(nil))
 

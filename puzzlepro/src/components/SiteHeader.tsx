@@ -32,6 +32,7 @@ export const SiteHeader: React.FC = () => {
     { label: 'Home', href: '/' },
     { label: 'Code Studio', href: '/studio' },
     { label: 'Student Codes', href: '/codes' },
+    { label: 'Pricing', href: '/pricing' },
     { label: 'Contact', href: '/contact' },
   ];
 
@@ -70,8 +71,8 @@ export const SiteHeader: React.FC = () => {
             style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}
           >
             <Image
-              src={getCdnUrl('/monkey1.svg')}
-              alt="PuzzlePRO"
+              src="/logo.png"
+              alt="PuzzlePRO Logo"
               width={40}
               height={40}
               className="object-contain shrink-0"

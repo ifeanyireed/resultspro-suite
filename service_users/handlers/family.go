@@ -80,6 +80,12 @@ func HandleCreateFamilyRelationship(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var parentTenantID string
+	_ = db.DB.QueryRow("SELECT COALESCE(NULLIF(primary_tenant_id, ''), tenant_id, '') FROM users WHERE id = ?", input.ParentUserID).Scan(&parentTenantID)
+	if parentTenantID != "" {
+		go AutoProvisionSingleStudent(input.ChildUserID, parentTenantID)
+	}
+
 	utils.JSONResponse(w, http.StatusCreated, map[string]interface{}{
 		"id":           id,
 		"relationship": relType,

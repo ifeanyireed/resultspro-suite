@@ -24,7 +24,7 @@ func InitPuzzleSchema() {
 			contact_email VARCHAR(255) DEFAULT '',
 			contact_phone VARCHAR(100) DEFAULT '',
 			password VARCHAR(255) DEFAULT 'school123',
-			logo_url VARCHAR(500) DEFAULT '/monkey1.svg',
+			logo_url VARCHAR(500) DEFAULT '/logo.png',
 			token VARCHAR(255) UNIQUE NOT NULL,
 			google_ads_enabled BOOLEAN DEFAULT TRUE,
 			type VARCHAR(50) DEFAULT 'school',
@@ -53,6 +53,7 @@ func InitPuzzleSchema() {
 
 		`CREATE TABLE IF NOT EXISTS puzzle_users (
 			id SERIAL PRIMARY KEY,
+			user_id VARCHAR(191) DEFAULT '',
 			username VARCHAR(100) UNIQUE NOT NULL,
 			email VARCHAR(255) DEFAULT '',
 			access_code VARCHAR(50) UNIQUE DEFAULT NULL,
@@ -65,6 +66,8 @@ func InitPuzzleSchema() {
 			total_stars INT DEFAULT 0,
 			created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 		);`,
+		`ALTER TABLE puzzle_users ADD COLUMN IF NOT EXISTS user_id VARCHAR(191) DEFAULT '';`,
+		`CREATE INDEX IF NOT EXISTS idx_puzzle_users_user_id ON puzzle_users (user_id);`,
 		`ALTER TABLE puzzle_users ADD COLUMN IF NOT EXISTS email VARCHAR(255) DEFAULT '';`,
 		`CREATE INDEX IF NOT EXISTS idx_puzzle_users_email ON puzzle_users (LOWER(email));`,
 

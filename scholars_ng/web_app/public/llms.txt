@@ -1,0 +1,28 @@
+# Scholars.ng CampusPRO Portal
+
+> Scholars.ng CampusPRO Portal (`https://portal.scholars.ng`, `https://<school>.scholars.ng`, and custom school domains) is the multi-tenant Digital Campus Operating System web application for K-12 schools and tertiary institutions.
+
+Each school operates in strict tenant isolation with role-based portals for School Administrators, Teachers, Students, and Parents.
+
+## Public & Gateway Routes
+
+- [Portal Home](https://portal.scholars.ng/): Tenant-aware school landing and workspace entry.
+- [Login](https://portal.scholars.ng/login): Authenticated sign-in for school admins, teachers, students, and parents.
+
+## Authenticated Role Portals (Login Required)
+
+- **Admin & CampusOS (`/admin`, `/admin/campus-os`)**: Institutional command center covering Admissions, Enrollment, Classrooms, Cohorts, Fees & Receivables, Hostel, Library, Messaging, Operations, Performance, Procurement, Pulse, PuzzlePRO School Manager, Results, Timetable, Insights, and Voice AI Operational Support.
+- **Teacher Portal (`/teacher`)**: Classroom management, attendance, continuous assessment, lesson delivery, and student performance tracking.
+- **Student Portal (`/student`)**: Timetable, assignments, results, fees, and connected learning tools.
+- **Parent Portal (`/parent`)**: Child progress monitoring, fee payments, attendance alerts, report cards, and school communications.
+
+## Related Ecosystem Links
+
+- [Scholars.ng Marketing & Workspace Finder](https://scholars.ng/llms.txt)
+- [CampusPRO Product Overview](https://www.resultspro.ng/campuspro)
+- [ResultsPRO Suite Hub](https://www.resultspro.ng/llms.txt)
+
+## Contact
+
+- Email: `hello@resultspro.ng`
+- Phone: `+234 806 702 8859`

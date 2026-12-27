@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import { usePathname } from 'next/navigation';
+import Cookies from 'js-cookie';
 
 type NavLink = { name: string; path: string; subItems?: { name: string; path: string }[] };
 const NavItem = ({ l }: { l: NavLink }) => {
@@ -73,14 +74,16 @@ const NavItem = ({ l }: { l: NavLink }) => {
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
   const pathname = usePathname();
   const isOnboarding = pathname?.startsWith('/onboard') || pathname?.startsWith('/login');
   
   useEffect(() => {
+    setHasSession(!!Cookies.get('token'));
     const handleScroll = () => setScrolled(window.scrollY > 60);
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [pathname]);
 
   const navLinks = [
     { name: 'Book Demo', path: '/demo' },
@@ -128,9 +131,15 @@ export default function Navbar() {
           <div className="w-[1px] h-6 bg-white/10" />
           
           <div className="flex items-center gap-4">
-            <Link href="/login" className="text-sm fw-600 text-white hover:text-white/80 transition-colors">
-              Sign In
-            </Link>
+            {hasSession ? (
+              <Link href="/account" className="text-sm fw-600 text-white hover:text-white/80 transition-colors">
+                My Account
+              </Link>
+            ) : (
+              <Link href="/login" className="text-sm fw-600 text-white hover:text-white/80 transition-colors">
+                Sign In
+              </Link>
+            )}
             <Link href="/onboard" className="btn btn-red btn-sm">
               Get Started
             </Link>
@@ -209,10 +218,10 @@ export default function Navbar() {
                 className="flex flex-col gap-3 mt-4"
               >
                 <Link 
-                  href="/login" 
+                  href={hasSession ? '/account' : '/login'} 
                   className="btn btn-outline-white w-full text-center justify-center"
                 >
-                  Sign In
+                  {hasSession ? 'My Account' : 'Sign In'}
                 </Link>
                 <Link 
                   href="/onboard" 

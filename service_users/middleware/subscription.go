@@ -173,6 +173,26 @@ func HasActivePackOrWorldAccess(appModule, packID, studentID, tenantID string) (
 		return true, "FAMILY_GROUP_ENTITLEMENT"
 	}
 
+	// 4. Active FAMILY_PLUS subscription (user directly or linked parent in family_relationships)
+	if strings.EqualFold(appModule, "ClassroomPRO") || strings.EqualFold(appModule, "PuzzlePRO") {
+		var familyPlusCount int64
+		db.GormDB.Raw(`
+			SELECT COUNT(*) FROM user_subscriptions us
+			WHERE UPPER(REPLACE(us.tier, ' ', '_')) = 'FAMILY_PLUS'
+			  AND UPPER(us.status) = 'ACTIVE'
+			  AND (us.expires_at IS NULL OR us.expires_at > ?)
+			  AND (
+				us.user_id = ?
+				OR us.user_id IN (
+					SELECT fr.parent_user_id FROM family_relationships fr WHERE fr.child_user_id = ?
+				)
+			  )
+		`, now, studentID, studentID).Scan(&familyPlusCount)
+		if familyPlusCount > 0 {
+			return true, "FAMILY_PLUS_SUBSCRIPTION"
+		}
+	}
+
 	return false, "PACK_LOCKED_REQUIRES_PURCHASE"
 }
 

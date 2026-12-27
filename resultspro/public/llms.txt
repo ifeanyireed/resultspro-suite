@@ -1,0 +1,32 @@
+# ResultsPRO
+
+> ResultsPRO (`https://app.resultspro.ng`) is an automated academic result compilation, broadsheet generation, OCR score ingestion, and tamper-evident report card platform for Nigerian schools.
+
+Built for school administrators, teachers, parents, and students, ResultsPRO eliminates manual broadsheet errors and lets families verify and download official termly results securely online.
+
+## Public Routes
+
+- [Home](https://app.resultspro.ng/): Overview of automated grading, broadsheets, and result verification.
+- [Result Checker](https://app.resultspro.ng/check): Public student result lookup using school/student credentials and scratch-card PIN verification.
+- [About](https://app.resultspro.ng/about): Platform background and institutional mission.
+- [Contact](https://app.resultspro.ng/contact): Sales and support inquiries.
+- [Login](https://app.resultspro.ng/login): Role-based portal sign-in.
+- [Privacy](https://app.resultspro.ng/privacy) & [Terms](https://app.resultspro.ng/terms).
+
+## Authenticated Portals (Login Required)
+
+- **Admin Dashboard (`/dashboard/admin`)**: Broadsheet review, OCR score sheet ingestion, principal comments, audit logs, scratch-card PIN management, and webinar/operations tools.
+- **Teacher Dashboard (`/dashboard/teacher`)**: Subject score entry, class broadsheets, audit trails, and teacher comments.
+- **Student Dashboard (`/dashboard/student`)**: Official report cards and AI Study Coach (`/dashboard/student/ai-coach`).
+- **Parent Dashboard (`/dashboard/parent`)**: Child assessments and verified report cards.
+
+## Related Ecosystem Apps
+
+- [ResultsPRO Suite Hub](https://www.resultspro.ng/llms.txt)
+- [Scholars.ng CampusPRO Portal](https://portal.scholars.ng/llms.txt)
+- [ClassroomPRO](https://classroom.resultspro.ng/llms.txt)
+
+## Contact
+
+- Email: `hello@resultspro.ng`
+- Phone: `+234 806 702 8859`

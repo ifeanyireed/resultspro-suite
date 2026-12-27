@@ -18,8 +18,47 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"service_users.resultspro.ng/db"
 	"service_users.resultspro.ng/models"
+	"service_users.resultspro.ng/services"
 	"service_users.resultspro.ng/utils"
 )
+
+func countTenantStudents(tenantID string) int {
+	var roleCount, campusCount int
+	if db.DB == nil {
+		return 0
+	}
+	_ = db.DB.QueryRow(`
+		SELECT COUNT(DISTINCT r.user_id)
+		FROM user_tenant_roles r
+		WHERE r.tenant_id = ? AND r.role = 'student' AND r.status = 'active'`, tenantID).Scan(&roleCount)
+	_ = db.DB.QueryRow(`
+		SELECT COUNT(DISTINCT student_id)
+		FROM campus_class_students
+		WHERE tenant_id = ? AND COALESCE(status, 'ACTIVE') != 'INACTIVE'`, tenantID).Scan(&campusCount)
+	if campusCount > roleCount {
+		return campusCount
+	}
+	return roleCount
+}
+
+func countTenantTeachers(tenantID string) int {
+	var roleCount, staffCount int
+	if db.DB == nil {
+		return 0
+	}
+	_ = db.DB.QueryRow(`
+		SELECT COUNT(DISTINCT r.user_id)
+		FROM user_tenant_roles r
+		WHERE r.tenant_id = ? AND r.role = 'teacher' AND r.status = 'active'`, tenantID).Scan(&roleCount)
+	_ = db.DB.QueryRow(`
+		SELECT COUNT(*)
+		FROM campus_staff
+		WHERE tenant_id = ? AND UPPER(COALESCE(cadre, 'TEACHING')) = 'TEACHING' AND COALESCE(status, 'ACTIVE') != 'INACTIVE'`, tenantID).Scan(&staffCount)
+	if staffCount > roleCount {
+		return staffCount
+	}
+	return roleCount
+}
 
 // HandleUpdateSubscription updates subscription tier and expiry for a tenant or user
 func HandleUpdateSubscription(w http.ResponseWriter, r *http.Request) {
@@ -109,19 +148,11 @@ func HandleGetTenantSubscription(w http.ResponseWriter, r *http.Request) {
 
 	limits := utils.SubHelper.GetPlanLimits(planName)
 
-	// Calculate student count
-	var studentCount int
-	db.DB.QueryRow(`
-		SELECT COUNT(DISTINCT r.user_id) 
-		FROM user_tenant_roles r 
-		WHERE r.tenant_id = ? AND r.role = 'student' AND r.status = 'active'`, tenantID).Scan(&studentCount)
+	// Calculate student count across central roles & CampusPRO enrollments
+	studentCount := countTenantStudents(tenantID)
 
-	// Calculate teacher count
-	var teacherCount int
-	db.DB.QueryRow(`
-		SELECT COUNT(DISTINCT r.user_id) 
-		FROM user_tenant_roles r 
-		WHERE r.tenant_id = ? AND r.role = 'teacher' AND r.status = 'active'`, tenantID).Scan(&teacherCount)
+	// Calculate teacher count across central roles & CampusPRO staff
+	teacherCount := countTenantTeachers(tenantID)
 
 	// Calculate campus count (minimum 1 main campus for active tenants)
 	var campusCount int
@@ -246,8 +277,7 @@ func HandleCheckSubscriptionLimits(w http.ResponseWriter, r *http.Request) {
 
 	switch strings.ToLower(resource) {
 	case "students":
-		var count int
-		db.DB.QueryRow("SELECT COUNT(DISTINCT user_id) FROM user_tenant_roles WHERE tenant_id = ? AND role = 'student' AND status = 'active'", tenantID).Scan(&count)
+		count := countTenantStudents(tenantID)
 		allowed := count < limits.MaxStudents
 		billable := 0
 		if count > 500 {
@@ -262,8 +292,7 @@ func HandleCheckSubscriptionLimits(w http.ResponseWriter, r *http.Request) {
 			"plan":              planName,
 		})
 	case "teachers":
-		var count int
-		db.DB.QueryRow("SELECT COUNT(DISTINCT user_id) FROM user_tenant_roles WHERE tenant_id = ? AND role = 'teacher' AND status = 'active'", tenantID).Scan(&count)
+		count := countTenantTeachers(tenantID)
 		allowed := count < limits.MaxTeachers
 		utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
 			"allowed":      allowed,
@@ -309,11 +338,18 @@ func HandleCheckSubscriptionLimits(w http.ResponseWriter, r *http.Request) {
 
 // HandleGetPlans returns all available subscription plans with pricing and features
 func HandleGetPlans(w http.ResponseWriter, r *http.Request) {
-	appModule := r.URL.Query().Get("app_module")
-	
+	appModule := strings.TrimSpace(r.URL.Query().Get("app_module"))
+
 	query := db.GormDB.Where("is_active = ?", true)
 	if appModule != "" {
-		query = query.Where("app_module = ?", appModule)
+		switch strings.ToLower(appModule) {
+		case "coursespro":
+			query = query.Where("LOWER(app_module) = ? OR UPPER(name) = ?", "coursespro", "ENTERPRISE")
+		case "puzzlepro", "scholars_ng", "familyhub", "resultspro", "campuspro", "classroompro", "examspro", "tutorspro", "suite":
+			query = query.Where("LOWER(app_module) IN ?", []string{"suite", strings.ToLower(appModule)})
+		default:
+			query = query.Where("LOWER(app_module) = ?", strings.ToLower(appModule))
+		}
 	}
 
 	var plans []models.Plan
@@ -329,6 +365,26 @@ func HandleGetPlans(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"plans":   plans,
+	})
+}
+
+// HandleSeedCanonicalPlans seeds any missing canonical plans into the plans table (super-admin/platform-admin).
+// POST /api/v1/admin/plans/seed
+func HandleSeedCanonicalPlans(w http.ResponseWriter, r *http.Request) {
+	if db.GormDB == nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Database unavailable")
+		return
+	}
+	overwrite := strings.EqualFold(strings.TrimSpace(r.URL.Query().Get("reset")), "true")
+	inserted, err := services.SeedCanonicalPlans(db.GormDB, overwrite)
+	if err != nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Failed to seed plans: "+err.Error())
+		return
+	}
+	utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
+		"success":  true,
+		"inserted": inserted,
+		"total":    len(services.CanonicalPlans()),
 	})
 }
 
@@ -442,6 +498,9 @@ func HandleCreatePlan(w http.ResponseWriter, r *http.Request) {
 	
 	input.ID = uuid.New().String()
 	input.IsActive = true
+	if strings.TrimSpace(input.Currency) == "" {
+		input.Currency = "NGN"
+	}
 	
 	if err := db.GormDB.Create(&input).Error; err != nil {
 		utils.JSONError(w, http.StatusInternalServerError, "Failed to create plan")
@@ -486,7 +545,12 @@ func HandleUpdatePlan(w http.ResponseWriter, r *http.Request) {
 	existing.MaxStudents = input.MaxStudents
 	existing.MaxTeachers = input.MaxTeachers
 	existing.MaxResultsPerTerm = input.MaxResultsPerTerm
+	existing.MaxCampuses = input.MaxCampuses
+	existing.MonthlyAICredits = input.MonthlyAICredits
 	existing.StorageGB = input.StorageGB
+	if strings.TrimSpace(input.Currency) != "" {
+		existing.Currency = input.Currency
+	}
 
 	if err := db.GormDB.Save(&existing).Error; err != nil {
 		utils.JSONError(w, http.StatusInternalServerError, "Failed to update plan")

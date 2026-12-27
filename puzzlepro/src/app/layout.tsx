@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { ScrollRiseProvider } from "@/components/ScrollRiseProvider";
-import { getCdnUrl } from "@/utils/cdn";
 
 const inter = localFont({
   src: "../../public/fonts/Inter-VariableFont_opsz,wght.ttf",
@@ -15,9 +14,9 @@ export const metadata: Metadata = {
   description: "Learn to code with 636 interactive coding exercises for kids. Master Scratch Blocks, HTML, CSS, JavaScript, and Python through fun gamified adventures!",
   keywords: ["coding for kids", "Scratch blocks", "HTML for kids", "CSS", "JavaScript", "Python", "PuzzlePro", "gamified learning"],
   icons: {
-    icon: getCdnUrl("/monkey1.svg"),
-    shortcut: getCdnUrl("/monkey1.svg"),
-    apple: getCdnUrl("/monkey1.svg"),
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
   },
   openGraph: {
     title: "PuzzlePro - 636 Coding Exercises for Kids | Blocks, HTML, CSS, JavaScript, Python",
@@ -33,6 +32,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} font-sans h-full antialiased`}>
+      <head>
+        <link rel="icon" href="/logo.png" />
+      </head>
       <body className={`${inter.className} min-h-full flex flex-col`}>
         <ScrollRiseProvider>{children}</ScrollRiseProvider>
       </body>

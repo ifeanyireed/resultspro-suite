@@ -3,10 +3,16 @@
 import React, { useState } from 'react';
 import { Header } from '@/components/Header';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
-import { Check, Edit, Trash2, Plus, School, Users, UserCog, Building, LayoutDashboard, Receipt, GraduationCap, Map, Home, Briefcase, Puzzle, Loader2 } from 'lucide-react';
+import { Check, Edit, Trash2, Plus, School, Users, LayoutDashboard, Receipt, GraduationCap, Home, RefreshCw, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/Badge';
 
 const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
+
+function getAdminAuthHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  const token = localStorage.getItem('resultspro_admin_token') || localStorage.getItem('accessToken') || '';
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 async function fetchPlans() {
   try {
@@ -25,10 +31,12 @@ async function fetchInvoices() {
 }
 
 export default function SubscriptionsCommandCenter() {
-  const [activeTab, setActiveTab] = useState('scholars_ng');
+  const [activeTab, setActiveTab] = useState('all');
   const [plans, setPlans] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [seeding, setSeeding] = useState(false);
+  const [seedMessage, setSeedMessage] = useState<string | null>(null);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -40,13 +48,17 @@ export default function SubscriptionsCommandCenter() {
     monthly_price: 0,
     annual_price: 0,
     period: 'per month',
-    app_module: '',
-    category: '',
-    access_level: 'PREMIUM',
+    currency: 'NGN',
+    app_module: 'suite',
+    category: 'School',
+    accessLevel: 'FREE',
     max_students: 0,
     max_teachers: 0,
     max_results_per_term: 0,
+    max_campuses: 1,
+    monthly_ai_credits: 100,
     storage_gb: 0,
+    ctaText: '',
     redirect_url: '',
     highlight: false,
     is_active: true
@@ -55,15 +67,11 @@ export default function SubscriptionsCommandCenter() {
   const [newFeature, setNewFeature] = useState('');
 
   const tabs = [
-    { id: 'scholars_ng', label: 'ScholarsNG', icon: School },
-    { id: 'ResultsPRO', label: 'ResultsPRO', icon: LayoutDashboard },
-    { id: 'ExamsPRO', label: 'ExamsPRO', icon: Edit },
-    { id: 'ClassroomPRO', label: 'ClassroomPRO', icon: Users },
-    { id: 'PuzzlePRO', label: 'PuzzlePRO', icon: Puzzle },
-    { id: 'TutorsPRO', label: 'TutorsPRO', icon: GraduationCap },
-    { id: 'CoursesPRO', label: 'CoursesPRO', icon: Map },
-    { id: 'FamilyHub', label: 'FamilyHub', icon: Home },
-    { id: 'AgentNetwork', label: 'Agent Network', icon: Briefcase },
+    { id: 'all', label: 'All Plans', icon: LayoutDashboard },
+    { id: 'School', label: 'School Plans', icon: School },
+    { id: 'Family', label: 'Family', icon: Home },
+    { id: 'Academy', label: 'Academy', icon: GraduationCap },
+    { id: 'Invoices', label: 'Invoices', icon: Receipt },
   ];
 
   const loadData = async () => {
@@ -81,12 +89,41 @@ export default function SubscriptionsCommandCenter() {
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this plan?')) return;
     try {
-      const res = await fetch(`${USERS_API}/api/v1/billing/plans/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${USERS_API}/api/v1/billing/plans/${id}`, {
+        method: 'DELETE',
+        headers: { ...getAdminAuthHeaders() },
+      });
       if (res.ok) await loadData();
       else alert('Failed to delete plan');
     } catch (err) {
       console.error(err);
       alert('Error deleting plan');
+    }
+  };
+
+  const handleResetAndSeed = async () => {
+    if (!confirm('Reset and seed the 6 canonical ResultsPRO Suite plans (FREE, FAMILY PLUS, SCHOOL PRO, ENTERPRISE, ACADEMY PLUS, ACADEMY PRO)?')) {
+      return;
+    }
+    setSeeding(true);
+    setSeedMessage(null);
+    try {
+      const res = await fetch(`${USERS_API}/api/v1/admin/plans/seed?reset=true`, {
+        method: 'POST',
+        headers: { ...getAdminAuthHeaders() },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setSeedMessage(`Seeded ${data.total ?? data.inserted ?? 6} canonical plans.`);
+        await loadData();
+      } else {
+        alert(data.error || 'Failed to seed canonical plans');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error seeding canonical plans');
+    } finally {
+      setSeeding(false);
     }
   };
 
@@ -98,13 +135,17 @@ export default function SubscriptionsCommandCenter() {
         monthly_price: plan.monthly_price || plan.price || 0,
         annual_price: plan.annual_price || 0,
         period: plan.period || 'per month',
-        app_module: plan.app_module || activeTab,
-        category: plan.category || '',
-        access_level: plan.access_level || 'PREMIUM',
+        currency: plan.currency || 'NGN',
+        app_module: plan.app_module || 'suite',
+        category: plan.category || 'School',
+        accessLevel: plan.accessLevel || plan.access_level || 'FREE',
         max_students: plan.max_students || 0,
         max_teachers: plan.max_teachers || 0,
         max_results_per_term: plan.max_results_per_term || 0,
-        storage_gb: plan.storage_gb || 0,
+        max_campuses: plan.max_campuses || 1,
+        monthly_ai_credits: plan.monthly_ai_credits || 0,
+        storage_gb: plan.storage_gb ?? 0,
+        ctaText: plan.ctaText || plan.cta_text || '',
         redirect_url: plan.redirect_url || '',
         highlight: !!plan.highlight,
         is_active: plan.is_active !== false
@@ -116,18 +157,24 @@ export default function SubscriptionsCommandCenter() {
       setFeaturesList(Array.isArray(parsed) ? parsed : []);
     } else {
       setEditingPlan(null);
+      const defaultCategory = activeTab === 'Family' ? 'Family' : activeTab === 'Academy' ? 'Academy' : 'School';
+      const defaultModule = activeTab === 'Academy' ? 'CoursesPRO' : 'suite';
       setFormData({
         name: '',
         monthly_price: 0,
         annual_price: 0,
         period: 'per month',
-        app_module: activeTab,
-        category: activeTab,
-        access_level: 'PREMIUM',
-        max_students: 0,
-        max_teachers: 0,
-        max_results_per_term: 0,
+        currency: 'NGN',
+        app_module: defaultModule,
+        category: defaultCategory,
+        accessLevel: defaultCategory === 'Academy' ? 'ACADEMY_PLUS' : defaultCategory === 'Family' ? 'FAMILY_PLUS' : 'FREE',
+        max_students: 500,
+        max_teachers: 25,
+        max_results_per_term: 500,
+        max_campuses: 1,
+        monthly_ai_credits: 100,
         storage_gb: 0,
+        ctaText: '',
         redirect_url: '',
         highlight: false,
         is_active: true
@@ -148,7 +195,7 @@ export default function SubscriptionsCommandCenter() {
     try {
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAdminAuthHeaders() },
         body: JSON.stringify({
            ...formData,
            monthly_price: Number(formData.monthly_price),
@@ -156,6 +203,8 @@ export default function SubscriptionsCommandCenter() {
            max_students: Number(formData.max_students),
            max_teachers: Number(formData.max_teachers),
            max_results_per_term: Number(formData.max_results_per_term),
+           max_campuses: Number(formData.max_campuses),
+           monthly_ai_credits: Number(formData.monthly_ai_credits),
            storage_gb: Number(formData.storage_gb),
            features: JSON.stringify(featuresList)
         })
@@ -172,7 +221,15 @@ export default function SubscriptionsCommandCenter() {
     }
   };
 
-  const filteredPlans = plans.filter(p => (p.app_module || p.category) === activeTab || p.app_module === activeTab || (p.category === 'School' && activeTab === 'scholars_ng') || (p.category === 'Family' && activeTab === 'FamilyHub') || (p.category === 'Agent' && activeTab === 'AgentNetwork') || (p.category === 'ICAN' && activeTab === 'ExamsPRO'));
+  const filteredPlans = plans.filter((p) => {
+    if (activeTab === 'all') return true;
+    const cat = String(p.category || '').toLowerCase();
+    const mod = String(p.app_module || '').toLowerCase();
+    if (activeTab === 'School') return cat === 'school' || (mod === 'suite' && cat !== 'family');
+    if (activeTab === 'Family') return cat === 'family';
+    if (activeTab === 'Academy') return cat === 'academy' || mod === 'coursespro';
+    return true;
+  });
 
   return (
     <MotionStagger className="w-full relative">
@@ -211,8 +268,16 @@ export default function SubscriptionsCommandCenter() {
         {activeTab === 'Invoices' ? (
           <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-slate-900">Recent Institutional Invoices</h3>
-              <span className="text-xs text-slate-500">Auto-generated upon renewal</span>
+              <div>
+                <h3 className="font-bold text-base text-slate-900">Institutional Invoices & Discount Links</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Manage invoice history and pre-assigned discount links across all plans.</p>
+              </div>
+              <a
+                href="/invoices"
+                className="bg-blue-600 text-white px-3.5 py-2 rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors"
+              >
+                Open Billing & Discount Links Command Center
+              </a>
             </div>
 
             {invoices.length === 0 ? (
@@ -236,17 +301,32 @@ export default function SubscriptionsCommandCenter() {
           </div>
         ) : (
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-                {activeTab} Plans & Quotas
-              </h3>
-              <button 
-                onClick={() => openModal()}
-                className="flex items-center space-x-2 bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add New Plan</span>
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+                  {activeTab === 'all' ? 'All Canonical Plans' : `${activeTab} Plans & Quotas`}
+                </h3>
+                {seedMessage && (
+                  <p className="text-xs font-medium text-emerald-600 mt-0.5">{seedMessage}</p>
+                )}
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={handleResetAndSeed}
+                  disabled={seeding}
+                  className="flex items-center space-x-2 bg-white text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors disabled:opacity-50"
+                >
+                  {seeding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                  <span>{seeding ? 'Seeding...' : 'Reset & Seed 6 Plans'}</span>
+                </button>
+                <button 
+                  onClick={() => openModal()}
+                  className="flex items-center space-x-2 bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add New Plan</span>
+                </button>
+              </div>
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -267,9 +347,9 @@ export default function SubscriptionsCommandCenter() {
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center justify-between mb-4 pr-16">
                       <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
-                        {plan.badge || plan.access_level || plan.category}
+                        {plan.badge || plan.accessLevel || plan.access_level || plan.category}
                       </span>
                       {plan.max_students > 0 && (
                         <span className="text-xs font-semibold text-slate-400">
@@ -278,11 +358,16 @@ export default function SubscriptionsCommandCenter() {
                       )}
                     </div>
 
-                    <h4 className="text-xl font-medium text-slate-800 text-xs mt-2">{plan.name}</h4>
+                    <h4 className="text-lg font-bold text-slate-900 mt-2">{plan.name}</h4>
                     <div className="mt-2 flex items-baseline space-x-1">
                       <span className="text-3xl font-extrabold text-slate-900">₦{(plan.monthly_price || plan.price || 0).toLocaleString()}</span>
                       <span className="text-xs text-slate-500">/{plan.period || 'per month'}</span>
                     </div>
+                    {Number(plan.annual_price) > 0 && (
+                      <p className="text-[11px] font-medium text-slate-400 mt-0.5">
+                        Annual: ₦{Number(plan.annual_price).toLocaleString()}/yr
+                      </p>
+                    )}
 
                     <div className="mt-6 space-y-2.5 text-xs text-slate-600">
                       {plan.max_students > 0 && <div className="flex justify-between py-1 border-b border-slate-100">
@@ -293,14 +378,22 @@ export default function SubscriptionsCommandCenter() {
                         <span className="text-slate-400">Max Teachers:</span>
                         <span className="font-medium text-slate-800 text-xs">{plan.max_teachers > 900000 ? 'Unlimited' : plan.max_teachers.toLocaleString()}</span>
                       </div>}
-                      {plan.max_results_per_term > 0 && <div className="flex justify-between py-1 border-b border-slate-100">
-                        <span className="text-slate-400">Results / Term:</span>
-                        <span className="font-medium text-slate-800 text-xs">{plan.max_results_per_term > 900000 ? 'Unlimited' : plan.max_results_per_term.toLocaleString()}</span>
+                      {plan.max_campuses > 0 && <div className="flex justify-between py-1 border-b border-slate-100">
+                        <span className="text-slate-400">Max Campuses:</span>
+                        <span className="font-medium text-slate-800 text-xs">{plan.max_campuses > 900000 ? 'Unlimited' : plan.max_campuses}</span>
                       </div>}
-                      {plan.storage_gb > 0 && <div className="flex justify-between py-1 border-b border-slate-100">
-                        <span className="text-slate-400">Storage:</span>
-                        <span className="font-medium text-slate-800 text-xs">{plan.storage_gb} GB</span>
+                      {plan.monthly_ai_credits > 0 && <div className="flex justify-between py-1 border-b border-slate-100">
+                        <span className="text-slate-400">Monthly AI Credits:</span>
+                        <span className="font-medium text-slate-800 text-xs">{plan.monthly_ai_credits.toLocaleString()}</span>
                       </div>}
+                      <div className="flex justify-between py-1 border-b border-slate-100">
+                        <span className="text-slate-400">Media Storage:</span>
+                        {Number(plan.storage_gb) <= 0 ? (
+                          <span className="font-semibold text-amber-600 text-xs">No Media Quota (0 GB)</span>
+                        ) : (
+                          <span className="font-medium text-slate-800 text-xs">{plan.storage_gb} GB</span>
+                        )}
+                      </div>
                     </div>
 
                     <ul className="mt-6 space-y-2 text-xs text-slate-600">
@@ -359,22 +452,33 @@ export default function SubscriptionsCommandCenter() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">App Module</label>
-                  <input required value={formData.app_module} onChange={e => setFormData({...formData, app_module: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
+                  <select required value={formData.app_module} onChange={e => setFormData({...formData, app_module: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-white">
+                    <option value="suite">suite (ResultsPRO Suite)</option>
+                    <option value="CoursesPRO">CoursesPRO (Academy)</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Category</label>
-                  <input required value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
+                  <select required value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-white">
+                    <option value="School">School</option>
+                    <option value="Family">Family</option>
+                    <option value="Academy">Academy</option>
+                  </select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Access Level Role</label>
-                  <select required value={formData.access_level} onChange={e => setFormData({...formData, access_level: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-white">
+                  <select required value={formData.accessLevel} onChange={e => setFormData({...formData, accessLevel: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-white">
                     <option value="FREE">FREE</option>
-                    <option value="BASIC">BASIC</option>
-                    <option value="PRO">PRO</option>
-                    <option value="PREMIUM">PREMIUM</option>
+                    <option value="FAMILY_PLUS">FAMILY_PLUS</option>
+                    <option value="SCHOOL_PRO">SCHOOL_PRO</option>
                     <option value="ENTERPRISE">ENTERPRISE</option>
+                    <option value="ACADEMY_PLUS">ACADEMY_PLUS (0 GB Media)</option>
+                    <option value="ACADEMY_PRO">ACADEMY_PRO (25 GB Media)</option>
+                    <option value="BASIC">BASIC (Legacy)</option>
+                    <option value="PRO">PRO (Legacy)</option>
+                    <option value="PREMIUM">PREMIUM (Legacy)</option>
                     <option value="ICAN_SINGLE">ICAN_SINGLE (ExamsPRO)</option>
                     <option value="ICAN_GROUP">ICAN_GROUP (ExamsPRO)</option>
                     <option value="ICAN_FULL">ICAN_FULL (ExamsPRO)</option>
@@ -384,8 +488,9 @@ export default function SubscriptionsCommandCenter() {
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Billing Period</label>
                   <select required value={formData.period} onChange={e => setFormData({...formData, period: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500 bg-white">
                     <option value="per month">Per Month</option>
+                    <option value="per term">Per Term</option>
                     <option value="per year">Per Year</option>
-                    <option value="forever">Lifetime / One-off</option>
+                    <option value="forever">Lifetime / Forever</option>
                   </select>
                 </div>
               </div>
@@ -402,12 +507,21 @@ export default function SubscriptionsCommandCenter() {
                     <input type="number" value={formData.max_teachers} onChange={e => setFormData({...formData, max_teachers: Number(e.target.value)})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
                   </div>
                   <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Max Campuses</label>
+                    <input type="number" value={formData.max_campuses} onChange={e => setFormData({...formData, max_campuses: Number(e.target.value)})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Monthly AI Credits</label>
+                    <input type="number" value={formData.monthly_ai_credits} onChange={e => setFormData({...formData, monthly_ai_credits: Number(e.target.value)})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
+                  </div>
+                  <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">Max Results / Term</label>
                     <input type="number" value={formData.max_results_per_term} onChange={e => setFormData({...formData, max_results_per_term: Number(e.target.value)})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Storage (GB)</label>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Media Storage (GB)</label>
                     <input type="number" value={formData.storage_gb} onChange={e => setFormData({...formData, storage_gb: Number(e.target.value)})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
+                    <p className="text-[10px] text-slate-400 mt-1">Set 0 for no media quota (e.g. ACADEMY PLUS)</p>
                   </div>
                 </div>
               </div>
@@ -447,10 +561,16 @@ export default function SubscriptionsCommandCenter() {
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 pt-4">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Pricing Card Button Redirect URL</label>
-                <input value={formData.redirect_url} onChange={e => setFormData({...formData, redirect_url: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" placeholder="e.g. /onboard/school" />
-                <p className="text-[10px] text-slate-400 mt-1">If set, users will be sent to this link when they click the Call-to-Action button on the public pricing page.</p>
+              <div className="border-t border-slate-100 pt-4 space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">CTA Button Label</label>
+                  <input value={formData.ctaText} onChange={e => setFormData({...formData, ctaText: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" placeholder="e.g. Launch Academy Pro" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Pricing Card Button Redirect URL</label>
+                  <input value={formData.redirect_url} onChange={e => setFormData({...formData, redirect_url: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" placeholder="e.g. /onboard/school" />
+                  <p className="text-[10px] text-slate-400 mt-1">If set, users will be sent to this link when they click the Call-to-Action button on the public pricing page.</p>
+                </div>
               </div>
 
               <div className="border-t border-slate-100 pt-4 flex space-x-6">

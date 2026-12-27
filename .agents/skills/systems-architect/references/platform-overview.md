@@ -51,18 +51,38 @@ Distilled from `AGENT.md`, `.agents/AGENT.md`, `README.md`, `blueprint.md`, `cam
 
 ## 4. Centralized Billing, Pricing Tiers & Entitlements (`service_users`)
 
-All subscription handlers, Paystack webhooks, pack/world entitlement minting, AI credit accounting, and quota enforcement live exclusively in `service_users` (`models/subscription.go`, `utils/subscription_helper.go`, `handlers/subscription.go`, `seed/seed_plans.go`). Middleware (`RequireTenantSubscription` / `RequirePackOrWorldAccess`) fails closed (`403 Forbidden` or `402 Payment Required`).
+All subscription handlers, checkout sessions, Paystack webhooks, pack/world entitlement minting, AI credit accounting, and quota enforcement live exclusively in `service_users` (`models/subscription.go`, `models/checkout.go`, `utils/subscription_helper.go`, `services/checkout_engine.go`, `handlers/checkout.go`, `handlers/subscription.go`, `seed/seed_plans.go`). Middleware (`RequireTenantSubscription` / `RequirePackOrWorldAccess`) fails closed (`403 Forbidden` or `402 Payment Required`).
 
-- **ResultsPRO & CampusPRO (Shared School Core)**:
-  - `FREE_500`: ₦0/forever, 1 campus, ≤500 active students, ≤50 teachers, 100 monthly AI credits, **0 free scratch card PINs**.
-  - `SCALE` / `GROWTH`: Single campus, >500 students (student-bracket or per-additional-student pricing), expanded AI credits.
-  - `MULTI_CAMPUS` / `INSTITUTIONAL`: `campus_branches > 1` (`max_campuses = 999999`), cross-branch analytics, consolidated bursary/payroll.
-  - *(Earlier landing tiers in `AGENT.md`/`blueprint.md`: `FREE` ₦0, `STARTER` ₦15k/mo, `PRO` ₦35k/mo, `ENTERPRISE` ₦80k/mo.)*
-- **AI Credits (`tenant_ai_credits`)**: `monthly_allowance`, `credits_used`, `bonus_credits` (top-ups roll over; base allowance resets monthly). Suggested costs: `1` (single remark/Parent Interpreter), `5` (OCR page/voice batch), `10` (full-class AI Result Audit).
-- **ClassroomPRO Study Packs & PuzzlePRO World Packs**: `FREE` preview only; paid packs support `SINGLE` (1 student) and `GROUP` (School Tenant `SCHOOL_BULK` or Family `FAMILY_GROUP`, time-boxed `valid_from`..`valid_until`), with `PERPETUAL` student entitlements and revocation/refund purge.
-- **TutorsPRO**: Pay-per-session or prepaid blocks (1, 5-hr, 20-hr, 100-hr).
-- **CoursesPRO**: Paid only (Starter ≤100 students/5 courses, Pro ≤1,000 students/25 courses, Enterprise unlimited).
-- **ExamsPRO**: Coin economy (`coin_balance`) + Exam Packs + Battle stakes.
+- **Central Payment & Checkout Engine Invariant (`service_users`)**:
+  - `service_users` is the **sole Paystack gateway owner** (`payment_intents`, `payment_outbox_events`, `payment_ledger_entries`), supporting `platform`, `tenant_subaccount`, and `tenant_byo` settlement modes behind a unified gateway abstraction.
+  - **Server-Side Authoritative Pricing:** Frontends send `{ app_module, payment_type, resource_id, billing_cycle, discount_code, idempotency_key }` — never raw `amount` for catalog/plan/pack purchases.
+  - **Idempotent Settlement & Transactional Outbox:** Both Paystack webhook (`POST /api/webhooks/paystack`) and return-URL verification (`GET|POST /api/v1/checkout/sessions/{reference}/verify`) converge on `FinalizePaymentIntent()` (`SELECT ... FOR UPDATE`). Local entitlements (subscriptions, PuzzlePRO seats/worlds, ExamsPRO coins/ICAN, Voice AI minutes, AI credits) commit atomically; cross-service fulfillments (`service_campuspro`, `service_classroompro`, `service_tutorspro`, `service_coursespro`) are queued into `payment_outbox_events` and delivered with exponential backoff + HMAC-SHA256 (`X-Internal-Payment-Signature`) to `POST /api/internal/payments/settled`.
+  - Specialist services must **never** add new standalone Paystack secret keys or independent Paystack webhook handlers.
+
+- **Central User Account & MFA Portal (`landing_page` `/account` + `service_users`)**:
+  - Single-source profile, TOTP MFA (`/api/v1/auth/mfa/{setup,verify,disable,challenge}`), cross-app subscriptions (`GET /api/v1/account/overview`, step-up verified `POST /api/v1/account/subscriptions/cancel`), and payment history (`payment_intents`) + referral wallet.
+  - Cross-domain apps (`ClassroomPRO`, `TutorsPRO`, `ExamsPRO`, `PuzzlePRO`, `CoursesPRO`) link via single-use 60s Redis SSO handoff codes (`POST /api/v1/auth/sso-code` -> `POST /api/v1/auth/sso-exchange`) with allowlisted `return_to` redirects.
+
+- **Canonical Billing Plans Catalog (5 Plans + Free Agents + Pay-As-You-Go Add-Ons — `service_users/services/plan_seeder.go`)**:
+  - Auto-seeded at `service_users` startup when `plans` is empty (`EnsureDefaultPlansSeeded`) and manually re-seedable via `POST /api/v1/admin/plans/seed` (`?reset=true` replaces legacy rows; `super-admin`/`platform-admin`).
+
+| # | Plan (`app_module`) | Target Buyer | Price | Enforced Quotas & Entitlements (`SubHelper`) |
+| :---: | :--- | :--- | :--- | :--- |
+| **1** | **`FREE`** (`suite`) | Small Schools, Parents (1 ward), Learners | **₦0 / forever** | `500` students · `50` teachers · `1` campus · `100` AI credits/mo · `5` GB · `0` free scratch cards · CampusPRO/ResultsPRO Core + World 1 preview |
+| **2** | **`FAMILY PLUS`** (`suite`) | Parents & Individual Learners | **₦5,000 / mo** *(₦50,000 / yr)* | `5` wards · `100` AI credits/mo · PuzzlePRO all 6 worlds (ad-free) · ClassroomPRO Study Packs + offline + Voice Tutor · ExamsPRO Premium + ICAN |
+| **3** | **`SCHOOL PRO`** (`suite`) | Single-Campus Schools | **₦65,000 / term** *(₦156,000 / yr)* | `2,000` students · `300` teachers · `1` campus · `1,000` AI credits/mo · `25` GB (`500` MB/file) · 21-module CampusPRO · ResultsPRO AI · PuzzlePRO iFrame Embed · Custom domain |
+| **4** | **`ENTERPRISE`** (`suite`) | Multi-Campus Schools & Institutions | **₦180,000 / term** *(₦432,000 / yr)* | `Unlimited` students/teachers/campuses · `5,000` AI credits/mo · `100` GB (`2` GB/file) · Cross-branch analytics · Voice AI + Voicebip PSTN · Priority SLA |
+| **5** | **`ACADEMY`** (`CoursesPRO`) | Standalone Training Academies | **₦35,000 / mo** *(₦350,000 / yr)* | `1,000` learners · `25` courses · `500` AI credits/mo · `25` GB S3 (`500` MB/file) · BYO Paystack / Managed DVA (isolated from CampusPRO) |
+
+  - **Agents:** Free commission-based partner onboarding (`/onboard/agent`, ₦0 subscription).
+  - **Pay-As-You-Go Add-Ons** (via `service_users` `POST /api/v1/checkout/sessions`): ResultsPRO Scratch Card batches, ExamsPRO Coin & ICAN packs, TutorsPRO session blocks, ClassroomPRO/PuzzlePRO individual packs, Voice AI minutes, and extra AI credits.
+
+- **Central Limit Normalization & Server-Side Enforcement Matrix**:
+  - `utils.SubHelper.GetPlanLimits` (`service_users/utils/subscription_helper.go`) maps the 5 canonical plans (`FREE`, `FAMILY PLUS`, `SCHOOL PRO`, `ENTERPRISE`, `ACADEMY`) plus legacy aliases (`scale`, `pro`, `growth`, `multi-campus`, `premium`, `basic`).
+  - **`service_users`**: `countTenantStudents` & `countTenantTeachers` (max of `user_tenant_roles` and `campus_class_students`/`campus_staff`) feed `GET /api/v1/subscriptions/limits`, `POST /api/v1/subscriptions/ai-credits/consume` (`RequireTenantSubscription`), `GET /api/v1/subscriptions/entitlements/check`, and Voice AI wallet (`402`).
+  - **`service_campuspro`**: `checkCampusPlanLimit` (`handlers/subscription_guard.go`) enforces `402 PLAN_LIMIT_EXCEEDED` on `POST /api/v1/campus/branches` (`campuses`), `POST /api/v1/campus/classes/arms/students` (`students`), and `POST /api/v1/campus/staff` (`teachers`, `cadre=TEACHING`; `ENFORCE_SUBSCRIPTION_LIMITS=strict` fails closed).
+  - **`service_resultspro`**: `enforceAndConsumeAICredits` (`handlers/ai_credits_guard.go`) enforces `402 AI_CREDITS_EXHAUSTED` on OCR (`5`), AI Audit (`10`), Comment Studio (`1`), and Intelligence Query (`1`; `ENFORCE_AI_CREDITS=strict` fails closed).
+  - **`service_coursespro`**: S3 storage & file-size quotas (`5`/`25`/`100` GB, `413`).
 - **ScholarsNG Mobile App**: 100% free; surfaces underlying `service_users` entitlements.
 
 ---

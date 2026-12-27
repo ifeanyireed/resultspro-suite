@@ -15,6 +15,7 @@ import {
   deleteUser as apiDeleteUser,
   fetchSubscriptions as apiFetchSubs,
   saveSubscription as apiSaveSub,
+  generateEmbedToken as apiGenerateEmbedToken,
   sendForgotPasswordCode,
   resetPasswordWithCode,
 } from '@/services/api';
@@ -166,6 +167,7 @@ export default function AdminControlsPage() {
 
   // Modals
   const [embedModalOrg, setEmbedModalOrg] = useState<Organisation | null>(null);
+  const [isRotatingEmbedToken, setIsRotatingEmbedToken] = useState(false);
   const [isOrgModalOpen, setIsOrgModalOpen] = useState(false);
   const [editingOrg, setEditingOrg] = useState<Organisation | null>(null);
   const [orgForm, setOrgForm] = useState({
@@ -332,10 +334,24 @@ export default function AdminControlsPage() {
 
   // Copy iFrame Embed Code
   const copyEmbedCode = (org: Organisation) => {
-    const embedCode = `<iframe src="https://learn2earnhq.com/embed?org_token=${org.token}" width="100%" height="750px" frameborder="0" allowfullscreen></iframe>`;
+    const embedCode = `<iframe src="https://games.resultspro.ng/embed?org_token=${org.token}" width="100%" height="750px" frameborder="0" allowfullscreen></iframe>`;
     navigator.clipboard.writeText(embedCode);
     setCopiedTokenId(org.id);
     setTimeout(() => setCopiedTokenId(null), 2500);
+  };
+
+  const handleRegenerateEmbedToken = async (org: Organisation) => {
+    setIsRotatingEmbedToken(true);
+    try {
+      const nextToken = await apiGenerateEmbedToken(org.id, 365);
+      if (nextToken) {
+        const updated = { ...org, token: nextToken };
+        setEmbedModalOrg(updated);
+        setOrganisations((prev) => prev.map((o) => (o.id === org.id ? updated : o)));
+      }
+    } finally {
+      setIsRotatingEmbedToken(false);
+    }
   };
 
   // Copy Student 8-Digit Access Code
@@ -508,7 +524,7 @@ export default function AdminControlsPage() {
 
         <MotionRise className="hidden md:flex absolute left-12 lg:left-20 top-1/2 -translate-y-1/2 z-10 max-w-lg flex-col gap-6 text-white">
           <div className="flex items-center gap-3">
-            <Image src={getCdnUrl('/monkey1.svg')} alt="PuzzlePro Logo" width={56} height={56} className="object-contain drop-shadow-md shrink-0 transition-transform hover:scale-105" />
+            <Image src="/logo.png" alt="PuzzlePRO Logo" width={56} height={56} className="object-contain drop-shadow-md shrink-0 transition-transform hover:scale-105" />
             <span className="font-normal text-xs tracking-widest uppercase text-amber-300">
               PuzzlePro Controls
             </span>
@@ -550,7 +566,7 @@ export default function AdminControlsPage() {
 
         <MotionRise delay={0.1} className="relative z-10 w-full max-w-[380px] bg-slate-900/80 md:bg-white/90 p-7 rounded-[28px] border border-white/20 md:border-white/60 shadow-2xl backdrop-blur-xl flex flex-col gap-4">
           <div className="text-center md:text-left flex flex-col items-center md:items-start">
-            <Image src={getCdnUrl('/monkey1.svg')} alt="PuzzlePro Logo" width={48} height={48} className="object-contain mb-2 drop-shadow-md shrink-0 transition-transform hover:scale-105" />
+            <Image src="/logo.png" alt="PuzzlePRO Logo" width={48} height={48} className="object-contain mb-2 drop-shadow-md shrink-0 transition-transform hover:scale-105" />
             <h2 className="text-xl font-medium text-white md:text-slate-900 tracking-tight">Controls Dashboard</h2>
             <p className="text-[10px] text-slate-400 md:text-slate-500 font-normal uppercase tracking-wide mt-0.5">
               Sign in to platform dashboard
@@ -1556,11 +1572,19 @@ export default function AdminControlsPage() {
                 Embed PuzzlePro into <span className="font-normal text-slate-900">{embedModalOrg.name}</span>'s portal using their unique token:
               </p>
               <div className="bg-slate-900 text-slate-100 p-4 rounded-2xl font-mono text-xs overflow-x-auto relative border border-slate-800">
-                <code>{`<iframe src="https://learn2earnhq.com/embed?org_token=${embedModalOrg.token}" width="100%" height="750px" frameborder="0" allowfullscreen></iframe>`}</code>
+                <code>{`<iframe src="https://games.resultspro.ng/embed?org_token=${embedModalOrg.token}" width="100%" height="750px" frameborder="0" allowfullscreen></iframe>`}</code>
               </div>
             </div>
 
-            <div className="flex items-center justify-end space-x-3 pt-2">
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <button
+                onClick={() => handleRegenerateEmbedToken(embedModalOrg)}
+                disabled={isRotatingEmbedToken}
+                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-normal text-xs flex items-center space-x-1.5 border border-slate-200 transition cursor-pointer disabled:opacity-50"
+              >
+                <IconRefresh className={`w-4 h-4 ${isRotatingEmbedToken ? 'animate-spin' : ''}`} />
+                <span>{isRotatingEmbedToken ? 'Generating...' : 'Regenerate Signed Token'}</span>
+              </button>
               <button
                 onClick={() => copyEmbedCode(embedModalOrg)}
                 className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-normal text-xs flex items-center space-x-1.5 border border-amber-500 shadow-sm transition-all duration-200 hover:scale-[1.02] active:scale-95 cursor-pointer"

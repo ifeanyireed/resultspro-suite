@@ -49,14 +49,23 @@ export interface School {
 export interface SubscriptionPlan {
   id: string;
   name: string;
+  app_module?: string;
+  category?: string;
   monthly_price: number;
   annual_price: number;
+  period?: string;
   currency: string;
   max_students: number;
   max_teachers: number;
   max_results_per_term: number;
+  max_campuses?: number;
+  monthly_ai_credits?: number;
   storage_gb: number;
   features: string;
+  ctaText?: string;
+  redirect_url?: string;
+  highlight?: boolean;
+  accessLevel?: string;
   is_active: boolean;
 }
 

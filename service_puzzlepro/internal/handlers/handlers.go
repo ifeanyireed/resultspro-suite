@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -118,11 +120,95 @@ func (g *GameEngineHandler) GetWorldsHandler(w http.ResponseWriter, r *http.Requ
 	_, _ = w.Write(respBytes)
 }
 
+// checkWorldEntitlement verifies via service_users whether a caller can access Worlds 2-6
+// when ENFORCE_WORLD_ENTITLEMENTS=true is set.
+func (g *GameEngineHandler) checkWorldEntitlement(ctx context.Context, r *http.Request, worldID int) (bool, string) {
+	if worldID <= 1 || os.Getenv("ENFORCE_WORLD_ENTITLEMENTS") != "true" {
+		return true, ""
+	}
+	usersAPI := strings.TrimRight(os.Getenv("USERS_API_URL"), "/")
+	if usersAPI == "" {
+		usersAPI = "https://resultspro-service-users.vercel.app"
+	}
+	userID := strings.TrimSpace(r.URL.Query().Get("user_id"))
+	tenantID := strings.TrimSpace(r.Header.Get("X-Tenant-ID"))
+	if tenantID == "" {
+		tenantID = strings.TrimSpace(r.URL.Query().Get("tenant_id"))
+	}
+	packID := fmt.Sprintf("world_%d", worldID)
+	cacheKey := ""
+	if g.Cache != nil {
+		cacheKey = g.Cache.BuildKey("puzzle", tenantID, "entitlement", fmt.Sprintf("%s_%s", userID, packID))
+		if cached, ok := g.Cache.Get(ctx, cacheKey); ok {
+			if cached == "allow" {
+				return true, ""
+			}
+			if cached == "deny" {
+				return false, fmt.Sprintf("World %d requires an active PuzzlePRO plan", worldID)
+			}
+		}
+	}
+
+	checkURL := fmt.Sprintf(
+		"%s/api/v1/subscriptions/entitlements/check?app_module=PuzzlePRO&pack_id=%s&user_id=%s&tenant_id=%s",
+		usersAPI,
+		url.QueryEscape(packID),
+		url.QueryEscape(userID),
+		url.QueryEscape(tenantID),
+	)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, checkURL, nil)
+	if err != nil {
+		return true, ""
+	}
+	if auth := r.Header.Get("Authorization"); auth != "" {
+		req.Header.Set("Authorization", auth)
+	}
+	client := &http.Client{Timeout: 4 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return true, ""
+	}
+	defer resp.Body.Close()
+
+	var result struct {
+		Entitled bool   `json:"entitled"`
+		Allowed  bool   `json:"allowed"`
+		Error    string `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return true, ""
+	}
+	allowed := result.Entitled || result.Allowed
+	if g.Cache != nil && cacheKey != "" {
+		val := "deny"
+		if allowed {
+			val = "allow"
+		}
+		g.Cache.Set(ctx, cacheKey, val, 5*time.Minute)
+	}
+	if !allowed {
+		if result.Error != "" {
+			return false, result.Error
+		}
+		return false, fmt.Sprintf("World %d requires an active PuzzlePRO plan", worldID)
+	}
+	return true, ""
+}
+
 // GetAdventuresHandler returns adventures from game_engine tables (cached in Redis)
 func (g *GameEngineHandler) GetAdventuresHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	worldIDStr := r.URL.Query().Get("world_id")
+	if worldIDStr != "" {
+		if worldID, err := strconv.Atoi(worldIDStr); err == nil && worldID > 1 {
+			if ok, msg := g.checkWorldEntitlement(r.Context(), r, worldID); !ok {
+				w.WriteHeader(http.StatusForbidden)
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "upgrade_required": true, "error": msg})
+				return
+			}
+		}
+	}
 	identifier := "all"
 	if worldIDStr != "" {
 		identifier = "world_" + worldIDStr
@@ -192,6 +278,12 @@ func (g *GameEngineHandler) GetLevelsHandler(w http.ResponseWriter, r *http.Requ
 	worldID, _ := strconv.Atoi(worldIDStr)
 	if worldID <= 0 {
 		worldID = 1
+	}
+
+	if ok, msg := g.checkWorldEntitlement(r.Context(), r, worldID); !ok {
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "upgrade_required": true, "error": msg})
+		return
 	}
 
 	advID, _ := strconv.Atoi(adventureIDStr)
@@ -407,8 +499,10 @@ func (g *GameEngineHandler) EventHandler(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if req.UserID <= 0 {
-		req.UserID = 1
+	if req.UserID <= 0 || req.Score < 0 || req.Stars < 0 || req.Stars > 3 {
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "error": "Invalid user_id, score, or stars range"})
+		return
 	}
 	if req.LevelNumber <= 0 {
 		req.LevelNumber = 1
@@ -419,7 +513,7 @@ func (g *GameEngineHandler) EventHandler(w http.ResponseWriter, r *http.Request)
 	if req.AdventureID <= 0 {
 		req.AdventureID = 1
 	}
-	if req.Stars <= 0 {
+	if req.Stars == 0 {
 		req.Stars = 3
 	}
 
