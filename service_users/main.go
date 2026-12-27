@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"log"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"service_users.resultspro.ng/handlers"
 	"service_users.resultspro.ng/middleware"
 	"service_users.resultspro.ng/models"
+	"service_users.resultspro.ng/services"
 	"service_users.resultspro.ng/utils"
 )
 
@@ -38,7 +40,15 @@ func main() {
 			db.InitTenantIsolationSchema()
 			handlers.BackfillAllTenantStudentsToPuzzlePro()
 			if db.GormDB != nil {
-				_ = db.GormDB.AutoMigrate(&models.Plan{}, &models.TenantAICredit{}, &models.SuitePackEntitlement{})
+				_ = db.GormDB.AutoMigrate(
+					&models.Plan{},
+					&models.TenantAICredit{},
+					&models.SuitePackEntitlement{},
+					&models.PaymentIntent{},
+					&models.PaymentOutboxEvent{},
+					&models.PaymentLedgerEntry{},
+				)
+				go services.StartPaymentOutboxWorker(context.Background())
 			}
 			handlers.EnsureBlogSchema()
 			handlers.EnsureDemoSchema()
@@ -567,7 +577,16 @@ func main() {
 	mux.HandleFunc("PUT /api/v1/support/kb/articles/{id}", middleware.RequireAuth(handlers.UpdateKBArticle))
 	mux.HandleFunc("DELETE /api/v1/support/kb/articles/{id}", middleware.RequireAuth(handlers.DeleteKBArticle))
 
-	// Payments
+	// Central Checkout Engine & Payments
+	mux.HandleFunc("POST /api/v1/checkout/quote", handlers.HandleCheckoutQuote)
+	mux.HandleFunc("POST /api/v1/checkout/sessions", handlers.HandleCreateCheckoutSession)
+	mux.HandleFunc("GET /api/v1/checkout/sessions/{reference}", handlers.HandleGetOrVerifyCheckoutSession)
+	mux.HandleFunc("POST /api/v1/checkout/sessions/{reference}/verify", handlers.HandleGetOrVerifyCheckoutSession)
+	mux.HandleFunc("GET /api/v1/admin/payments/intents", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleAdminListPaymentIntents))
+	mux.HandleFunc("POST /api/v1/admin/payments/{reference}/refund", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleAdminRefundPayment))
+	mux.HandleFunc("POST /api/v1/admin/payments/{reference}/retry-fulfillment", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleAdminRetryFulfillment))
+
+	// Legacy Payments (kept for backward compatibility)
 	mux.HandleFunc("POST /api/v1/payments/initialize", handlers.HandleTenantPaymentInitialize)
 	mux.HandleFunc("POST /api/v1/payments/verify", handlers.HandleTenantPaymentVerify)
 	mux.HandleFunc("POST /api/internal/payments/charge-authorization", handlers.HandleChargeAuthorization)

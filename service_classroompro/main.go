@@ -76,6 +76,7 @@ func main() {
 			content.POST("/packs/:packId/download-token", h.IssuePackDownloadToken)
 			content.POST("/packs/:packId/purge-ack", h.ConfirmOfflinePackPurge)
 			content.POST("/webhooks/paystack", h.HandlePaystackPackWebhook)
+			content.POST("/internal/payments/settled", h.HandleInternalPaymentSettled)
 
 			// CampusPRO System-of-Record Proxies (Classes, Arms, Students, Parent Wards, Official Exam Scores, Branches, Staff, Notices, Users)
 			content.GET("/campus/classes", h.ProxyCampusClasses)

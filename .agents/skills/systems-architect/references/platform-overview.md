@@ -51,7 +51,13 @@ Distilled from `AGENT.md`, `.agents/AGENT.md`, `README.md`, `blueprint.md`, `cam
 
 ## 4. Centralized Billing, Pricing Tiers & Entitlements (`service_users`)
 
-All subscription handlers, Paystack webhooks, pack/world entitlement minting, AI credit accounting, and quota enforcement live exclusively in `service_users` (`models/subscription.go`, `utils/subscription_helper.go`, `handlers/subscription.go`, `seed/seed_plans.go`). Middleware (`RequireTenantSubscription` / `RequirePackOrWorldAccess`) fails closed (`403 Forbidden` or `402 Payment Required`).
+All subscription handlers, checkout sessions, Paystack webhooks, pack/world entitlement minting, AI credit accounting, and quota enforcement live exclusively in `service_users` (`models/subscription.go`, `models/checkout.go`, `utils/subscription_helper.go`, `services/checkout_engine.go`, `handlers/checkout.go`, `handlers/subscription.go`, `seed/seed_plans.go`). Middleware (`RequireTenantSubscription` / `RequirePackOrWorldAccess`) fails closed (`403 Forbidden` or `402 Payment Required`).
+
+- **Central Payment & Checkout Engine Invariant (`service_users`)**:
+  - `service_users` is the **sole Paystack gateway owner** (`payment_intents`, `payment_outbox_events`, `payment_ledger_entries`), supporting `platform`, `tenant_subaccount`, and `tenant_byo` settlement modes behind a unified gateway abstraction.
+  - **Server-Side Authoritative Pricing:** Frontends send `{ app_module, payment_type, resource_id, billing_cycle, discount_code, idempotency_key }` — never raw `amount` for catalog/plan/pack purchases.
+  - **Idempotent Settlement & Transactional Outbox:** Both Paystack webhook (`POST /api/webhooks/paystack`) and return-URL verification (`GET|POST /api/v1/checkout/sessions/{reference}/verify`) converge on `FinalizePaymentIntent()` (`SELECT ... FOR UPDATE`). Local entitlements (subscriptions, PuzzlePRO seats/worlds, ExamsPRO coins/ICAN, Voice AI minutes, AI credits) commit atomically; cross-service fulfillments (`service_campuspro`, `service_classroompro`, `service_tutorspro`, `service_coursespro`) are queued into `payment_outbox_events` and delivered with exponential backoff + HMAC-SHA256 (`X-Internal-Payment-Signature`) to `POST /api/internal/payments/settled`.
+  - Specialist services must **never** add new standalone Paystack secret keys or independent Paystack webhook handlers.
 
 - **ResultsPRO & CampusPRO (Shared School Core)**:
   - `FREE_500`: ₦0/forever, 1 campus, ≤500 active students, ≤50 teachers, 100 monthly AI credits, **0 free scratch card PINs**.

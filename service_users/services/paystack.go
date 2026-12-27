@@ -257,3 +257,17 @@ func (c *PaystackClient) ChargeAuthorization(amount int, email, authorizationCod
 
 	return result, nil
 }
+
+// RefundTransaction issues a full or partial refund via Paystack. Pass amountKobo <= 0 for a full refund.
+func (c *PaystackClient) RefundTransaction(reference string, amountKobo int64, reason string) (map[string]interface{}, error) {
+	payload := map[string]interface{}{
+		"transaction": reference,
+	}
+	if amountKobo > 0 {
+		payload["amount"] = amountKobo
+	}
+	if strings.TrimSpace(reason) != "" {
+		payload["customer_note"] = strings.TrimSpace(reason)
+	}
+	return c.doRequest("POST", "/refund", payload)
+}

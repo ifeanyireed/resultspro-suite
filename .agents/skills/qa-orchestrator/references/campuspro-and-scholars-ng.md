@@ -64,7 +64,7 @@ Exhaustive QA specification for **CampusPRO** (`service_campuspro`) and **Schola
   - `/admin/classrooms`: `SpecialistAppContainer` (ClassroomPRO) — 7 tabs (`oversight`, `study-packs`, `notes`, `videos`, `quizzes`, `flashcards`, `create-note`).
   - `/admin/results`: `SpecialistAppContainer` (ResultsPRO) — 7 tabs (`intelligence`, `marksheet-ocr`, `audit`, `comments`, `broadsheet`, `scratch-batches`, `validator`).
   - `/admin/tutors`: `TutorsPRODashboard` + `SpecialistAppContainer` — 5 tabs (`analytics`, `directory`, `calendar`, `bookings`, `classroom`).
-  - `/admin/puzzlepro`: Hybrid Embedded + `PuzzlePROStudentManager` — 4 tabs (`analytics`, `students` CRUD/groups/centres/bulk world assignment/copy codes, `curriculum` 636 adventures, `leaderboard`).
+  - `/admin/puzzlepro`: Hybrid Embedded + `PuzzlePROStudentManager` — 4 tabs (`analytics` backed by live `service_users` analytics + `"Configure White-Label Embed & Plan"` link, `students` CRUD/groups/centres/bulk world assignment/copy codes, `curriculum` 636 adventures, `leaderboard`).
   - `/admin/support`: Standalone Help & FAQ page.
 - **Admin Redirects:** `/admin/operations` -> `/admin/campus-os`; `/admin/admissions{,/inquiries,/applications,/pipeline}` -> `/admin/campus-os/admission`; `/admin/cohorts` -> `/admin/campus-os/academic`; `/admin/timetable` -> `/admin/campus-os/academic?subtab=timetable`; `/admin/enrollment` -> `/admin/campus-os/students`; `/admin/fees` -> `/admin/campus-os/financials`; `/admin/hostel` -> `/admin/campus-os/hostel`; `/admin/library` -> `/admin/campus-os/library`; `/admin/messaging` -> `/admin/campus-os/messaging`; `/admin/procurement` -> `/admin/campus-os/inventory`; `/admin/transport` -> `/admin/campus-os/transportation`; `/admin/{insights,performance}` -> `/admin/results`.
 
@@ -72,6 +72,7 @@ Exhaustive QA specification for **CampusPRO** (`service_campuspro`) and **Schola
 - **Webinars & Certificates (`handlers/webinar.go`):** `POST /api/public/campus/webinar/register`, `GET /api/v1/campus/webinar/registrations`, `POST /api/v1/campus/webinar/dispatch-certificate`.
 - **Official Exam Score Ledger (`handlers/exam_scores.go`):** `POST /api/v1/campus/exam-scores/sync`, `GET /api/v1/campus/exam-scores/official` (consumed by ClassroomPRO & ResultsPRO).
 - **Voice AI Tool Hooks (`handlers/voice_tools.go`):** `GET/POST /api/v1/campus/fees/payment-promises`, `POST /api/v1/campus/voice/verify-parent`, `GET /api/v1/campus/voice/school-brief`, `GET /api/public/campus/voice/school-brief`.
+- **Central Payment Settlement (`handlers/internal_payments.go`):** `POST /api/internal/payments/settled` verifying HMAC-SHA256 `X-Internal-Payment-Signature` / `X-Internal-Secret` to settle `campus_fee_invoices`.
 
 ---
 

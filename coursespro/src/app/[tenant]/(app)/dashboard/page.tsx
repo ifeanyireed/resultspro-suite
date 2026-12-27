@@ -51,15 +51,30 @@ export default function LearnerDashboard() {
       const tenantSlug = (params?.tenant as string) || (typeof window !== 'undefined' ? window.location.hostname : '');
       const USERS_API = process.env.NEXT_PUBLIC_USERS_API || "";
       
-      fetch(`${USERS_API}/api/v1/payments/verify`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Tenant-Domain': tenantSlug,
-          'Authorization': `Bearer ${activeToken}`
-        },
-        body: JSON.stringify({ reference })
-      })
+      const verifyCentralThenFallback = async () => {
+        const res = await fetch(`${USERS_API}/api/v1/checkout/sessions/${encodeURIComponent(reference)}/verify`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Tenant-Domain': tenantSlug,
+            'Authorization': `Bearer ${activeToken}`
+          }
+        });
+        if (res.status === 404) {
+          return fetch(`${USERS_API}/api/v1/payments/verify`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Tenant-Domain': tenantSlug,
+              'Authorization': `Bearer ${activeToken}`
+            },
+            body: JSON.stringify({ reference })
+          });
+        }
+        return res;
+      };
+
+      verifyCentralThenFallback()
       .then(res => res.json())
       .then(async (data) => {
         const savedCohortId = Cookies.get('selected_cohort_id');

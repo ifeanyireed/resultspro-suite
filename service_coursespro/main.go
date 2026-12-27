@@ -216,6 +216,7 @@ func main() {
 	// Webhooks
 	// Paystack webhook moved to service_users
 	r.POST("/api/internal/enrollments/payment-callback", h.InternalPaymentCallback)
+	r.POST("/api/internal/payments/settled", h.HandleInternalPaymentSettled)
 
 	port := os.Getenv("PORT")
 	if port == "" {

@@ -159,31 +159,52 @@ export default function CoinShopPage() {
       const pack = allPacks.find(p => p.id === packId);
       const isCoin = pack?.type === 'COIN';
 
-      const res = await fetch(`${USERS_API}/api/v1/billing/initialize`, {
+      const idempotencyKey = `examspro_${packId}_${payWithWallet ? 'wallet' : 'card'}_${Math.floor(Date.now() / 60000)}`;
+
+      let res = await fetch(`${USERS_API}/api/v1/checkout/sessions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          packId,
-          callbackUrl: window.location.origin + '/shop/verify',
-          type: isCoin ? 'COIN' : 'PLAN',
-          payWithWallet
+          app_module: 'examspro',
+          payment_type: isCoin ? 'pack_entitlement' : 'subscription',
+          resource_id: packId,
+          billing_cycle: isCoin ? 'once' : 'monthly',
+          callback_url: window.location.origin + '/shop/verify',
+          pay_with_wallet: payWithWallet,
+          idempotency_key: idempotencyKey
         })
       });
-      
+
+      if (res.status === 404) {
+        res = await fetch(`${USERS_API}/api/v1/billing/initialize`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            packId,
+            callbackUrl: window.location.origin + '/shop/verify',
+            type: isCoin ? 'COIN' : 'PLAN',
+            payWithWallet
+          })
+        });
+      }
+
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Initialization failed');
-      
-      if (data.paidWithWallet) {
+
+      if (data.paid_with_wallet || data.paidWithWallet) {
         alert(data.message || 'Purchased successfully!');
         window.location.reload();
         return;
       }
-      
+
       // Redirect to Paystack checkout
-      window.location.href = data.authorization_url;
+      window.location.href = data.checkout_url || data.authorization_url;
     } catch (err) {
       console.error('Payment initialization failed:', err);
       alert('Failed to initialize payment. Please try again.');

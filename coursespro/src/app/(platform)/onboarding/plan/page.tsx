@@ -102,12 +102,58 @@ export default function PlanSelectionPage() {
     return new Intl.NumberFormat('en-NG', { style: 'currency', currency: cohort.currency || 'NGN', minimumFractionDigits: 0 }).format(amount);
   };
 
+  const chargeAmount = isFree ? 0 : (plan === 'upfront' ? upfrontPrice : monthlyCost);
+
   const handlePayment = async () => {
     setIsLoading(true);
-    setTimeout(() => {
+    try {
+      const rawCohortId = Cookies.get('selected_cohort_id') || cohort?.id;
+      if (!rawCohortId) {
+        router.push('/onboarding/orientation');
+        return;
+      }
+      const cleanCohortId = String(rawCohortId).replace(/['"]+/g, '');
+      const token = Cookies.get('token') || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+      const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
+      const callbackTarget = window.location.origin + '/onboarding/orientation';
+      const idempotencyKey = `coursespro_platform_${cleanCohortId}_${plan}_${Math.floor(Date.now() / 60000)}`;
+
+      const res = await fetch(`${USERS_API}/api/v1/checkout/sessions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-Domain': 'coursespro',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          app_module: 'coursespro',
+          payment_type: 'cohort_enrollment',
+          tenant_id: 'coursespro',
+          resource_id: cleanCohortId,
+          billing_cycle: isFree ? 'upfront' : plan,
+          amount: chargeAmount,
+          force_card: (!isFree && plan === 'monthly') ? requireCardForInstallments : false,
+          callback_url: callbackTarget,
+          idempotency_key: idempotencyKey,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        Cookies.remove('selected_cohort_id');
+        window.location.href = data.checkout_url || data.authorization_url || '/onboarding/orientation';
+        return;
+      }
+      alert(data.error || 'Payment initialization failed');
+    } catch (err) {
+      console.error('Payment initialization failed:', err);
+      alert('Payment initialization failed. Please try again.');
+    } finally {
       setIsLoading(false);
-      router.push('/onboarding/orientation');
-    }, 1500);
+    }
   };
 
   return (

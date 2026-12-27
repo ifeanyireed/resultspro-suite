@@ -372,9 +372,39 @@ export async function fetchBillingPlans(appModule = 'PuzzlePRO'): Promise<Billin
 export async function initializePlanCheckout(
   packId: string,
   callbackUrl: string,
-  accessToken: string
+  accessToken: string,
+  billingCycle: 'monthly' | 'annual' = 'monthly',
+  tenantId?: string
 ): Promise<{ authorizationUrl?: string; error?: string }> {
   try {
+    const centralRes = await fetch(`${PLAYER_SERVICE_URL}/api/v1/checkout/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        app_module: 'puzzlepro',
+        payment_type: 'subscription',
+        resource_id: packId,
+        billing_cycle: billingCycle,
+        tenant_id: tenantId || '',
+        callback_url: callbackUrl,
+        idempotency_key: `puzzlepro_plan_${packId}_${billingCycle}_${tenantId || 'user'}`,
+      }),
+    });
+
+    if (centralRes.status !== 404) {
+      const centralData = await centralRes.json();
+      const centralUrl = centralData?.checkout_url || centralData?.authorization_url;
+      if (centralRes.ok && centralUrl) {
+        return { authorizationUrl: centralUrl };
+      }
+      if (!centralRes.ok) {
+        return { error: centralData?.error || centralData?.message || 'Unable to initialize plan checkout' };
+      }
+    }
+
     const res = await fetch(`${PLAYER_SERVICE_URL}/api/v1/billing/initialize`, {
       method: 'POST',
       headers: {

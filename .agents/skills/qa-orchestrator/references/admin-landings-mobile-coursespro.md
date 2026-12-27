@@ -36,7 +36,7 @@ Exhaustive QA specification for **Admin / Agent / Support** (`admin/` + `service
 3. Users & Profiles (`/intelligence/profile/{id}`, `/api/v1/users/profiles/bulk`, `/api/v1/users{,/{id}}`)
 4. Tenants & Admin (`/api/public/tenant/resolve`, `/api/v1/admin/{stats,payouts,plans,invoices,agents}`, `/api/v1/tenants/{id}/{hierarchy,update,provision-dva,branding,custom-domain,verify,roles,sessions,classes,subjects}`)
 5. Family & Academics Graph (`/api/v1/family/*`, `/api/v1/{sessions,terms,classes,sections,subjects,curriculums,enrollments,assignments}`)
-6. Subscriptions, AI Credits, Voice Wallets, Entitlements & Paystack (`/api/v1/subscriptions/{limits,entitlements/check,ai-credits/consume,voice/{wallet,check,consume,topup},packs/checkout}`, `/api/v1/billing/*`, `/api/v1/payments/{initialize,verify}`, `/api/webhooks/paystack`)
+6. Subscriptions, AI Credits, Voice Wallets, Entitlements, Central Checkout & Paystack (`/api/v1/subscriptions/{limits,entitlements/check,ai-credits/consume,voice/{wallet,check,consume,topup},packs/checkout}`, `/api/v1/billing/*`, `/api/v1/checkout/{quote,sessions,sessions/{reference},sessions/{reference}/verify}`, `/api/v1/admin/payments/{intents,{reference}/refund,{reference}/retry-fulfillment}`, `/api/v1/payments/{initialize,verify}`, `/api/webhooks/paystack`)
 7. Agents, Blog CMS & Support (`/api/v1/agent/dashboard`, `/api/v1/agents/{id}/*`, `/api/v1/cms/blog/*`, `/api/v1/support/*`)
 8. PuzzlePRO Orgs/Players & Demo Bookings (`/api/v1/{organisations,centres,groups,player/*,embed/*,public/demo-booking,admin/demo-bookings}`)
 9. CampusPRO Tenant-Isolated Mirror (`/api/v1/campus/*`)
@@ -47,7 +47,7 @@ Exhaustive QA specification for **Admin / Agent / Support** (`admin/` + `service
 ## Part B: Marketing Landing Pages (`landing_page/` & `scholars_ng/landing_page/`)
 
 ### 1. Main Suite Marketing Site (`landing_page/`, `https://resultspro.ng`)
-- **Home, Editorial & Ads:** `/`, `/sample-home`, `/about`, `/careers`, `/ican` (standalone ad funnel), `/contact`, `/support`, `/privacy`, `/terms`, plus global **`FloatingChat`** (`WS /api/v1/support/ws`).
+- **Home, Editorial & Ads:** `/`, `/sample-home`, `/about`, `/careers`, `/ican` (standalone ad funnel), `/contact`, `/support`, `/privacy`, `/terms`, `/checkout/callback` (`src/lib/centralCheckout.ts`), plus global **`FloatingChat`** (`WS /api/v1/support/ws`). Verify `/llms.txt` (`public/llms.txt`, HTTP `200 OK` `text/plain` without auth redirect) across all 10 `resultspro-suite` frontend apps (`landing_page`, `scholars_ng/landing_page`, `scholars_ng/web_app`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`, `examspro`, `coursespro`, `admin`).
 - **8 Product Showcases:** `/campuspro` (`CampusProModulesGrid` — 20-module searchable, 5-category filterable showcase + deep-dive drawer), `/resultspro`, `/classroompro`, `/examspro`, `/coursespro`, `/tutorspro`, `/puzzlepro` (documents **White-Label iFrame Embed for School Portals** with `https://games.resultspro.ng/schools` CTAs), `/scholars_ng`.
 - **Pricing (`/pricing`):** Dual interactive tables — `PricingSection` (`School`, `Family`, `Agent` + billing toggle) & `ProductPricingSection` (7 product tabs; PuzzlePRO `SCHOOL STARTER` & `SCHOOL PRO` list `'White-Label iFrame Embed for School Portal'` and `'Ad-Free Student Coding Studio'`) fed by `GET /api/v1/billing/plans`.
 - **Enterprise Demo (`/demo`):** 5-step wizard (`DemoBookingFlow`) -> `POST /api/demo` -> `POST /api/v1/public/demo-booking` -> generates `DEMO-RP-XXXX`.
@@ -92,4 +92,17 @@ Exhaustive QA specification for **Admin / Agent / Support** (`admin/` + `service
      - Admin CRUD: `/api/admin/{programs,stages,modules,quizzes,cohorts,cohort_resources,cohort_events,enrollments,students,mentors,mentor-applications,achievements,settings,store}`
      - Media & Storage Quotas: `POST /api/admin/media/{presign,:id/confirm}`, `DELETE /api/admin/media/:id`, `GET /api/admin/media/usage`, `GET /api/media/:assetId/playback`
      - AI Quiz Gen: `POST /api/ai/modules/:moduleId/generate-quiz`, `POST /api/admin/ai/generate-quiz-preview`
-     - Student Billing/Events/WS: `/api/student/{dashboard/summary,enroll/confirm,billing/*,mentors,projects,classroom/session,resources,events,certificates,store}`, `GET /api/classroom/ws`, `POST /api/internal/enrollments/payment-callback`.
+     - Student Billing/Events/WS: `/api/student/{dashboard/summary,enroll/confirm,billing/*,mentors,projects,classroom/session,resources,events,certificates,store}`, `GET /api/classroom/ws`, `POST /api/internal/enrollments/payment-callback`, `POST /api/internal/payments/settled`.
+
+---
+
+## Part E: Central Payment & Checkout Engine (`service_users`)
+
+- **Models & Unified Webhook:** `service_users` (`models/checkout.go`, `handlers/checkout.go`, `services/checkout_engine.go`) persists `payment_intents`, `payment_outbox_events`, and `payment_ledger_entries`. `POST /api/webhooks/paystack` (`handlers/platform_payments.go`) handles `payment_intents` fast-path + BYO tenant Paystack HMAC-SHA512 verification + legacy fallback.
+- **Shared Checkout API (`service_users`):**
+  1. `POST /api/v1/checkout/quote`: Verify server-side calculation (base, discount code, 7.5% VAT, Paystack fee cap ₦2,000) without trusting client `amount`.
+  2. `POST /api/v1/checkout/sessions`: Verify idempotency (`idempotency_key` returns existing `pending` session), `platform`/`tenant_subaccount`/`tenant_byo` settlement routing (fail-closed when `byo_paystack` lacks a tenant secret key), `pay_with_wallet` referral-wallet deduction, and ₦0 free bypass. `puzzlepro` `initializePlanCheckout`, `coursespro` (`PlanForm.tsx`, `(platform)/onboarding/plan`, `[tenant]/dashboard`), and `examspro` (`shop/page.tsx`, `shop/verify/page.tsx`) all route through `/api/v1/checkout/sessions` & `/verify` (with legacy fallback on 404).
+  3. `GET /api/v1/checkout/sessions/{reference}` & `POST /api/v1/checkout/sessions/{reference}/verify`: Verify idempotent settlement (`FinalizePaymentIntent` `SELECT ... FOR UPDATE`) even when racing with `POST /api/webhooks/paystack`.
+  4. **Outbox & Specialist Receivers:** Verify `payment_outbox_events` (`StartPaymentOutboxWorker`) dispatches signed (`X-Internal-Payment-Signature` HMAC-SHA256 / `X-Internal-Secret`) `POST /api/internal/payments/settled` to `service_campuspro`, `service_classroompro`, `service_tutorspro`, and `service_coursespro` with retries.
+  5. **Admin Finance:** Verify `GET /api/v1/admin/payments/intents`, `POST /api/v1/admin/payments/{reference}/refund`, and `POST /api/v1/admin/payments/{reference}/retry-fulfillment`.
+- **Shared Frontend Callback:** `landing_page` `/checkout/callback?reference=...&return_to=...` renders verified breakdown, fulfillment status, and return link.
