@@ -73,7 +73,7 @@ func (s *SubscriptionHelper) GetPlanLimits(planName string) models.PlanLimits {
 	normalized := strings.ToLower(strings.TrimSpace(planName))
 
 	switch normalized {
-	case "enterprise", "premium", "institutional", "multicampus", "multi-campus", "multi_campus", "multi-campus group":
+	case "enterprise", "premium", "institutional", "multicampus", "multi-campus", "multi_campus", "multi-campus group", "multi-campus institutional":
 		return models.PlanLimits{
 			MaxStudents:       999999,
 			MaxTeachers:       999999,
@@ -91,7 +91,7 @@ func (s *SubscriptionHelper) GetPlanLimits(planName string) models.PlanLimits {
 				"monthly_ai_credits_5000",
 			},
 		}
-	case "pro", "scale", "growth", "growth academy", "digital campus pro", "school pro":
+	case "pro", "scale", "scale campus", "growth", "growth academy", "digital campus pro", "school pro", "full campus erp", "additional students", "basic":
 		return models.PlanLimits{
 			MaxStudents:       2000,
 			MaxTeachers:       300,

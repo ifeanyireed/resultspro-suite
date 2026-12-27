@@ -13,7 +13,7 @@ Exhaustive QA specification for **Admin / Agent / Support** (`admin/` + `service
 ### 2. SuperAdmin Command Center (`admin/src/app/(dashboard)/*`)
 - `/overview`: KPIs, pending school verifications, agent payout queue (`GET /api/v1/admin/{stats,payouts}`, `GET /api/v1/tenants`).
 - `/users`: Search/filter, toggle status, delete (`GET /api/v1/users`, `PATCH /api/v1/users/{id}/status`, `DELETE /api/v1/users/{id}`).
-- `/subscriptions`: 9 app module tabs (`scholars_ng`, `ResultsPRO`, `ExamsPRO`, `ClassroomPRO`, `TutorsPRO`, `CoursesPRO`, `PuzzlePRO`, `FamilyHub`, `AgentNetwork`), plan CRUD (`GET/POST /api/v1/billing/plans`, `PUT/DELETE .../plans/{id}`).
+- `/subscriptions`: 10 app module tabs / 33 canonical auto-seeded plans (`scholars_ng`, `CampusPRO`, `ResultsPRO`, `ExamsPRO`, `ClassroomPRO`, `TutorsPRO`, `CoursesPRO`, `PuzzlePRO`, `FamilyHub`, `AgentNetwork`), plan CRUD (`GET/POST /api/v1/billing/plans`, `PUT/DELETE .../plans/{id}`, `POST /api/v1/admin/plans/seed`).
 - `/invoices`: `Invoices` + `Discount Links` tabs (`GET /api/v1/admin/invoices`, `/api/v1/billing/invoices/tenant/{id}`, `/api/v1/billing/discount-links`).
 - `/demos`: Pipeline table + slide-over modal + status/notes update (`GET /api/v1/admin/demo-bookings`, `PUT .../status`).
 - `/webinars`: Filter (`ALL`, `REGISTERED`, `ATTENDED`, `CERTIFICATE_DISPATCHED`), preview & single/batch certificate dispatch (`GET/POST /api/webinars`).
@@ -36,7 +36,7 @@ Exhaustive QA specification for **Admin / Agent / Support** (`admin/` + `service
 3. Users & Profiles (`/intelligence/profile/{id}`, `/api/v1/users/profiles/bulk`, `/api/v1/users{,/{id}}`)
 4. Tenants & Admin (`/api/public/tenant/resolve`, `/api/v1/admin/{stats,payouts,plans,invoices,agents}`, `/api/v1/tenants/{id}/{hierarchy,update,provision-dva,branding,custom-domain,verify,roles,sessions,classes,subjects}`)
 5. Family & Academics Graph (`/api/v1/family/*`, `/api/v1/{sessions,terms,classes,sections,subjects,curriculums,enrollments,assignments}`)
-6. Subscriptions, AI Credits, Voice Wallets, Entitlements, Central Checkout & Paystack (`/api/v1/subscriptions/{limits,entitlements/check,ai-credits/consume,voice/{wallet,check,consume,topup},packs/checkout}`, `/api/v1/billing/*`, `/api/v1/checkout/{quote,sessions,sessions/{reference},sessions/{reference}/verify}`, `/api/v1/admin/payments/{intents,{reference}/refund,{reference}/retry-fulfillment}`, `/api/v1/payments/{initialize,verify}`, `/api/webhooks/paystack`)
+6. Subscriptions, AI Credits, Voice Wallets, Entitlements, Central Checkout & Paystack (`/api/v1/subscriptions/{limits,entitlements/check,ai-credits/consume,voice/{wallet,check,consume,topup},packs/checkout}`, `/api/v1/billing/*`, `/api/v1/admin/plans/seed`, `/api/v1/checkout/{quote,sessions,sessions/{reference},sessions/{reference}/verify}`, `/api/v1/admin/payments/{intents,{reference}/refund,{reference}/retry-fulfillment}`, `/api/v1/payments/{initialize,verify}`, `/api/webhooks/paystack`)
 7. Agents, Blog CMS & Support (`/api/v1/agent/dashboard`, `/api/v1/agents/{id}/*`, `/api/v1/cms/blog/*`, `/api/v1/support/*`)
 8. PuzzlePRO Orgs/Players & Demo Bookings (`/api/v1/{organisations,centres,groups,player/*,embed/*,public/demo-booking,admin/demo-bookings}`)
 9. CampusPRO Tenant-Isolated Mirror (`/api/v1/campus/*`)
@@ -106,3 +106,4 @@ Exhaustive QA specification for **Admin / Agent / Support** (`admin/` + `service
   4. **Outbox & Specialist Receivers:** Verify `payment_outbox_events` (`StartPaymentOutboxWorker`) dispatches signed (`X-Internal-Payment-Signature` HMAC-SHA256 / `X-Internal-Secret`) `POST /api/internal/payments/settled` to `service_campuspro`, `service_classroompro`, `service_tutorspro`, and `service_coursespro` with retries.
   5. **Admin Finance:** Verify `GET /api/v1/admin/payments/intents`, `POST /api/v1/admin/payments/{reference}/refund`, and `POST /api/v1/admin/payments/{reference}/retry-fulfillment`.
 - **Shared Frontend Callback:** `landing_page` `/checkout/callback?reference=...&return_to=...` renders verified breakdown, fulfillment status, and return link.
+- **Canonical Plan Seeding & Hard Limit Enforcement:** `service_users` auto-seeds the 33 canonical plans on startup (`EnsureDefaultPlansSeeded`), counts students/teachers across `user_tenant_roles` and `campus_class_students`/`campus_staff`, `service_campuspro` enforces `402 PLAN_LIMIT_EXCEEDED` on branches/students/teachers, and `service_resultspro` enforces `402 AI_CREDITS_EXHAUSTED` on OCR/Audit/Comments/Intelligence.

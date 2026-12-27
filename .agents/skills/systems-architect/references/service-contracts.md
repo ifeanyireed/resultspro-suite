@@ -66,6 +66,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
   - `/v1/campus/attendance/{clock,rollcall}`, `/v1/campus/homework`
   - `POST /api/v1/campus/student/{exeat,facility-report,clinic-appointment,library-reserve}`
   - `POST /api/internal/payments/settled` (HMAC-SHA256 `X-Internal-Payment-Signature` receiver from `service_users` outbox to mark `campus_fee_invoices` paid)
+  - Plan limit guard (`handlers/subscription_guard.go`): enforces `402 PLAN_LIMIT_EXCEEDED` via `service_users` `/api/v1/subscriptions/limits` on branch, student, and teaching-staff creation (`ENFORCE_SUBSCRIPTION_LIMITS=strict` fails closed)
 
 ---
 
@@ -86,7 +87,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 **Role**: Assessment consolidation, broadsheets, PDF report cards, SHA-256 scratch cards, AI marksheet OCR / audit / remarks.
 
 - **Key Tables**: `res_instances`, `res_student_results`, `res_scratch_card_batches`, `res_scratch_cards`.
-- *(See `release-and-audit-state.md` for current decoupling gaps with `service_campuspro` and `service_users` AI credits.)*
+- **AI Credit Enforcement (`handlers/ai_credits_guard.go`)**: Enforces `402 AI_CREDITS_EXHAUSTED` via `service_users` `POST /api/v1/subscriptions/ai-credits/consume` on OCR (`5`), AI Audit (`10`), Comment Studio (`1`), and Intelligence Query (`1`; `ENFORCE_AI_CREDITS=strict` fails closed).
 
 ---
 
@@ -109,3 +110,4 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 - **`service_coursespro` (Go Gin + Gorilla WS, `:8080`)**: BuilderOS (`crs_*` tables, `db.WithTenant(c)` via `X-Tenant-Domain`), plus `POST /api/internal/payments/settled` (HMAC-SHA256 `X-Internal-Payment-Signature` enrollment activation receiver from `service_users` outbox). Planned 4-phase migration (`coursespro/ARCHITECTURE_MIGRATION_PLAN.md`): edge `x-tenant-slug` injection, React Query, stateless JWT `tenants` claims (eliminating per-request `/auth/introspect`), and Neon Postgres RLS (`SET LOCAL app.current_tenant = $1`).
 - **`service_examspro` (Go Gin + Melody WS, `:8080`)**: CBT engine, question banks, `gemini-1.5-flash` AI study assistant, coin economy (`-5` topic, `-2` chat/ask, `-3` hint, `+1/+3/+15` quiz/streak, `+25` referral), live battle rooms.
 - **`service_users` Central Account & SSO Handoff**: `POST /api/v1/auth/sso-code` (60s single-use Redis token), `POST /api/v1/auth/sso-exchange`, `GET /api/v1/account/overview` (strictly JWT `sub`-scoped profile, workspaces, cross-app subscriptions, `payment_intents`, and referral wallet), `POST /api/v1/account/subscriptions/cancel` (step-up TOTP/password verified).
+- **`service_users` Canonical Plans Seeder**: Startup `EnsureDefaultPlansSeeded` + `POST /api/v1/admin/plans/seed` (`33` canonical plans across 10 modules).

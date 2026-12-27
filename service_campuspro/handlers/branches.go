@@ -252,6 +252,10 @@ func HandleCampusBranches(w http.ResponseWriter, r *http.Request) {
 			JSONError(w, http.StatusBadRequest, "Campus name is required")
 			return
 		}
+		if allowed, limitPayload := checkCampusPlanLimit(r, tenantID, "campuses"); !allowed {
+			JSONResponse(w, http.StatusPaymentRequired, limitPayload)
+			return
+		}
 		req.Code = strings.ToUpper(strings.TrimSpace(req.Code))
 		if req.Code == "" {
 			req.Code = strings.ToUpper(req.Name[:minInt(4, len(req.Name))])
@@ -349,6 +353,10 @@ func HandleCampusBranches(w http.ResponseWriter, r *http.Request) {
 		req.Name = strings.TrimSpace(req.Name)
 		if req.Name == "" {
 			JSONError(w, http.StatusBadRequest, "Campus name is required")
+			return
+		}
+		if allowed, limitPayload := checkCampusPlanLimit(r, tenantID, "campuses"); !allowed {
+			JSONResponse(w, http.StatusPaymentRequired, limitPayload)
 			return
 		}
 		req.Code = strings.ToUpper(strings.TrimSpace(req.Code))

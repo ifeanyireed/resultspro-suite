@@ -42,7 +42,7 @@ Shared `CampusProContext.tsx` preloads CampusPRO summary, branches, classes/arms
   - `POST /api/v1/results/scores` (must invalidate broadsheet, section broadsheet, student result, and analytics Redis caches).
   - `GET /api/v1/results/instances/:instanceId/students/:studentId` (2h Redis cache), `GET .../broadsheet?section_id=`, `GET .../sections/:sectionId/broadsheet` (1h Redis cache), `GET .../analytics` (1h Redis cache).
   - `POST /api/v1/cards/generate` (returns plaintext PINs once), `GET /api/v1/cards/batches`, `GET /api/v1/cards/history`.
-  - `POST /api/v1/results/ocr/extract`, `POST /api/v1/results/instances/:instanceId/audit`, `POST /api/v1/results/comments/generate`, `POST /api/v1/results/intelligence/query`, `GET /api/v1/results/officer/readiness`.
+  - `POST /api/v1/results/ocr/extract` (`5` AI credits), `POST /api/v1/results/instances/:instanceId/audit` (`10` AI credits), `POST /api/v1/results/comments/generate` (`1` AI credit), `POST /api/v1/results/intelligence/query` (`1` AI credit) — each enforces `service_users` `/api/v1/subscriptions/ai-credits/consume` via `enforceAndConsumeAICredits` (`402 AI_CREDITS_EXHAUSTED`), plus `GET /api/v1/results/officer/readiness`.
 
 ---
 

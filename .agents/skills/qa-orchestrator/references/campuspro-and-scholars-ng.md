@@ -73,6 +73,7 @@ Exhaustive QA specification for **CampusPRO** (`service_campuspro`) and **Schola
 - **Official Exam Score Ledger (`handlers/exam_scores.go`):** `POST /api/v1/campus/exam-scores/sync`, `GET /api/v1/campus/exam-scores/official` (consumed by ClassroomPRO & ResultsPRO).
 - **Voice AI Tool Hooks (`handlers/voice_tools.go`):** `GET/POST /api/v1/campus/fees/payment-promises`, `POST /api/v1/campus/voice/verify-parent`, `GET /api/v1/campus/voice/school-brief`, `GET /api/public/campus/voice/school-brief`.
 - **Central Payment Settlement (`handlers/internal_payments.go`):** `POST /api/internal/payments/settled` verifying HMAC-SHA256 `X-Internal-Payment-Signature` / `X-Internal-Secret` to settle `campus_fee_invoices`.
+- **Subscription Limit Enforcement (`handlers/subscription_guard.go`):** `POST /api/v1/campus/branches` (`campuses`), `POST /api/v1/campus/classes/arms/students` (`students`), and `POST /api/v1/campus/staff` (`teachers` when `cadre=TEACHING`) check `service_users` `/api/v1/subscriptions/limits` and return `402 PLAN_LIMIT_EXCEEDED` when plan caps are reached.
 
 ---
 

@@ -9,6 +9,7 @@ import (
 
 	"service_users.resultspro.ng/models"
 	"service_users.resultspro.ng/services"
+	"service_users.resultspro.ng/utils"
 )
 
 func TestComputeCheckoutQuoteBreakdown(t *testing.T) {
@@ -177,5 +178,27 @@ func TestOnboardingCanonicalPlanPricing(t *testing.T) {
 	}
 	if resp.Breakdown.BaseAmountKobo != 1200000 {
 		t.Fatalf("expected 1200000 kobo (12,000 NGN), got %d", resp.Breakdown.BaseAmountKobo)
+	}
+}
+
+func TestCanonicalPlansCatalogAndLimitMapping(t *testing.T) {
+	plans := services.CanonicalPlans()
+	if len(plans) != 33 {
+		t.Fatalf("expected 33 canonical plans, got %d", len(plans))
+	}
+
+	free := utils.SubHelper.GetPlanLimits("FREE_500")
+	if free.MaxStudents != 500 || free.MaxTeachers != 50 || free.MaxCampuses != 1 || free.MonthlyAICredits != 100 {
+		t.Fatalf("unexpected FREE_500 limits: %+v", free)
+	}
+
+	pro := utils.SubHelper.GetPlanLimits("SCALE")
+	if pro.MaxStudents != 2000 || pro.MaxTeachers != 300 || pro.MaxCampuses != 1 || pro.MonthlyAICredits != 1000 {
+		t.Fatalf("unexpected SCALE limits: %+v", pro)
+	}
+
+	ent := utils.SubHelper.GetPlanLimits("MULTI-CAMPUS INSTITUTIONAL")
+	if ent.MaxStudents != 999999 || ent.MaxTeachers != 999999 || ent.MaxCampuses != 999999 || ent.MonthlyAICredits != 5000 {
+		t.Fatalf("unexpected MULTI-CAMPUS limits: %+v", ent)
 	}
 }

@@ -48,6 +48,7 @@ func main() {
 					&models.PaymentOutboxEvent{},
 					&models.PaymentLedgerEntry{},
 				)
+				services.EnsureDefaultPlansSeeded(db.GormDB)
 				go services.StartPaymentOutboxWorker(context.Background())
 			}
 			handlers.EnsureBlogSchema()
@@ -469,6 +470,7 @@ func main() {
 	mux.HandleFunc("GET /api/v1/subscriptions/entitlements", middleware.RequireAuth(handlers.HandleListUserPackEntitlements))
 	mux.HandleFunc("POST /api/v1/subscriptions/packs/checkout", middleware.RequireAuth(handlers.HandleCheckoutPackOrWorld))
 	mux.HandleFunc("GET /api/v1/billing/plans", handlers.HandleGetPlans)
+	mux.HandleFunc("POST /api/v1/admin/plans/seed", middleware.RequireRole("super-admin", "platform-admin")(handlers.HandleSeedCanonicalPlans))
 	mux.HandleFunc("POST /api/v1/billing/initialize", handlers.HandleInitializePayment)
 	mux.HandleFunc("POST /api/v1/billing/plans", handlers.HandleCreatePlan)
 	mux.HandleFunc("PUT /api/v1/billing/plans/{id}", handlers.HandleUpdatePlan)

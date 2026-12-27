@@ -24,6 +24,9 @@ func resolveAITenantID(c *gin.Context) string {
 // ExtractMarksheetOCR processes multi-sheet handwritten marksheet photos and reconciles against CampusPRO roster
 func ExtractMarksheetOCR(c *gin.Context) {
 	tenantID := resolveAITenantID(c)
+	if !enforceAndConsumeAICredits(c, tenantID, "RESULTSPRO_OCR_EXTRACT", 5) {
+		return
+	}
 	campusID := c.DefaultQuery("campus_id", "")
 	armID := strings.TrimSpace(c.Query("arm_id"))
 	className := strings.TrimSpace(c.Query("class_name"))
@@ -193,6 +196,9 @@ func intPtr(v int) *int {
 // RunAIResultAudit audits official scores and attendance from CampusPRO before result publication
 func RunAIResultAudit(c *gin.Context) {
 	tenantID := resolveAITenantID(c)
+	if !enforceAndConsumeAICredits(c, tenantID, "RESULTSPRO_AI_AUDIT", 10) {
+		return
+	}
 	instanceID := c.Param("instanceId")
 
 	// Load real branches and students from CampusPRO
@@ -404,6 +410,9 @@ func RunAIResultAudit(c *gin.Context) {
 // GenerateAITeacherComments drafts report-card comments combining CampusPRO scores, attendance & ClassroomPRO topic gaps
 func GenerateAITeacherComments(c *gin.Context) {
 	tenantID := resolveAITenantID(c)
+	if !enforceAndConsumeAICredits(c, tenantID, "RESULTSPRO_COMMENT_STUDIO", 1) {
+		return
+	}
 	var input struct {
 		Role      string `json:"role"`
 		Tone      string `json:"tone"`
@@ -531,6 +540,9 @@ func firstBranchName(b []intelBranchMetric, idx int) string {
 // QueryPerformanceIntelligence answers natural-language questions using CampusPRO branches, subjects, and student records
 func QueryPerformanceIntelligence(c *gin.Context) {
 	tenantID := resolveAITenantID(c)
+	if !enforceAndConsumeAICredits(c, tenantID, "RESULTSPRO_INTELLIGENCE_QUERY", 1) {
+		return
+	}
 
 	var schoolName string
 	_ = db.DB.QueryRow(`SELECT COALESCE(name, 'Greenwood High Academy') FROM tenants WHERE id = ?`, tenantID).Scan(&schoolName)
