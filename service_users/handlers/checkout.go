@@ -100,26 +100,32 @@ func selectTenantSettlement(tenant *models.Tenant, defaultSecret string) (settle
 func canonicalOnboardingPlanNaira(appMod, resourceID string) (string, float64, bool) {
 	mod := strings.ToLower(strings.TrimSpace(appMod))
 	res := strings.ToLower(strings.TrimSpace(resourceID))
+	switch res {
+	case "free", "free_500", "free 500":
+		return "FREE", 0, true
+	case "family_plus", "family plus":
+		return "FAMILY PLUS", 5000, true
+	case "school_pro", "school pro", "scale", "scale campus":
+		return "SCHOOL PRO", 65000, true
+	case "enterprise", "multi-campus", "multi-campus institutional":
+		return "ENTERPRISE", 180000, true
+	case "academy":
+		return "ACADEMY", 35000, true
+	}
 	switch mod {
-	case "scholars_ng":
+	case "scholars_ng", "suite":
 		switch res {
-		case "free":
-			return "FREE", 0, true
 		case "basic":
-			return "BASIC", 50000, true
+			return "SCHOOL PRO", 65000, true
 		case "pro":
-			return "PRO", 150000, true
+			return "SCHOOL PRO", 65000, true
+		case "premium":
+			return "ENTERPRISE", 180000, true
 		}
 	case "familyhub":
 		switch res {
-		case "free":
-			return "FREE", 0, true
-		case "basic":
-			return "BASIC", 5000, true
-		case "pro":
-			return "PRO", 12000, true
-		case "premium":
-			return "PREMIUM", 20000, true
+		case "basic", "pro", "premium":
+			return "FAMILY PLUS", 5000, true
 		}
 	}
 	return "", 0, false
@@ -325,7 +331,9 @@ func HandleCreateCheckoutSession(w http.ResponseWriter, r *http.Request) {
 	userID := resolveUserIDFromRequest(r)
 	payType := strings.ToLower(strings.TrimSpace(input.PaymentType))
 	appMod := strings.ToLower(strings.TrimSpace(input.AppModule))
-	isOnboardingSub := (payType == "subscription" || payType == "") && (appMod == "scholars_ng" || appMod == "familyhub") && strings.TrimSpace(input.PayerEmail) != ""
+	isOnboardingSub := (payType == "subscription" || payType == "") &&
+		(appMod == "scholars_ng" || appMod == "familyhub" || appMod == "suite" || appMod == "coursespro") &&
+		strings.TrimSpace(input.PayerEmail) != ""
 	if userID == "" && payType != "school_fee" && !isOnboardingSub {
 		utils.JSONError(w, http.StatusUnauthorized, "Authentication required")
 		return

@@ -6,8 +6,44 @@ import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 
+const FALLBACK_ACADEMY_PLANS = [
+  {
+    name: 'ACADEMY',
+    monthly_price: 35000,
+    annual_price: 350000,
+    currency: '₦',
+    period: 'per month',
+    features: [
+      'Up to 1,000 Learners & 25 Courses',
+      '25 GB Protected S3 Video & Media Storage (500 MB max/file)',
+      'Custom Academy Domain & Certificate Generation',
+      'BYO Paystack or Managed DVA Split Settlement',
+      'Isolated from CampusPRO',
+    ],
+    cta: 'Launch Academy',
+    highlight: true,
+    redirectUrl: '/signup',
+  },
+  {
+    name: 'ENTERPRISE',
+    monthly_price: 180000,
+    annual_price: 432000,
+    currency: '₦',
+    period: 'per term',
+    features: [
+      'Unlimited Learners & Unlimited Courses',
+      '100 GB Protected S3 Storage (2 GB max/file)',
+      'White-Label Certificates & Custom Domain',
+      'Dedicated Account Manager & Priority SLA',
+    ],
+    cta: 'Contact Sales',
+    highlight: false,
+    redirectUrl: '/signup',
+  },
+];
+
 export default function PlatformPricingPage() {
-  const [plans, setPlans] = useState<any[]>([]);
+  const [plans, setPlans] = useState<any[]>(FALLBACK_ACADEMY_PLANS);
   const [loading, setLoading] = useState(true);
   const [isAnnual, setIsAnnual] = useState(false);
 
@@ -19,23 +55,31 @@ export default function PlatformPricingPage() {
         if (res.ok) {
           const responseData = await res.json();
           const data = responseData.plans || responseData || [];
-          if (Array.isArray(data)) {
-            // Filter on frontend as a fallback in case backend hasn't updated yet
-            const filteredData = data.filter(p => 
-              p.app_module && p.app_module.toLowerCase() === 'coursespro'
+          if (Array.isArray(data) && data.length > 0) {
+            const filteredData = data.filter(
+              (p) =>
+                (p.app_module && p.app_module.toLowerCase() === 'coursespro') ||
+                (p.name && p.name.toUpperCase() === 'ENTERPRISE')
             );
-            
-            setPlans(filteredData.map(p => ({
-              name: p.name,
-              monthly_price: p.monthly_price || p.price || 0,
-              annual_price: p.annual_price || ((p.monthly_price || p.price || 0) * 11),
-              currency: p.currency === 'USD' ? '$' : '₦',
-              period: p.period || 'per month',
-              features: (typeof p.features === 'string' && p.features.startsWith('[')) ? JSON.parse(p.features) : (p.features || []),
-              cta: p.ctaText || 'Get Started',
-              highlight: p.highlight,
-              redirectUrl: p.redirect_url || '/signup'
-            })));
+
+            if (filteredData.length > 0) {
+              setPlans(
+                filteredData.map((p) => ({
+                  name: p.name,
+                  monthly_price: p.monthly_price || p.price || 0,
+                  annual_price: p.annual_price || (p.monthly_price || p.price || 0) * 11,
+                  currency: p.currency === 'USD' ? '$' : '₦',
+                  period: p.period || 'per month',
+                  features:
+                    typeof p.features === 'string' && p.features.startsWith('[')
+                      ? JSON.parse(p.features)
+                      : p.features || [],
+                  cta: p.cta_text || p.ctaText || 'Get Started',
+                  highlight: p.highlight,
+                  redirectUrl: p.redirect_url || '/signup',
+                }))
+              );
+            }
           }
         }
       } catch (err) {

@@ -85,13 +85,13 @@ func (s *SubscriptionHelper) GetPlanLimits(planName string) models.PlanLimits {
 			Features: []string{
 				"unlimited_students", "unlimited_teachers", "unlimited_results",
 				"multi_campus", "cross_branch_analytics",
-				"cbt_exams", "white_label_portal",
+				"cbt_exams", "white_label_portal", "voice_education",
 				"full_analytics", "bulk_sms_integration", "priority_support",
 				"data_export", "automated_backups", "custom_domain",
 				"monthly_ai_credits_5000",
 			},
 		}
-	case "pro", "scale", "scale campus", "growth", "growth academy", "digital campus pro", "school pro", "full campus erp", "additional students", "basic":
+	case "school_pro", "school pro", "pro", "scale", "scale campus", "growth", "growth academy", "digital campus pro", "full campus erp", "additional students", "basic":
 		return models.PlanLimits{
 			MaxStudents:       2000,
 			MaxTeachers:       300,
@@ -102,12 +102,42 @@ func (s *SubscriptionHelper) GetPlanLimits(planName string) models.PlanLimits {
 			MaxFileSizeMB:     500,
 			Features: []string{
 				"up_to_2000_students", "up_to_300_teachers", "up_to_2000_results",
-				"single_campus", "full_analytics",
+				"single_campus", "white_label_portal", "custom_domain", "full_analytics",
 				"bulk_sms_integration", "standard_support", "data_export",
 				"monthly_ai_credits_1000",
 			},
 		}
-	default: // Free Tier: ResultsPRO & CampusPRO free for first 500 students (1 campus), 0 free scratch cards
+	case "academy":
+		return models.PlanLimits{
+			MaxStudents:       1000,
+			MaxTeachers:       50,
+			MaxResultsPerTerm: 1000,
+			MaxCampuses:       1,
+			MonthlyAICredits:  500,
+			StorageGB:         25,
+			MaxFileSizeMB:     500,
+			Features: []string{
+				"up_to_1000_students", "up_to_25_courses", "custom_domain",
+				"protected_s3_playback", "byo_paystack",
+				"monthly_ai_credits_500",
+			},
+		}
+	case "family_plus", "family plus":
+		return models.PlanLimits{
+			MaxStudents:       5,
+			MaxTeachers:       0,
+			MaxResultsPerTerm: 500,
+			MaxCampuses:       1,
+			MonthlyAICredits:  100,
+			StorageGB:         5,
+			MaxFileSizeMB:     250,
+			Features: []string{
+				"up_to_5_wards", "puzzlepro_all_worlds", "ad_free_studio",
+				"classroompro_study_packs", "examspro_premium", "voice_learning",
+				"monthly_ai_credits_100",
+			},
+		}
+	default: // FREE: CampusPRO/ResultsPRO free up to 500 students (1 campus), 0 free scratch cards
 		return models.PlanLimits{
 			MaxStudents:       500,
 			MaxTeachers:       50,

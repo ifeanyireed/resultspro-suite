@@ -58,7 +58,7 @@ export default function ParentOnboarding() {
     siblings: [] as { name: string; admissionNumber: string; class: string }[],
     
     // Step 5: Payment
-    paymentOption: 'PRO' as string,
+    paymentOption: 'FAMILY_PLUS' as string,
     scratchCardPin: '',
   });
 
@@ -353,7 +353,7 @@ export default function ParentOnboarding() {
 
       const session = await createCheckoutSession(
         {
-          app_module: 'familyhub',
+          app_module: 'suite',
           payment_type: 'subscription',
           resource_id: formData.paymentOption,
           billing_cycle: 'monthly',
@@ -1222,10 +1222,8 @@ export default function ParentOnboarding() {
                 <div className={cardStyle} style={{ boxShadow: '0 30px 60px rgba(0,0,0,0.02)', borderRadius: '4px', padding: '2.5rem', margin: '0 auto', maxWidth: '800px', width: '100%', backgroundColor: '#ffffff' }}>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8" style={{ marginBottom: '2.5rem' }}>
                     {[
-                      { id: 'FREE', name: 'FREE', price: '₦0', period: 'forever', desc: '1 Student Profile • Basic View' },
-                      { id: 'BASIC', name: 'BASIC', price: '₦5,000', period: 'per month', desc: '1 Student Tracking • Full Access' },
-                      { id: 'PRO', name: 'PRO', price: '₦12,000', period: 'per month', desc: 'Up to 3 Students • AI Insights', highlight: true },
-                      { id: 'PREMIUM', name: 'PREMIUM', price: '₦20,000', period: 'per month', desc: 'Up to 5 Students • Expert Consult' }
+                      { id: 'FREE', name: 'FREE', price: '₦0', period: 'forever', desc: '1 Child Profile • Parent Portal & World 1 Preview' },
+                      { id: 'FAMILY_PLUS', name: 'FAMILY PLUS', price: '₦5,000', period: 'per month', desc: 'Up to 5 Children • All 6 PuzzlePRO Worlds, Study Packs & ExamsPRO', highlight: true }
                     ].map((plan) => (
                       <button
                         key={plan.id}

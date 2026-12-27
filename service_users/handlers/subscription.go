@@ -338,11 +338,18 @@ func HandleCheckSubscriptionLimits(w http.ResponseWriter, r *http.Request) {
 
 // HandleGetPlans returns all available subscription plans with pricing and features
 func HandleGetPlans(w http.ResponseWriter, r *http.Request) {
-	appModule := r.URL.Query().Get("app_module")
-	
+	appModule := strings.TrimSpace(r.URL.Query().Get("app_module"))
+
 	query := db.GormDB.Where("is_active = ?", true)
 	if appModule != "" {
-		query = query.Where("app_module = ?", appModule)
+		switch strings.ToLower(appModule) {
+		case "coursespro":
+			query = query.Where("LOWER(app_module) = ? OR UPPER(name) = ?", "coursespro", "ENTERPRISE")
+		case "puzzlepro", "scholars_ng", "familyhub", "resultspro", "campuspro", "classroompro", "examspro", "tutorspro", "suite":
+			query = query.Where("LOWER(app_module) IN ?", []string{"suite", strings.ToLower(appModule)})
+		default:
+			query = query.Where("LOWER(app_module) = ?", strings.ToLower(appModule))
+		}
 	}
 
 	var plans []models.Plan
@@ -368,7 +375,8 @@ func HandleSeedCanonicalPlans(w http.ResponseWriter, r *http.Request) {
 		utils.JSONError(w, http.StatusInternalServerError, "Database unavailable")
 		return
 	}
-	inserted, err := services.SeedCanonicalPlans(db.GormDB, false)
+	overwrite := strings.EqualFold(strings.TrimSpace(r.URL.Query().Get("reset")), "true")
+	inserted, err := services.SeedCanonicalPlans(db.GormDB, overwrite)
 	if err != nil {
 		utils.JSONError(w, http.StatusInternalServerError, "Failed to seed plans: "+err.Error())
 		return

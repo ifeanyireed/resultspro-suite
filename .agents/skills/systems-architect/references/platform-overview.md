@@ -63,24 +63,22 @@ All subscription handlers, checkout sessions, Paystack webhooks, pack/world enti
   - Single-source profile, TOTP MFA (`/api/v1/auth/mfa/{setup,verify,disable,challenge}`), cross-app subscriptions (`GET /api/v1/account/overview`, step-up verified `POST /api/v1/account/subscriptions/cancel`), and payment history (`payment_intents`) + referral wallet.
   - Cross-domain apps (`ClassroomPRO`, `TutorsPRO`, `ExamsPRO`, `PuzzlePRO`, `CoursesPRO`) link via single-use 60s Redis SSO handoff codes (`POST /api/v1/auth/sso-code` -> `POST /api/v1/auth/sso-exchange`) with allowlisted `return_to` redirects.
 
-- **Canonical Billing Plans Catalog (33 Plans Across 10 Modules — `service_users/services/plan_seeder.go`)**:
-  - Auto-seeded at `service_users` startup when `plans` is empty (`EnsureDefaultPlansSeeded`) and manually re-seedable via `POST /api/v1/admin/plans/seed` (`super-admin`/`platform-admin`).
+- **Canonical Billing Plans Catalog (5 Plans + Free Agents + Pay-As-You-Go Add-Ons — `service_users/services/plan_seeder.go`)**:
+  - Auto-seeded at `service_users` startup when `plans` is empty (`EnsureDefaultPlansSeeded`) and manually re-seedable via `POST /api/v1/admin/plans/seed` (`?reset=true` replaces legacy rows; `super-admin`/`platform-admin`).
 
-| `app_module` | Plans (`name` — price / billing) | Key Limits |
-| :--- | :--- | :--- |
-| **`scholars_ng`** (3) | `FREE 500` (₦0), `SCALE CAMPUS` (₦65,000/term · ₦715k/yr), `MULTI-CAMPUS INSTITUTIONAL` (₦180,000/term · ₦1.98M/yr) | `500` / `2,000` / `unlimited` students; `1` / `1` / `unlimited` campuses; `100` / `1,000` / `5,000` AI credits |
-| **`FamilyHub`** (4) | `FREE` (₦0), `BASIC` (₦5,000/mo), `PRO` (₦12,000/mo), `PREMIUM` (₦20,000/mo) | `1` / `1` / `3` / `5` students |
-| **`AgentNetwork`** (3) | `BASIC` (₦10,000/mo), `PRO` (₦30,000/mo), `PREMIUM` (₦100,000/mo) | `5` / `20` / `unlimited` schools |
-| **`ResultsPRO`** (3) | `FREE 500` (₦0), `ADDITIONAL STUDENTS` (₦35,000/term), `MULTI-CAMPUS` (₦165,000/term) | `500` / `2,000` / `unlimited` students; `100` / `1,000` / `5,000` AI credits |
-| **`CampusPRO`** (3) | `FREE 500` (₦0), `FULL CAMPUS ERP` (₦75,000/term), `MULTI-CAMPUS GROUP` (₦180,000/term) | `500` / `2,000` / `unlimited` students; `100` / `1,000` / `5,000` AI credits |
-| **`ExamsPRO`** (3) | `STARTER COIN PACK` (₦1,000 one-time), `SCHOLAR COIN PACK` (₦3,000 one-time), `ICAN EXAM PACK` (₦7,000/pack) | Coins & ICAN diet access |
-| **`ClassroomPRO`** (2) | `SINGLE STUDY PACK` (₦2,000/pack), `GROUP STUDY PACK` (₦15,000/pack/term) | `1` student / `500` group students |
-| **`PuzzlePRO`** (6) | `SINGLE WORLD PACK` (₦1,000), `GROUP WORLD PACK` (₦10,000/term), `SOLO` (₦1,500/mo), `FAMILY` (₦3,000/mo), `SCHOOL STARTER` (₦10,000/mo), `SCHOOL PRO` (₦25,000/mo) | `1` / `500` world packs; `1` / `5` / `500` / `unlimited` seats + iFrame embed |
-| **`CoursesPRO`** (3) | `STARTER` (₦15,000/mo), `PRO` (₦35,000/mo), `ENTERPRISE` (₦80,000/mo) | `100` / `1,000` / `unlimited` students; `5` / `25` / `100` GB S3 storage |
-| **`TutorsPRO`** (3) | `SOLO` (₦15/session), `FAMILY` (₦12/session), `SCHOOL STARTER` (₦10/session) | `1` / `3` / `500` seats |
+| # | Plan (`app_module`) | Target Buyer | Price | Enforced Quotas & Entitlements (`SubHelper`) |
+| :---: | :--- | :--- | :--- | :--- |
+| **1** | **`FREE`** (`suite`) | Small Schools, Parents (1 ward), Learners | **₦0 / forever** | `500` students · `50` teachers · `1` campus · `100` AI credits/mo · `5` GB · `0` free scratch cards · CampusPRO/ResultsPRO Core + World 1 preview |
+| **2** | **`FAMILY PLUS`** (`suite`) | Parents & Individual Learners | **₦5,000 / mo** *(₦50,000 / yr)* | `5` wards · `100` AI credits/mo · PuzzlePRO all 6 worlds (ad-free) · ClassroomPRO Study Packs + offline + Voice Tutor · ExamsPRO Premium + ICAN |
+| **3** | **`SCHOOL PRO`** (`suite`) | Single-Campus Schools | **₦65,000 / term** *(₦156,000 / yr)* | `2,000` students · `300` teachers · `1` campus · `1,000` AI credits/mo · `25` GB (`500` MB/file) · 21-module CampusPRO · ResultsPRO AI · PuzzlePRO iFrame Embed · Custom domain |
+| **4** | **`ENTERPRISE`** (`suite`) | Multi-Campus Schools & Institutions | **₦180,000 / term** *(₦432,000 / yr)* | `Unlimited` students/teachers/campuses · `5,000` AI credits/mo · `100` GB (`2` GB/file) · Cross-branch analytics · Voice AI + Voicebip PSTN · Priority SLA |
+| **5** | **`ACADEMY`** (`CoursesPRO`) | Standalone Training Academies | **₦35,000 / mo** *(₦350,000 / yr)* | `1,000` learners · `25` courses · `500` AI credits/mo · `25` GB S3 (`500` MB/file) · BYO Paystack / Managed DVA (isolated from CampusPRO) |
+
+  - **Agents:** Free commission-based partner onboarding (`/onboard/agent`, ₦0 subscription).
+  - **Pay-As-You-Go Add-Ons** (via `service_users` `POST /api/v1/checkout/sessions`): ResultsPRO Scratch Card batches, ExamsPRO Coin & ICAN packs, TutorsPRO session blocks, ClassroomPRO/PuzzlePRO individual packs, Voice AI minutes, and extra AI credits.
 
 - **Central Limit Normalization & Server-Side Enforcement Matrix**:
-  - `utils.SubHelper.GetPlanLimits` (`service_users/utils/subscription_helper.go`) normalizes plans into 3 quota buckets: **Free** (`500` students, `50` teachers, `1` campus, `100` AI credits/mo, `5` GB), **Scale/Pro** (`2,000` / `300` / `1` / `1,000` / `25` GB), and **Multi-Campus/Enterprise** (`unlimited` / `5,000` / `100` GB).
+  - `utils.SubHelper.GetPlanLimits` (`service_users/utils/subscription_helper.go`) maps the 5 canonical plans (`FREE`, `FAMILY PLUS`, `SCHOOL PRO`, `ENTERPRISE`, `ACADEMY`) plus legacy aliases (`scale`, `pro`, `growth`, `multi-campus`, `premium`, `basic`).
   - **`service_users`**: `countTenantStudents` & `countTenantTeachers` (max of `user_tenant_roles` and `campus_class_students`/`campus_staff`) feed `GET /api/v1/subscriptions/limits`, `POST /api/v1/subscriptions/ai-credits/consume` (`RequireTenantSubscription`), `GET /api/v1/subscriptions/entitlements/check`, and Voice AI wallet (`402`).
   - **`service_campuspro`**: `checkCampusPlanLimit` (`handlers/subscription_guard.go`) enforces `402 PLAN_LIMIT_EXCEEDED` on `POST /api/v1/campus/branches` (`campuses`), `POST /api/v1/campus/classes/arms/students` (`students`), and `POST /api/v1/campus/staff` (`teachers`, `cadre=TEACHING`; `ENFORCE_SUBSCRIPTION_LIMITS=strict` fails closed).
   - **`service_resultspro`**: `enforceAndConsumeAICredits` (`handlers/ai_credits_guard.go`) enforces `402 AI_CREDITS_EXHAUSTED` on OCR (`5`), AI Audit (`10`), Comment Studio (`1`), and Intelligence Query (`1`; `ENFORCE_AI_CREDITS=strict` fails closed).

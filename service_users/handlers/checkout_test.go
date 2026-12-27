@@ -144,61 +144,67 @@ func TestSelectTenantSettlement(t *testing.T) {
 }
 
 func TestOnboardingCanonicalPlanPricing(t *testing.T) {
-	// Tampered client amount=1 must be ignored in favor of authoritative 150,000 NGN for scholars_ng PRO
-	body := []byte(`{"app_module":"scholars_ng","payment_type":"subscription","resource_id":"PRO","amount":1}`)
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/checkout/quote", bytes.NewReader(body))
-	w := httptest.NewRecorder()
-	HandleCheckoutQuote(w, req)
-	if w.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
-	}
-	var resp struct {
-		Success   bool `json:"success"`
-		Breakdown struct {
-			BaseAmountKobo int64 `json:"base_amount_kobo"`
-		} `json:"breakdown"`
-	}
-	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
-		t.Fatalf("invalid json: %v", err)
-	}
-	if resp.Breakdown.BaseAmountKobo != 15000000 {
-		t.Fatalf("expected 15000000 kobo (150,000 NGN), got %d", resp.Breakdown.BaseAmountKobo)
+	assertQuote := func(appMod, resourceID string, expectedKobo int64) {
+		t.Helper()
+		body, _ := json.Marshal(map[string]interface{}{
+			"app_module":   appMod,
+			"payment_type": "subscription",
+			"resource_id":  resourceID,
+			"amount":       1, // tampered client amount must be ignored
+		})
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/checkout/quote", bytes.NewReader(body))
+		w := httptest.NewRecorder()
+		HandleCheckoutQuote(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s/%s expected 200, got %d: %s", appMod, resourceID, w.Code, w.Body.String())
+		}
+		var resp struct {
+			Breakdown struct {
+				BaseAmountKobo int64 `json:"base_amount_kobo"`
+			} `json:"breakdown"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("invalid json: %v", err)
+		}
+		if resp.Breakdown.BaseAmountKobo != expectedKobo {
+			t.Fatalf("%s/%s expected %d kobo, got %d", appMod, resourceID, expectedKobo, resp.Breakdown.BaseAmountKobo)
+		}
 	}
 
-	// familyhub PRO -> 12,000 NGN
-	fBody := []byte(`{"app_module":"familyhub","payment_type":"subscription","resource_id":"PRO","amount":1}`)
-	fReq := httptest.NewRequest(http.MethodPost, "/api/v1/checkout/quote", bytes.NewReader(fBody))
-	fW := httptest.NewRecorder()
-	HandleCheckoutQuote(fW, fReq)
-	if fW.Code != http.StatusOK {
-		t.Fatalf("expected 200 for familyhub, got %d: %s", fW.Code, fW.Body.String())
-	}
-	if err := json.Unmarshal(fW.Body.Bytes(), &resp); err != nil {
-		t.Fatalf("invalid json: %v", err)
-	}
-	if resp.Breakdown.BaseAmountKobo != 1200000 {
-		t.Fatalf("expected 1200000 kobo (12,000 NGN), got %d", resp.Breakdown.BaseAmountKobo)
-	}
+	assertQuote("suite", "SCHOOL_PRO", 6500000)
+	assertQuote("suite", "FAMILY_PLUS", 500000)
+	assertQuote("suite", "ENTERPRISE", 18000000)
+	assertQuote("CoursesPRO", "ACADEMY", 3500000)
 }
 
 func TestCanonicalPlansCatalogAndLimitMapping(t *testing.T) {
 	plans := services.CanonicalPlans()
-	if len(plans) != 33 {
-		t.Fatalf("expected 33 canonical plans, got %d", len(plans))
+	if len(plans) != 5 {
+		t.Fatalf("expected 5 canonical plans, got %d", len(plans))
 	}
 
-	free := utils.SubHelper.GetPlanLimits("FREE_500")
+	free := utils.SubHelper.GetPlanLimits("FREE")
 	if free.MaxStudents != 500 || free.MaxTeachers != 50 || free.MaxCampuses != 1 || free.MonthlyAICredits != 100 {
-		t.Fatalf("unexpected FREE_500 limits: %+v", free)
+		t.Fatalf("unexpected FREE limits: %+v", free)
 	}
 
-	pro := utils.SubHelper.GetPlanLimits("SCALE")
+	fam := utils.SubHelper.GetPlanLimits("FAMILY PLUS")
+	if fam.MaxStudents != 5 || fam.MonthlyAICredits != 100 {
+		t.Fatalf("unexpected FAMILY PLUS limits: %+v", fam)
+	}
+
+	pro := utils.SubHelper.GetPlanLimits("SCHOOL PRO")
 	if pro.MaxStudents != 2000 || pro.MaxTeachers != 300 || pro.MaxCampuses != 1 || pro.MonthlyAICredits != 1000 {
-		t.Fatalf("unexpected SCALE limits: %+v", pro)
+		t.Fatalf("unexpected SCHOOL PRO limits: %+v", pro)
 	}
 
-	ent := utils.SubHelper.GetPlanLimits("MULTI-CAMPUS INSTITUTIONAL")
+	acad := utils.SubHelper.GetPlanLimits("ACADEMY")
+	if acad.MaxStudents != 1000 || acad.StorageGB != 25 || acad.MonthlyAICredits != 500 {
+		t.Fatalf("unexpected ACADEMY limits: %+v", acad)
+	}
+
+	ent := utils.SubHelper.GetPlanLimits("ENTERPRISE")
 	if ent.MaxStudents != 999999 || ent.MaxTeachers != 999999 || ent.MaxCampuses != 999999 || ent.MonthlyAICredits != 5000 {
-		t.Fatalf("unexpected MULTI-CAMPUS limits: %+v", ent)
+		t.Fatalf("unexpected ENTERPRISE limits: %+v", ent)
 	}
 }

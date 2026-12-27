@@ -49,7 +49,7 @@ export default function SchoolOnboarding() {
     coverZoom: 1,
     coverRotate: 0,
     coverCropped: false,
-    paymentOption: 'PRO',
+    paymentOption: 'SCHOOL_PRO',
     referralCode: ''
   });
 
@@ -134,7 +134,7 @@ export default function SchoolOnboarding() {
       const idempotencyKey = `onboard_school_${tenantId}_${formData.paymentOption}_${Math.floor(Date.now() / 60000)}`;
 
       const session = await createCheckoutSession({
-        app_module: 'scholars_ng',
+        app_module: 'suite',
         payment_type: 'subscription',
         resource_id: formData.paymentOption,
         billing_cycle: 'monthly',
@@ -1554,12 +1554,11 @@ export default function SchoolOnboarding() {
                 <div style={{ height: '1.5rem' }} />
 
                 <div className={"bg-white border border-slate-200/60 p-6 md:p-8 relative"} style={{ boxShadow: '0 30px 60px rgba(0,0,0,0.02)', borderRadius: '4px', padding: '2.5rem', margin: '0 auto', maxWidth: '1000px', width: '100%', backgroundColor: '#ffffff' }}>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {[
-                      { id: 'FREE', name: 'FREE', price: '₦0', period: 'forever', desc: 'Branded Website • Basic Profile' },
-                      { id: 'BASIC', name: 'BASIC', price: '₦50,000', period: 'per term', desc: 'Up to 100 Students • App Access' },
-                      { id: 'PRO', name: 'PRO', price: '₦150,000', period: 'per term', desc: 'Up to 500 Students • AI Insights', highlight: true },
-                      { id: 'PREMIUM', name: 'PREMIUM', price: 'Custom', period: 'custom', desc: 'Unlimited Students • Multi-School' }
+                      { id: 'FREE', name: 'FREE', price: '₦0', period: 'forever', desc: 'Up to 500 Students • 1 Campus • 100 AI Credits' },
+                      { id: 'SCHOOL_PRO', name: 'SCHOOL PRO', price: '₦65,000', period: 'per term', desc: 'Up to 2,000 Students • Full 21-Module ERP + Embed', highlight: true },
+                      { id: 'ENTERPRISE', name: 'ENTERPRISE', price: '₦180,000', period: 'per term', desc: 'Unlimited Students & Campuses • Voice AI PSTN' }
                     ].map((plan) => (
                       <button
                         key={plan.id}
@@ -1634,7 +1633,7 @@ export default function SchoolOnboarding() {
                         type="button"
                         disabled={isPaystackProcessing}
                         onClick={() => {
-                          if (formData.paymentOption === 'FREE' || formData.paymentOption === 'PREMIUM') {
+                          if (formData.paymentOption === 'FREE') {
                             setPaymentSuccess(true);
                           } else {
                             triggerOnlinePayment();
@@ -1643,11 +1642,11 @@ export default function SchoolOnboarding() {
                         className="w-full bg-[#146ef5] hover:bg-[#0f56c9] text-white font-extrabold text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-60"
                         style={{ padding: '1.25rem', borderRadius: '1.5rem', marginTop: '1rem' }}
                       >
-                        {isPaystackProcessing ? 'Connecting to Paystack...' : formData.paymentOption === 'FREE' ? 'Activate Free Plan' : formData.paymentOption === 'PREMIUM' ? 'Submit Enterprise Request' : 'Proceed to Pay via Paystack'}
+                        {isPaystackProcessing ? 'Connecting to Paystack...' : formData.paymentOption === 'FREE' ? 'Activate Free Plan' : 'Proceed to Pay via Paystack'}
                       </button>
                     ) : (
                       <div className="border border-emerald-100 bg-emerald-50/20 flex items-center justify-center gap-2 text-xs font-black text-emerald-600 uppercase tracking-wider" style={{ padding: '1.25rem', borderRadius: '1.5rem', marginTop: '1rem' }} >
-                        <CheckCircle2 className="w-5 h-5" /> {formData.paymentOption === 'FREE' ? 'Free Plan Ready!' : formData.paymentOption === 'PREMIUM' ? 'Enterprise Request Sent!' : 'Payment Confirmed Successfully!'}
+                        <CheckCircle2 className="w-5 h-5" /> {formData.paymentOption === 'FREE' ? 'Free Plan Ready!' : 'Payment Confirmed Successfully!'}
                       </div>
                     )}
 

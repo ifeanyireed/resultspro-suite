@@ -5,140 +5,150 @@ import styles from '@/app/(marketing)/pricing/Pricing.module.css';
 import ScrollReveal from '@/components/ScrollReveal';
 import Link from 'next/link';
 
-const planTypes = ['School', 'Family', 'Agent'];
+const planTypes = ['School', 'Family', 'Academy', 'Agent'];
 const parsePrice = (priceStr: string) => parseInt(priceStr.replace(/[^0-9]/g, ''), 10) || 0;
 
-const plans = {
+const plans: Record<string, any[]> = {
   School: [
     {
-      name: 'SANDBOX PILOT',
+      name: 'FREE',
       price: '₦0',
       monthly_price: 0,
       annual_price: 0,
-      period: 'first term',
+      period: 'forever',
       features: [
-        'Up to 50 Active Students',
-        'ResultsPRO Automated CA1/CA2 & Broadsheets',
-        'CampusPRO Lite (Student & Class Directory)',
-        '50 Encrypted Result Scratch Card PINs',
-        'Instant Subdomain (school.scholars.ng)',
-        'PuzzlePRO Coding Preview (First 20 Quests)'
+        'Up to 500 Active Students & 50 Teachers (1 Campus)',
+        'CampusPRO Core (Admissions, Attendance & Website CMS)',
+        'ResultsPRO Core (CA1/CA2, Broadsheets & Report Cards)',
+        '100 Monthly AI Credits + 5 GB Storage',
+        'Scratch Cards, Tutor Sessions & World Packs Pay-As-You-Go',
       ],
-      cta: 'Start 1-Term Free Pilot',
-      highlight: false
+      cta: 'Start Free (Up to 500 Students)',
+      highlight: false,
+      redirectUrl: '/onboard/school',
     },
     {
-      name: 'GROWTH ACADEMY',
+      name: 'SCHOOL PRO',
       price: '₦65,000',
       monthly_price: 65000,
       annual_price: 156000,
       period: 'per term',
       features: [
-        'Up to 250 Active Students (~₦260/student/term)',
-        'ResultsPRO + ClassroomPRO + PuzzlePRO Starter',
-        'CampusPRO Core (Admissions, Attendance & Website CMS)',
-        '250 Encrypted Scratch Card PINs per Term',
-        'Custom School Crest, Theme & Principal Signature',
-        'Parent SMS/WhatsApp Alerts & Paystack Fee Collection'
+        '501–2,000 Active Students & 300 Teachers (1 Campus)',
+        'Full 21-Module CampusPRO ERP (Bursary, HR/Payroll, Timetable, Library & Fleet)',
+        'ResultsPRO AI OCR, Audit & Comments (1,000 Monthly AI Credits)',
+        'PuzzlePRO Ad-Free White-Label iFrame Embed & ClassroomPRO School Studio',
+        'Custom Institutional Domain (portal.school.edu.ng) & 25 GB Storage',
       ],
-      cta: 'Deploy Growth Academy',
-      highlight: false
+      cta: 'Deploy School Pro',
+      highlight: true,
+      redirectUrl: '/onboard/school',
     },
     {
-      name: 'DIGITAL CAMPUS PRO',
-      price: '₦135,000',
-      monthly_price: 135000,
-      annual_price: 324000,
+      name: 'ENTERPRISE',
+      price: '₦180,000',
+      monthly_price: 180000,
+      annual_price: 432000,
       period: 'per term',
       features: [
-        'Up to 750 Active Students (~₦180/student/term)',
-        'All 5 Specialist Apps Unlocked (ResultsPRO, ClassroomPRO, TutorsPRO, PuzzlePRO & CampusPRO)',
-        'Full CampusPRO ERP (Bursary, HR/Payroll, Timetable, Library, Inventory & Transport)',
-        'Custom Institutional Domain (portal.school.edu.ng)',
-        'Unlimited Encrypted Scratch Card PIN Batches',
-        'Dedicated 24/7 WhatsApp & Phone Priority SLA'
+        'Unlimited Students, Teachers & Multi-Campus Branches',
+        'Cross-Branch CampusPRO Analytics & Consolidated Bursary Telemetry',
+        'Voice AI Command Center + Voicebip PSTN Integration',
+        '5,000 Monthly AI Credits & 100 GB Storage (2 GB Max/File)',
+        'Dedicated Account Manager & Priority SLA',
       ],
-      cta: 'Deploy Pro Campus',
-      highlight: true
+      cta: 'Go Enterprise',
+      highlight: false,
+      redirectUrl: '/onboard/school',
     },
-    {
-      name: 'INSTITUTIONAL',
-      price: '₦350,000',
-      monthly_price: 350000,
-      annual_price: 840000,
-      period: 'per term',
-      features: [
-        'Unlimited Students & Multi-Campus Groups',
-        'Multi-Campus CampusPRO Command & Cross-Branch Analytics',
-        'All 5 Specialist Apps with Unlimited Student Seats',
-        'White-Label iOS & Android Mobile Apps under School Brand',
-        'Biometric Attendance & SUBEB/Ministry Compliance Exports',
-        'White-Glove Historical Migration & Dedicated Account Manager'
-      ],
-      cta: 'Book Institutional Briefing',
-      highlight: false
-    }
   ],
   Family: [
     {
       name: 'FREE',
       price: '₦0',
+      monthly_price: 0,
+      annual_price: 0,
       period: 'forever',
-      features: ['1 Student Profile', 'ResultsPRO Parent Portal', 'Community Access', 'Mobile App'],
+      features: [
+        '1 Child / Student Profile',
+        'ResultsPRO Parent Portal & ScholarsNG Mobile App',
+        'PuzzlePRO World 1 Preview & ClassroomPRO Free Notes',
+        'ExamsPRO Free Practice Tier',
+      ],
       cta: 'Join Free',
-      highlight: false
+      highlight: false,
+      redirectUrl: '/onboard/parent',
     },
     {
-      name: 'BASIC',
+      name: 'FAMILY PLUS',
       price: '₦5,000',
+      monthly_price: 5000,
+      annual_price: 50000,
       period: 'per month',
-      features: ['1 Student Tracking', 'Access to 4 Core Sub-apps', 'Detailed Progress Reports', 'Standard Support'],
-      cta: 'Choose Basic',
-      highlight: false
+      features: [
+        'Up to 5 Children / Wards under One Account',
+        'PuzzlePRO Full Access (All 6 Worlds / 636 Quests, Ad-Free)',
+        'ClassroomPRO Study Packs, Offline Sync & AI Voice Tutor',
+        'ExamsPRO Premium + ICAN Prep & Parent AI Result Interpreter',
+      ],
+      cta: 'Choose Family Plus',
+      highlight: true,
+      redirectUrl: '/onboard/parent',
+    },
+  ],
+  Academy: [
+    {
+      name: 'ACADEMY',
+      price: '₦35,000',
+      monthly_price: 35000,
+      annual_price: 350000,
+      period: 'per month',
+      features: [
+        'Standalone CoursesPRO BuilderOS Cohort LMS (Up to 1,000 Learners & 25 Courses)',
+        '25 GB Protected S3 Video & Media Storage (500 MB Max/File)',
+        'Custom Academy Domain, Certificates & Cohort Store',
+        'BYO Paystack or Managed DVA Split Settlement',
+        'Isolated from CampusPRO',
+      ],
+      cta: 'Launch Academy',
+      highlight: true,
+      redirectUrl: '/coursespro',
     },
     {
-      name: 'PRO',
-      price: '₦12,000',
-      period: 'per month',
-      features: ['Up to 3 Students', 'Full Ecosystem Access', 'Detailed AI Insights', 'Priority Support'],
-      cta: 'Go Pro',
-      highlight: true
+      name: 'ENTERPRISE',
+      price: '₦180,000',
+      monthly_price: 180000,
+      annual_price: 432000,
+      period: 'per term',
+      features: [
+        'Unlimited Learners & Unlimited Courses',
+        '100 GB Protected S3 Storage (2 GB Max/File)',
+        'White-Label Certificates & Custom Domain',
+        'Dedicated Account Manager & Priority SLA',
+      ],
+      cta: 'Go Enterprise',
+      highlight: false,
+      redirectUrl: '/demo',
     },
-    {
-      name: 'PREMIUM',
-      price: '₦20,000',
-      period: 'per month',
-      features: ['Up to 5 Students', 'Full Ecosystem Access', 'Weekly Expert Consult', 'Priority Support'],
-      cta: 'Get Premium',
-      highlight: false
-    }
   ],
   Agent: [
     {
-      name: 'BASIC',
-      price: '₦10,000',
-      period: 'per month',
-      features: ['Manage up to 5 Schools', 'Basic Commission Tracking', 'Marketing Materials', 'Email Support'],
-      cta: 'Become an Agent',
-      highlight: false
+      name: 'AGENT PARTNER',
+      price: '₦0',
+      monthly_price: 0,
+      annual_price: 0,
+      period: 'forever',
+      features: [
+        'Free to Join — Zero Monthly Subscription Fee',
+        'Dedicated Agent Portal & Referral Tracking Links',
+        'Earn Recurring Commissions on School Pro & Enterprise Signups',
+        'Direct Bank Payouts from Verified Ledger',
+      ],
+      cta: 'Become an Agent (Free)',
+      highlight: true,
+      redirectUrl: '/onboard/agent',
     },
-    {
-      name: 'PRO',
-      price: '₦30,000',
-      period: 'per month',
-      features: ['Manage up to 20 Schools', 'Advanced Analytics', 'Training Workshops', 'Priority Support'],
-      cta: 'Growth Plan',
-      highlight: true
-    },
-    {
-      name: 'PREMIUM',
-      price: '₦100,000',
-      period: 'per month',
-      features: ['Unlimited Schools', 'Master Agent Status', 'Team Management', 'Direct Executive Support'],
-      cta: 'Master Plan',
-      highlight: false
-    }
-  ]
+  ],
 };
 
 export default function PricingSection({ initialTab = 'School' }: { initialTab?: string }) {
@@ -156,10 +166,10 @@ export default function PricingSection({ initialTab = 'School' }: { initialTab?:
           const responseData = await res.json();
           const data = responseData.plans || responseData || [];
           if (Array.isArray(data) && data.length > 0) {
-            const grouped: Record<string, any[]> = { School: [], Family: [], Agent: [] };
+            const grouped: Record<string, any[]> = { School: [], Family: [], Academy: [], Agent: [...plans.Agent] };
             data.forEach((p: any) => {
               const cat = p.category || 'School';
-              if (grouped[cat] !== undefined) {
+              if (grouped[cat] !== undefined && cat !== 'Agent') {
                 const isTermPlan = (p.period || '').toLowerCase().includes('term');
                 const basePrice = p.monthly_price || p.price || 0;
                 grouped[cat].push({
@@ -172,21 +182,17 @@ export default function PricingSection({ initialTab = 'School' }: { initialTab?:
                     typeof p.features === 'string' && p.features.startsWith('[')
                       ? JSON.parse(p.features)
                       : p.features || [],
-                  cta: p.ctaText || 'Get Started',
+                  cta: p.cta_text || p.ctaText || 'Get Started',
                   highlight: p.highlight,
                   redirectUrl: p.redirect_url
                 });
               }
             });
             setDbPlans((prev) => ({
-              // Keep our updated School (ScholarsNG) term-aligned plans unless the backend explicitly returns term-aligned plans
-              School:
-                grouped['School'].length > 0 &&
-                grouped['School'].some((p) => String(p.period).toLowerCase().includes('term'))
-                  ? grouped['School']
-                  : prev.School,
+              School: grouped['School'].length > 0 ? grouped['School'] : prev.School,
               Family: grouped['Family'].length > 0 ? grouped['Family'] : prev.Family,
-              Agent: grouped['Agent'].length > 0 ? grouped['Agent'] : prev.Agent
+              Academy: grouped['Academy'].length > 0 ? grouped['Academy'] : prev.Academy,
+              Agent: prev.Agent,
             }));
           }
         }
@@ -338,7 +344,9 @@ export default function PricingSection({ initialTab = 'School' }: { initialTab?:
                         (activeTab === 'School'
                           ? '/onboard/school'
                           : activeTab === 'Family'
-                          ? '/onboard/family'
+                          ? '/onboard/parent'
+                          : activeTab === 'Academy'
+                          ? '/coursespro'
                           : '/onboard/agent')
                       }
                       className={`btn ${plan.highlight ? 'btn-primary' : 'btn-outline'} w-full mt-auto`}
@@ -349,6 +357,11 @@ export default function PricingSection({ initialTab = 'School' }: { initialTab?:
                 </ScrollReveal>
               );
             })}
+        </div>
+
+        <div className="mt-12 rounded-2xl border border-slate-200 bg-slate-50 px-6 py-5 text-center text-sm text-slate-600 max-w-4xl mx-auto">
+          <span className="font-bold text-slate-900">Pay-As-You-Go Add-Ons:</span>{' '}
+          ResultsPRO Scratch Card Batches · ExamsPRO Coin &amp; ICAN Packs · TutorsPRO Session Blocks · Voice AI Minutes · Extra AI Credits.
         </div>
       </div>
     </section>
