@@ -141,3 +141,41 @@ func TestSelectTenantSettlement(t *testing.T) {
 		t.Fatalf("unexpected platform fallback result: mode=%s sub=%s sec=%s err=%v", mode, sub, sec, err)
 	}
 }
+
+func TestOnboardingCanonicalPlanPricing(t *testing.T) {
+	// Tampered client amount=1 must be ignored in favor of authoritative 150,000 NGN for scholars_ng PRO
+	body := []byte(`{"app_module":"scholars_ng","payment_type":"subscription","resource_id":"PRO","amount":1}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/checkout/quote", bytes.NewReader(body))
+	w := httptest.NewRecorder()
+	HandleCheckoutQuote(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+	}
+	var resp struct {
+		Success   bool `json:"success"`
+		Breakdown struct {
+			BaseAmountKobo int64 `json:"base_amount_kobo"`
+		} `json:"breakdown"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("invalid json: %v", err)
+	}
+	if resp.Breakdown.BaseAmountKobo != 15000000 {
+		t.Fatalf("expected 15000000 kobo (150,000 NGN), got %d", resp.Breakdown.BaseAmountKobo)
+	}
+
+	// familyhub PRO -> 12,000 NGN
+	fBody := []byte(`{"app_module":"familyhub","payment_type":"subscription","resource_id":"PRO","amount":1}`)
+	fReq := httptest.NewRequest(http.MethodPost, "/api/v1/checkout/quote", bytes.NewReader(fBody))
+	fW := httptest.NewRecorder()
+	HandleCheckoutQuote(fW, fReq)
+	if fW.Code != http.StatusOK {
+		t.Fatalf("expected 200 for familyhub, got %d: %s", fW.Code, fW.Body.String())
+	}
+	if err := json.Unmarshal(fW.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("invalid json: %v", err)
+	}
+	if resp.Breakdown.BaseAmountKobo != 1200000 {
+		t.Fatalf("expected 1200000 kobo (12,000 NGN), got %d", resp.Breakdown.BaseAmountKobo)
+	}
+}

@@ -180,6 +180,12 @@ func main() {
 	mux.HandleFunc("/auth/mfa/challenge", handlers.HandleMFAChallenge)
 	mux.HandleFunc("/api/v1/auth/mfa/challenge", handlers.HandleMFAChallenge)
 
+	// Central Account Portal & Cross-Domain Single-Use SSO Handoff
+	mux.HandleFunc("POST /api/v1/auth/sso-code", handlers.HandleCreateSSOCode)
+	mux.HandleFunc("POST /api/v1/auth/sso-exchange", handlers.HandleExchangeSSOCode)
+	mux.HandleFunc("GET /api/v1/account/overview", handlers.HandleAccountOverview)
+	mux.HandleFunc("POST /api/v1/account/subscriptions/cancel", handlers.HandleCancelAccountSubscription)
+
 	// --- 2. Universal Handshake, Discovery & Profiles ---
 	mux.HandleFunc("/intelligence/profile/", handlers.HandleGetProfile)
 	mux.HandleFunc("/user/profiles", handlers.HandleGetBulkProfiles)

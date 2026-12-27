@@ -32,7 +32,7 @@ Exhaustive QA specification for **Admin / Agent / Support** (`admin/` + `service
 
 ### 4. `service_users` 10-Group API Verification
 1. Health (`/health`, `/api/health`)
-2. Central Auth & Account (`/api/v1/auth/{signup,login,admin-login,refresh,logout,logout-all,introspect,me,google,microsoft,send-phone-otp,verify-phone-otp,verify-email,forgot-password,reset-password,change-password,change-email}`, `/auth/mfa/{setup,verify,disable,challenge}`)
+2. Central Auth & Account (`/api/v1/auth/{signup,login,admin-login,refresh,logout,logout-all,introspect,me,sso-code,sso-exchange,google,microsoft,send-phone-otp,verify-phone-otp,verify-email,forgot-password,reset-password,change-password,change-email}`, `/auth/mfa/{setup,verify,disable,challenge}`, `/api/v1/account/{overview,subscriptions/cancel}`)
 3. Users & Profiles (`/intelligence/profile/{id}`, `/api/v1/users/profiles/bulk`, `/api/v1/users{,/{id}}`)
 4. Tenants & Admin (`/api/public/tenant/resolve`, `/api/v1/admin/{stats,payouts,plans,invoices,agents}`, `/api/v1/tenants/{id}/{hierarchy,update,provision-dva,branding,custom-domain,verify,roles,sessions,classes,subjects}`)
 5. Family & Academics Graph (`/api/v1/family/*`, `/api/v1/{sessions,terms,classes,sections,subjects,curriculums,enrollments,assignments}`)
@@ -47,11 +47,11 @@ Exhaustive QA specification for **Admin / Agent / Support** (`admin/` + `service
 ## Part B: Marketing Landing Pages (`landing_page/` & `scholars_ng/landing_page/`)
 
 ### 1. Main Suite Marketing Site (`landing_page/`, `https://resultspro.ng`)
-- **Home, Editorial & Ads:** `/`, `/sample-home`, `/about`, `/careers`, `/ican` (standalone ad funnel), `/contact`, `/support`, `/privacy`, `/terms`, `/checkout/callback` (`src/lib/centralCheckout.ts`), plus global **`FloatingChat`** (`WS /api/v1/support/ws`). Verify `/llms.txt` (`public/llms.txt`, HTTP `200 OK` `text/plain` without auth redirect) across all 10 `resultspro-suite` frontend apps (`landing_page`, `scholars_ng/landing_page`, `scholars_ng/web_app`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`, `examspro`, `coursespro`, `admin`).
+- **Home, Editorial, Account Portal & Ads:** `/`, `/sample-home`, `/about`, `/careers`, `/ican`, `/contact`, `/support`, `/privacy`, `/terms`, `/account` (4-tab Central Account, MFA, Subscriptions & Receipts portal with single-use `?sso_code=` handoff & allowlisted `return_to`), `/checkout/callback` (`src/lib/centralCheckout.ts`), plus global **`FloatingChat`** (`WS /api/v1/support/ws`). Verify `/llms.txt` (`public/llms.txt`, HTTP `200 OK` `text/plain` without auth redirect) across all 10 `resultspro-suite` frontend apps (`landing_page`, `scholars_ng/landing_page`, `scholars_ng/web_app`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`, `examspro`, `coursespro`, `admin`).
 - **8 Product Showcases:** `/campuspro` (`CampusProModulesGrid` — 20-module searchable, 5-category filterable showcase + deep-dive drawer), `/resultspro`, `/classroompro`, `/examspro`, `/coursespro`, `/tutorspro`, `/puzzlepro` (documents **White-Label iFrame Embed for School Portals** with `https://games.resultspro.ng/schools` CTAs), `/scholars_ng`.
 - **Pricing (`/pricing`):** Dual interactive tables — `PricingSection` (`School`, `Family`, `Agent` + billing toggle) & `ProductPricingSection` (7 product tabs; PuzzlePRO `SCHOOL STARTER` & `SCHOOL PRO` list `'White-Label iFrame Embed for School Portal'` and `'Ad-Free Student Coding Studio'`) fed by `GET /api/v1/billing/plans`.
 - **Enterprise Demo (`/demo`):** 5-step wizard (`DemoBookingFlow`) -> `POST /api/demo` -> `POST /api/v1/public/demo-booking` -> generates `DEMO-RP-XXXX`.
-- **Unified Onboarding (`@landing/*`):** `/onboard`, `/onboard/school` (8 steps + Termii SMS OTP), `/onboard/parent` (6 steps), `/onboard/teacher` (4 steps), `/onboard/agent` (5 steps).
+- **Unified Onboarding (`@landing/*`):** `/onboard`, `/onboard/school` (8 steps + Termii SMS OTP + real `POST /api/v1/checkout/sessions` for paid `BASIC`/`PRO` plans), `/onboard/parent` (6 steps + real `POST /api/v1/checkout/sessions` for paid `BASIC`/`PRO`/`PREMIUM` plans), `/onboard/teacher` (4 steps), `/onboard/agent` (5 steps).
 - **Blog (`/blog`, `/blog/[slug]`):** Category/search, Markdown + LaTeX, view counter, comments, newsletter subscribe.
 - **Newsletter Subscribe/Unsubscribe (`/subscribe`, `/unsubscribe`):** *(QA Gap: calls `POST /api/subscribe` and `POST /api/unsubscribe` which do not exist in `landing_page/src/app/api/`.)*
 

@@ -16,6 +16,7 @@ import {
   finalizeParentOnboardingInTrio,
   resolveExistingEntityOnSuite,
 } from '../../../../lib/trioOnboardingApi';
+import { createCheckoutSession } from '../../../../lib/centralCheckout';
 const steps = [
   { id: 1, label: 'ROLE', icon: LayoutGrid },
   { id: 2, label: 'REGISTRY', icon: User },
@@ -90,15 +91,20 @@ export default function ParentOnboarding() {
   } | null>(null);
   const [siblingSearchError, setSiblingSearchError] = useState('');
 
-  // Paystack / Flutterwave Online Payment Popover States
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paystackCardNum, setPaystackCardNum] = useState('');
-  const [paystackExpiry, setPaystackExpiry] = useState('');
-  const [paystackCvv, setPaystackCvv] = useState('');
+  // Central Paystack Checkout State
   const [isPaystackProcessing, setIsPaystackProcessing] = useState(false);
-  const [paystackStage, setPaystackStage] = useState('');
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
   const [scratchCardError, setScratchCardError] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('step') === '6' || params.get('paid') === '1') {
+      setPaymentSuccess(true);
+      setStep(6);
+    }
+  }, []);
 
 
 
@@ -313,32 +319,63 @@ export default function ParentOnboarding() {
     }
   };
 
-  // Online subscription checkout triggers
-  const triggerOnlinePayment = () => {
-    setShowPaymentModal(true);
-    setPaymentSuccess(false);
-    setPaystackStage('Initialize Checkout Overlay...');
-  };
-
-  const handlePaystackCheckout = (e: React.FormEvent) => {
-    e.preventDefault();
+  // Online subscription checkout via Central Checkout Engine
+  const triggerOnlinePayment = async () => {
+    if (!formData.parentEmail.trim()) {
+      setPaymentError('Please enter your parent email address before proceeding to payment.');
+      return;
+    }
+    setPaymentError('');
     setIsPaystackProcessing(true);
-    
-    setPaystackStage('Establishing secure handshake...');
-    setTimeout(() => {
-      setPaystackStage('Authorizing with card network...');
-      setTimeout(() => {
-        setPaystackStage('Verifying settlement balance...');
-        setTimeout(() => {
-          setIsPaystackProcessing(false);
-          setPaymentSuccess(true);
-          // Wait briefly, then close popover modal
-          setTimeout(() => {
-            setShowPaymentModal(false);
-          }, 1500);
-        }, 800);
-      }, 800);
-    }, 800);
+    try {
+      const wards = [
+        ...(verifiedStudentData ? [verifiedStudentData] : []),
+        ...formData.siblings,
+      ];
+      const authResult = await finalizeParentOnboardingInTrio({
+        parentName: formData.parentName,
+        parentEmail: formData.parentEmail,
+        parentPhone: formData.parentPhone,
+        parentPassword: formData.parentPassword,
+        relationshipType: formData.relationshipType,
+        isEmergencyContact: formData.isEmergencyContact,
+        curriculum: formData.curriculum,
+        targetSubjects: formData.targetSubjects,
+        codingPathway: formData.codingPathway,
+        learningGoal: formData.learningGoal,
+        linkedWards: wards,
+        tenantId: formData.resolvedTenantId || undefined,
+      }).catch(() => ({ token: undefined, userId: undefined }));
+
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.resultspro.ng';
+      const callbackUrl = `${origin}/checkout/callback?return_to=${encodeURIComponent('/onboard/parent?step=6&paid=1')}`;
+      const idempotencyKey = `onboard_parent_${formData.parentEmail.trim().toLowerCase()}_${formData.paymentOption}_${Math.floor(Date.now() / 60000)}`;
+
+      const session = await createCheckoutSession(
+        {
+          app_module: 'familyhub',
+          payment_type: 'subscription',
+          resource_id: formData.paymentOption,
+          billing_cycle: 'monthly',
+          tenant_id: formData.resolvedTenantId || undefined,
+          payer_email: formData.parentEmail.trim(),
+          callback_url: callbackUrl,
+          idempotency_key: idempotencyKey,
+        },
+        authResult?.token
+      );
+
+      const redirectUrl = session.checkout_url || session.authorization_url;
+      if (session.success && redirectUrl && typeof window !== 'undefined') {
+        window.location.href = redirectUrl;
+        return;
+      }
+      setPaymentError(session.error || 'Unable to initialize Paystack checkout. Please try again.');
+    } catch (err: any) {
+      setPaymentError(err?.message || 'Unable to initialize Paystack checkout.');
+    } finally {
+      setIsPaystackProcessing(false);
+    }
   };
 
   // Next steps checks
@@ -1245,6 +1282,7 @@ export default function ParentOnboarding() {
                     {!paymentSuccess ? (
                       <button
                         type="button"
+                        disabled={isPaystackProcessing}
                         onClick={() => {
                           if (formData.paymentOption === 'FREE') {
                             setPaymentSuccess(true);
@@ -1252,15 +1290,18 @@ export default function ParentOnboarding() {
                             triggerOnlinePayment();
                           }
                         }}
-                        className="w-full bg-[#146ef5] text-white font-extrabold text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                        className="w-full bg-[#146ef5] text-white font-extrabold text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-60"
                         style={{ padding: '1.25rem', borderRadius: '1.5rem', marginTop: '1rem' }}
                       >
-                        {formData.paymentOption === 'FREE' ? 'Activate Free Plan' : `Proceed to Pay via Paystack`}
+                        {isPaystackProcessing ? 'Connecting to Paystack...' : formData.paymentOption === 'FREE' ? 'Activate Free Plan' : `Proceed to Pay via Paystack`}
                       </button>
                     ) : (
                       <div className="border border-emerald-100 bg-emerald-50/20 flex items-center justify-center gap-2 text-xs font-black text-emerald-600 uppercase tracking-wider" style={{ padding: '1.25rem', borderRadius: '1.5rem', marginTop: '1rem' }}>
                         <CheckCircle2 className="w-5 h-5" /> {formData.paymentOption === 'FREE' ? 'Free Plan Activated!' : 'Payment Confirmed Successfully!'}
                       </div>
+                    )}
+                    {paymentError && (
+                      <p className="text-xs font-semibold text-red-600 text-left">{paymentError}</p>
                     )}
 
                     <div className="flex gap-2.5 items-start p-4 rounded-xl text-[10px] text-slate-400 font-semibold text-left leading-relaxed mt-2" style={{ backgroundColor: '#f8fafc' }}>
@@ -1363,131 +1404,6 @@ export default function ParentOnboarding() {
           </AnimatePresence>
         </div>
       </main>
-
-      {/* ONLINE SUBSCRIPTION CHECKOUT POPOVER MODAL */}
-      <AnimatePresence>
-        {showPaymentModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-            {/* Backdrop Blur overlay */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => {
-                if (!isPaystackProcessing) setShowPaymentModal(false);
-              }}
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
-            />
-
-            {/* Centered Modal */}
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-[2rem] shadow-2xl border border-slate-100 w-full max-w-md relative z-10 overflow-hidden"
-            >
-              {/* Paystack green-themed mockup banner */}
-              <div className="bg-[#1fcb87] p-5 text-white flex items-center justify-between">
-                <div className="flex items-center gap-1.5 font-sans font-black tracking-wider text-sm">
-                  <div className="w-5 h-5 rounded-full bg-white text-[#1fcb87] flex items-center justify-center font-black text-xs">p</div>
-                  <span>paystack</span>
-                  <span className="text-[10px] font-bold text-white/80 bg-white/20 px-2 py-0.5 rounded-full">SECURE</span>
-                </div>
-                <div className="text-[10px] font-bold text-white/90">
-                  sandbox simulator
-                </div>
-              </div>
-
-              <form onSubmit={handlePaystackCheckout} className="p-6 md:p-8">
-                <div className="text-center mb-6">
-                  <span className="block text-[10px] text-slate-400 font-extrabold uppercase tracking-widest mb-1">Payment Settle Amount</span>
-                  <h3 className="text-2xl font-black text-slate-800">₦2,500.00</h3>
-                  <span className="block text-[11px] text-slate-500 font-medium mt-1">{formData.parentEmail || 'parent@example.com'}</span>
-                </div>
-
-                {!isPaystackProcessing && !paymentSuccess && (
-                  <div className="flex flex-col gap-4">
-                    <div>
-                      <label className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5">Card Number</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="4000 1234 5678 9010"
-                        value={paystackCardNum}
-                        onChange={(e) => setPaystackCardNum(e.target.value.replace(/\D/g, '').slice(0, 16))}
-                        className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1fcb87] text-sm font-bold text-slate-800 placeholder:text-slate-300"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5">Expiry Date</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="MM / YY"
-                          value={paystackExpiry}
-                          onChange={(e) => setPaystackExpiry(e.target.value)}
-                          className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1fcb87] text-sm font-bold text-slate-800 placeholder:text-slate-300 text-center"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5">CVV</label>
-                        <input
-                          type="password"
-                          required
-                          placeholder="123"
-                          value={paystackCvv}
-                          onChange={(e) => setPaystackCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                          className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1fcb87] text-sm font-bold text-slate-800 placeholder:text-slate-300 text-center"
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full h-[2.5rem] bg-[#1fcb87] hover:bg-[#1fcb87]/90 text-white font-bold rounded-full text-sm flex items-center justify-center transition-all hover:-translate-y-0.5 mt-4 gap-1.5"
-                    >
-                      <Lock size={12} className="stroke-[2.5]" /> Pay ₦2,500.00
-                    </button>
-                    
-                    <button
-                      type="button"
-                      onClick={() => setShowPaymentModal(false)}
-                      className="w-full py-2.5 border border-slate-100 hover:bg-slate-50 text-slate-400 hover:text-slate-600 font-extrabold rounded-xl text-[10px] uppercase tracking-wider transition-colors"
-                    >
-                      Cancel Payment
-                    </button>
-                  </div>
-                )}
-
-                {/* Processing Transaction Simulation */}
-                {isPaystackProcessing && (
-                  <div className="py-8 flex flex-col items-center justify-center text-center">
-                    <div className="w-10 h-10 border-4 border-[#1fcb87]/20 border-t-[#1fcb87] rounded-full animate-spin mb-4" />
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 mb-1">Gateway Handshake</h4>
-                    <p className="text-[10px] text-slate-400 font-semibold">{paystackStage}</p>
-                  </div>
-                )}
-
-                {/* Complete Successful Payment Checkout Display */}
-                {paymentSuccess && (
-                  <motion.div
-                    initial={{ scale: 0.95, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    className="py-6 flex flex-col items-center justify-center text-center"
-                  >
-                    <div className="w-12 h-12 bg-emerald-500 text-white rounded-full flex items-center justify-center mb-4 shadow-sm animate-pulse">
-                      <Check className="w-6 h-6 stroke-[3]" />
-                    </div>
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 mb-1">Transaction Successful</h4>
-                    <p className="text-[10px] text-slate-400 font-semibold">Payment activation references committed successfully.</p>
-                  </motion.div>
-                )}
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </>
   );
 }

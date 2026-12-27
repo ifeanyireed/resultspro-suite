@@ -59,6 +59,10 @@ All subscription handlers, checkout sessions, Paystack webhooks, pack/world enti
   - **Idempotent Settlement & Transactional Outbox:** Both Paystack webhook (`POST /api/webhooks/paystack`) and return-URL verification (`GET|POST /api/v1/checkout/sessions/{reference}/verify`) converge on `FinalizePaymentIntent()` (`SELECT ... FOR UPDATE`). Local entitlements (subscriptions, PuzzlePRO seats/worlds, ExamsPRO coins/ICAN, Voice AI minutes, AI credits) commit atomically; cross-service fulfillments (`service_campuspro`, `service_classroompro`, `service_tutorspro`, `service_coursespro`) are queued into `payment_outbox_events` and delivered with exponential backoff + HMAC-SHA256 (`X-Internal-Payment-Signature`) to `POST /api/internal/payments/settled`.
   - Specialist services must **never** add new standalone Paystack secret keys or independent Paystack webhook handlers.
 
+- **Central User Account & MFA Portal (`landing_page` `/account` + `service_users`)**:
+  - Single-source profile, TOTP MFA (`/api/v1/auth/mfa/{setup,verify,disable,challenge}`), cross-app subscriptions (`GET /api/v1/account/overview`, step-up verified `POST /api/v1/account/subscriptions/cancel`), and payment history (`payment_intents`) + referral wallet.
+  - Cross-domain apps (`ClassroomPRO`, `TutorsPRO`, `ExamsPRO`, `PuzzlePRO`, `CoursesPRO`) link via single-use 60s Redis SSO handoff codes (`POST /api/v1/auth/sso-code` -> `POST /api/v1/auth/sso-exchange`) with allowlisted `return_to` redirects.
+
 - **ResultsPRO & CampusPRO (Shared School Core)**:
   - `FREE_500`: ₦0/forever, 1 campus, ≤500 active students, ≤50 teachers, 100 monthly AI credits, **0 free scratch card PINs**.
   - `SCALE` / `GROWTH`: Single campus, >500 students (student-bracket or per-additional-student pricing), expanded AI credits.

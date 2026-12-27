@@ -157,11 +157,37 @@ export default function BillingPage() {
       {/* Header & KPI Summary */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mt-2">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#146ef5] border border-blue-100">
               <ShieldCheckIcon className="w-3.5 h-3.5 text-[#146ef5]" />
               Secured by Paystack PCI-DSS Tier 1
             </span>
+            <button
+              type="button"
+              onClick={async () => {
+                const accountBase = (process.env.NEXT_PUBLIC_LANDING_URL || 'https://www.resultspro.ng').replace(/\/+$/, '');
+                const usersApi = (process.env.NEXT_PUBLIC_USERS_API || 'https://resultspro-service-users.onrender.com').replace(/\/+$/, '');
+                const returnTo = encodeURIComponent(window.location.href);
+                try {
+                  const token = document.cookie.match(/(?:^|;\s*)token=([^;]+)/)?.[1] || localStorage.getItem('token') || '';
+                  if (token) {
+                    const res = await fetch(`${usersApi}/api/v1/auth/sso-code`, {
+                      method: 'POST',
+                      headers: { Authorization: `Bearer ${decodeURIComponent(token)}` },
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.code) {
+                      window.location.href = `${accountBase}/account?sso_code=${encodeURIComponent(data.code)}&return_to=${returnTo}`;
+                      return;
+                    }
+                  }
+                } catch {}
+                window.location.href = `${accountBase}/account?return_to=${returnTo}`;
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#146ef5] text-white hover:bg-blue-700 transition-colors"
+            >
+              Manage Account &amp; MFA
+            </button>
           </div>
           <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Billing & Plans</h1>
           <p className="text-sm text-gray-500 mt-1 max-w-2xl">

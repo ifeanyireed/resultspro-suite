@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { IconMail as Mail, IconLock as Lock, IconShieldCheck as ShieldCheck, IconArrowRight as ArrowRight, IconLoader2 as Loader2, IconSparkles as Sparkles, IconBuilding as Building2, IconUsers as Users, IconEye as Eye, IconEyeOff as EyeOff } from '@tabler/icons-react';
 
 import { useAuthStore } from '@/store/useAuthStore';
@@ -31,26 +31,62 @@ export default function SharedLoginPage({
   children,
 }: SharedLoginPageProps & { children?: React.ReactNode }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  
+  const [mfaPendingUserId, setMfaPendingUserId] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+
   const setAuth = useAuthStore((state) => state.setAuth);
+
+  const resolveNextPath = () => {
+    const rawNext = searchParams?.get('next');
+    if (rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//')) {
+      return rawNext;
+    }
+    return redirectPath;
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     try {
       const res = await api.post(loginEndpoint, { email, password });
+      if (res.data?.mfa_required && res.data?.user_id) {
+        setMfaPendingUserId(res.data.user_id);
+        toast.success("Enter the 6-digit code from your authenticator app.");
+        return;
+      }
       const token = res.data.token || res.data.access_token;
       if (token) {
         setAuth(res.data.user, token);
         toast.success("Login successful!");
-        router.push(redirectPath);
+        router.push(resolveNextPath());
       }
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "Login failed");
+      toast.error(err.response?.data?.message || err.response?.data?.error || "Login failed");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleMfaVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaPendingUserId) return;
+    setIsLoading(true);
+    try {
+      const challengeUrl = loginEndpoint.replace(/\/login$/, '/mfa/challenge');
+      const res = await api.post(challengeUrl, { user_id: mfaPendingUserId, code: mfaCode.trim() });
+      const token = res.data.token || res.data.access_token;
+      if (token) {
+        setAuth(res.data.user, token);
+        toast.success("Login successful!");
+        router.push(resolveNextPath());
+      }
+    } catch (err: any) {
+      toast.error(err.response?.data?.error || "Invalid MFA code");
     } finally {
       setIsLoading(false);
     }
@@ -131,7 +167,29 @@ export default function SharedLoginPage({
             <p className="text-slate-500 font-medium">Enter your credentials to access the admin hub.</p>
           </div>
 
-          {children || (
+          {children || (mfaPendingUserId ? (
+          <form onSubmit={handleMfaVerify} className="space-y-6">
+            <div className="space-y-1.5">
+              <label className="block text-sm font-semibold text-slate-700">6-Digit Authenticator Code</label>
+              <input
+                type="text"
+                required
+                maxLength={6}
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
+                className="block w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-full text-slate-900 font-mono text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-600"
+                placeholder="123456"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full flex justify-center items-center py-3.5 px-4 border border-transparent rounded-full shadow-sm text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all disabled:opacity-70"
+            >
+              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Verify & Sign In'}
+            </button>
+          </form>
+          ) : (
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-1.5">
               <label className="block text-sm font-semibold text-slate-700">Email Address</label>
@@ -194,7 +252,7 @@ export default function SharedLoginPage({
               )}
             </button>
           </form>
-          )}
+          ))}
 
           <div className="mt-6 text-center">
             <p className="text-sm font-medium text-slate-600">

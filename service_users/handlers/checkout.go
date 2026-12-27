@@ -97,6 +97,34 @@ func selectTenantSettlement(tenant *models.Tenant, defaultSecret string) (settle
 	return settlementMode, "", secretKey, nil
 }
 
+func canonicalOnboardingPlanNaira(appMod, resourceID string) (string, float64, bool) {
+	mod := strings.ToLower(strings.TrimSpace(appMod))
+	res := strings.ToLower(strings.TrimSpace(resourceID))
+	switch mod {
+	case "scholars_ng":
+		switch res {
+		case "free":
+			return "FREE", 0, true
+		case "basic":
+			return "BASIC", 50000, true
+		case "pro":
+			return "PRO", 150000, true
+		}
+	case "familyhub":
+		switch res {
+		case "free":
+			return "FREE", 0, true
+		case "basic":
+			return "BASIC", 5000, true
+		case "pro":
+			return "PRO", 12000, true
+		case "premium":
+			return "PREMIUM", 20000, true
+		}
+	}
+	return "", 0, false
+}
+
 // resolveAuthoritativeCheckoutPricing resolves server-side price, settlement mode, and target service.
 func resolveAuthoritativeCheckoutPricing(input CheckoutSessionInput, r *http.Request) (resolvedCheckoutPricing, error) {
 	appMod := strings.ToLower(strings.TrimSpace(input.AppModule))
@@ -128,22 +156,35 @@ func resolveAuthoritativeCheckoutPricing(input CheckoutSessionInput, r *http.Req
 
 	switch payType {
 	case "subscription", "":
-		if db.GormDB == nil {
-			return res, fmt.Errorf("database unavailable")
-		}
 		var plan models.Plan
-		q := db.GormDB.Where("id = ? OR LOWER(name) = LOWER(?)", input.ResourceID, input.ResourceID)
-		if appMod != "" {
-			q = q.Where("LOWER(app_module) = LOWER(?)", appMod)
+		foundPlan := false
+		if db.GormDB != nil {
+			q := db.GormDB.Where("id = ? OR LOWER(name) = LOWER(?)", input.ResourceID, input.ResourceID)
+			if appMod != "" {
+				q = q.Where("LOWER(app_module) = LOWER(?)", appMod)
+			}
+			if q.First(&plan).Error == nil {
+				foundPlan = true
+			}
 		}
-		if err := q.First(&plan).Error; err != nil {
-			return res, fmt.Errorf("plan not found")
-		}
-		res.PackName = plan.Name
-		if cycle == "annual" && plan.AnnualPrice > 0 {
-			res.BaseNaira = plan.AnnualPrice
+		if foundPlan {
+			res.PackName = plan.Name
+			if cycle == "annual" && plan.AnnualPrice > 0 {
+				res.BaseNaira = plan.AnnualPrice
+			} else {
+				res.BaseNaira = plan.MonthlyPrice
+			}
+		} else if canonName, canonNaira, ok := canonicalOnboardingPlanNaira(appMod, input.ResourceID); ok {
+			res.PackName = canonName
+			if cycle == "annual" && canonNaira > 0 {
+				res.BaseNaira = canonNaira * 11
+			} else {
+				res.BaseNaira = canonNaira
+			}
+		} else if db.GormDB == nil {
+			return res, fmt.Errorf("database unavailable")
 		} else {
-			res.BaseNaira = plan.MonthlyPrice
+			return res, fmt.Errorf("plan not found")
 		}
 
 	case "pack_entitlement":
@@ -283,7 +324,9 @@ func HandleCreateCheckoutSession(w http.ResponseWriter, r *http.Request) {
 
 	userID := resolveUserIDFromRequest(r)
 	payType := strings.ToLower(strings.TrimSpace(input.PaymentType))
-	if userID == "" && payType != "school_fee" {
+	appMod := strings.ToLower(strings.TrimSpace(input.AppModule))
+	isOnboardingSub := (payType == "subscription" || payType == "") && (appMod == "scholars_ng" || appMod == "familyhub") && strings.TrimSpace(input.PayerEmail) != ""
+	if userID == "" && payType != "school_fee" && !isOnboardingSub {
 		utils.JSONError(w, http.StatusUnauthorized, "Authentication required")
 		return
 	}
@@ -294,6 +337,9 @@ func HandleCreateCheckoutSession(w http.ResponseWriter, r *http.Request) {
 	payerEmail := strings.TrimSpace(strings.ToLower(input.PayerEmail))
 	if payerEmail == "" && userID != "" && db.DB != nil {
 		_ = db.DB.QueryRow("SELECT COALESCE(email, '') FROM users WHERE id = $1 LIMIT 1", userID).Scan(&payerEmail)
+	}
+	if userID == "" && payerEmail != "" && db.DB != nil {
+		_ = db.DB.QueryRow("SELECT COALESCE(id, '') FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1", payerEmail).Scan(&userID)
 	}
 	if payerEmail == "" {
 		utils.JSONError(w, http.StatusBadRequest, "payer_email is required")
@@ -780,6 +826,8 @@ func applyLocalEntitlementTx(tx *gorm.DB, intent *models.PaymentIntent) {
 					ON CONFLICT (id) DO UPDATE SET plan_name = EXCLUDED.plan_name, status = 'active', seats = EXCLUDED.seats, price = EXCLUDED.price, renewal_date = EXCLUDED.renewal_date
 				`, subID, intent.TenantID, intent.AppModule, intent.PayerEmail, plan.Name, seats, priceStr, renewal)
 			}
+		} else if intent.TenantID != "" && strings.TrimSpace(intent.ResourceID) != "" {
+			tx.Exec("UPDATE tenants SET subscription_tier = ?, updated_at = ? WHERE id = ?", strings.ToUpper(intent.ResourceID), now, intent.TenantID)
 		}
 
 	case "pack_entitlement":

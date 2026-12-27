@@ -11,6 +11,7 @@ import {
   provisionSchoolIntoTrio,
   resolveExistingEntityOnSuite,
 } from '../../../../lib/trioOnboardingApi';
+import { createCheckoutSession } from '../../../../lib/centralCheckout';
 
 const steps = [
   { id: 1, label: 'BASICS', icon: Building2 },
@@ -97,36 +98,63 @@ export default function SchoolOnboarding() {
 
   const [notification, setNotification] = useState<string | null>(null);
 
-  // Paystack Online Payment Popover States
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paystackCardNum, setPaystackCardNum] = useState('');
-  const [paystackExpiry, setPaystackExpiry] = useState('');
-  const [paystackCvv, setPaystackCvv] = useState('');
+  // Central Paystack Checkout State
   const [isPaystackProcessing, setIsPaystackProcessing] = useState(false);
-  const [paystackStage, setPaystackStage] = useState('');
   const [paymentSuccess, setPaymentSuccess] = useState(false);
 
-  const triggerOnlinePayment = () => {
-    setShowPaymentModal(true);
-  };
-
-  const handlePaystackCheckout = (e: React.FormEvent) => {
-    e.preventDefault();
+  const triggerOnlinePayment = async () => {
+    if (!formData.schoolName.trim() || !formData.email.trim()) {
+      triggerToast('Please provide your school name and email before proceeding to payment.');
+      return;
+    }
     setIsPaystackProcessing(true);
-    setPaystackStage('Establishing secure handshake...');
-    setTimeout(() => {
-      setPaystackStage('Authorizing with card network...');
-      setTimeout(() => {
-        setPaystackStage('Verifying settlement balance...');
-        setTimeout(() => {
-          setIsPaystackProcessing(false);
-          setPaymentSuccess(true);
-          setTimeout(() => {
-            setShowPaymentModal(false);
-          }, 1500);
-        }, 800);
-      }, 800);
-    }, 800);
+    try {
+      const { tenantId, slug } = await provisionSchoolIntoTrio({
+        existingTenantSlug: formData.existingTenantSlug,
+        schoolName: formData.schoolName,
+        motto: formData.motto,
+        email: formData.email,
+        phone: formData.phone,
+        primaryColor: formData.primaryColor,
+        accentColor: formData.accentColor,
+        curriculum: formData.curriculum,
+        codingPathway: formData.codingPathway,
+        logoUrl: formData.logoUrl,
+        paymentOption: formData.paymentOption,
+        referralCode: formData.referralCode,
+        sessionData,
+        classesList,
+        teachersList,
+        studentsList,
+      });
+
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.resultspro.ng';
+      const returnPath = `/admin?tenant=${encodeURIComponent(slug)}`;
+      const callbackUrl = `${origin}/checkout/callback?return_to=${encodeURIComponent(returnPath)}`;
+      const idempotencyKey = `onboard_school_${tenantId}_${formData.paymentOption}_${Math.floor(Date.now() / 60000)}`;
+
+      const session = await createCheckoutSession({
+        app_module: 'scholars_ng',
+        payment_type: 'subscription',
+        resource_id: formData.paymentOption,
+        billing_cycle: 'monthly',
+        tenant_id: tenantId,
+        payer_email: formData.email.trim(),
+        callback_url: callbackUrl,
+        idempotency_key: idempotencyKey,
+      });
+
+      const redirectUrl = session.checkout_url || session.authorization_url;
+      if (session.success && redirectUrl && typeof window !== 'undefined') {
+        window.location.href = redirectUrl;
+        return;
+      }
+      triggerToast(session.error || 'Unable to initialize Paystack checkout. Please try again.');
+    } catch (err: any) {
+      triggerToast(err?.message || 'Unable to initialize Paystack checkout.');
+    } finally {
+      setIsPaystackProcessing(false);
+    }
   };
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1604,6 +1632,7 @@ export default function SchoolOnboarding() {
                     {!paymentSuccess ? (
                       <button
                         type="button"
+                        disabled={isPaystackProcessing}
                         onClick={() => {
                           if (formData.paymentOption === 'FREE' || formData.paymentOption === 'PREMIUM') {
                             setPaymentSuccess(true);
@@ -1611,10 +1640,10 @@ export default function SchoolOnboarding() {
                             triggerOnlinePayment();
                           }
                         }}
-                        className="w-full bg-[#146ef5] hover:bg-[#0f56c9] text-white font-extrabold text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 flex items-center justify-center gap-2"
+                        className="w-full bg-[#146ef5] hover:bg-[#0f56c9] text-white font-extrabold text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-60"
                         style={{ padding: '1.25rem', borderRadius: '1.5rem', marginTop: '1rem' }}
                       >
-                        {formData.paymentOption === 'FREE' ? 'Activate Free Plan' : formData.paymentOption === 'PREMIUM' ? 'Submit Enterprise Request' : 'Proceed to Pay via Paystack'}
+                        {isPaystackProcessing ? 'Connecting to Paystack...' : formData.paymentOption === 'FREE' ? 'Activate Free Plan' : formData.paymentOption === 'PREMIUM' ? 'Submit Enterprise Request' : 'Proceed to Pay via Paystack'}
                       </button>
                     ) : (
                       <div className="border border-emerald-100 bg-emerald-50/20 flex items-center justify-center gap-2 text-xs font-black text-emerald-600 uppercase tracking-wider" style={{ padding: '1.25rem', borderRadius: '1.5rem', marginTop: '1rem' }} >
@@ -1664,120 +1693,6 @@ export default function SchoolOnboarding() {
         </div>
       </main>
 
-      {/* ONLINE SUBSCRIPTION CHECKOUT POPOVER MODAL */}
-      <AnimatePresence>
-        {showPaymentModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => {
-                if (!isPaystackProcessing) setShowPaymentModal(false);
-              }}
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-[2rem] shadow-2xl border border-slate-100 w-full max-w-md relative z-10 overflow-hidden"
-            >
-              <div className="bg-[#1fcb87] p-5 text-white flex items-center justify-between">
-                <div className="flex items-center gap-1.5 font-sans font-black tracking-wider text-sm">
-                  <div className="w-5 h-5 rounded-full bg-white text-[#1fcb87] flex items-center justify-center font-black text-xs">p</div>
-                  <span>paystack</span>
-                  <span className="text-[10px] font-bold text-white/80 bg-white/20 px-2 py-0.5 rounded-full">SECURE</span>
-                </div>
-                <div className="text-[10px] font-bold text-white/90">
-                  sandbox simulator
-                </div>
-              </div>
-
-              <form onSubmit={handlePaystackCheckout} className="p-6 md:p-8">
-                <div className="text-center mb-6">
-                  <span className="block text-[10px] text-slate-400 font-extrabold uppercase tracking-widest mb-1">Payment Settle Amount</span>
-                  <h3 className="text-2xl font-black text-slate-800">
-                    {formData.paymentOption === 'BASIC' ? '₦50,000.00' : formData.paymentOption === 'PRO' ? '₦150,000.00' : 'Custom'}
-                  </h3>
-                  <span className="block text-[11px] text-slate-500 font-medium mt-1">{formData.email || 'school@example.com'}</span>
-                </div>
-
-                {!isPaystackProcessing && !paymentSuccess && (
-                  <div className="flex flex-col gap-4">
-                    <div>
-                      <label className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5">Card Number</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="4000 1234 5678 9010"
-                        value={paystackCardNum}
-                        onChange={(e) => setPaystackCardNum(e.target.value.replace(/\D/g, '').slice(0, 16))}
-                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1fcb87] focus:ring-1 focus:ring-[#1fcb87] transition-all text-sm text-slate-800 font-medium tracking-widest"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5">Expiry</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="MM/YY"
-                          value={paystackExpiry}
-                          onChange={(e) => {
-                            let val = e.target.value.replace(/\D/g, '').slice(0, 4);
-                            if (val.length > 2) val = `${val.slice(0,2)}/${val.slice(2)}`;
-                            setPaystackExpiry(val);
-                          }}
-                          className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1fcb87] focus:ring-1 focus:ring-[#1fcb87] transition-all text-sm text-slate-800 font-medium tracking-widest"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[9px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5">CVV</label>
-                        <input
-                          type="password"
-                          required
-                          placeholder="123"
-                          value={paystackCvv}
-                          onChange={(e) => setPaystackCvv(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                          className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#1fcb87] focus:ring-1 focus:ring-[#1fcb87] transition-all text-sm text-slate-800 font-medium tracking-widest"
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full bg-[#1fcb87] hover:bg-[#19a86f] text-white font-extrabold text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 mt-2"
-                      style={{ padding: '1.25rem', borderRadius: '1.5rem' }}
-                    >
-                      Pay Now
-                    </button>
-                  </div>
-                )}
-
-                {isPaystackProcessing && !paymentSuccess && (
-                  <div className="flex flex-col items-center justify-center py-8">
-                    <div className="w-12 h-12 border-4 border-emerald-100 border-t-[#1fcb87] rounded-full animate-spin mb-4" />
-                    <span className="text-xs font-black uppercase tracking-widest text-[#1fcb87] animate-pulse">
-                      {paystackStage}
-                    </span>
-                  </div>
-                )}
-
-                {paymentSuccess && (
-                  <div className="flex flex-col items-center justify-center py-8">
-                    <div className="w-16 h-16 bg-[#1fcb87] rounded-full flex items-center justify-center text-white mb-4 animate-[bounce_0.5s_ease-out]">
-                      <CheckCircle2 size={32} strokeWidth={3} />
-                    </div>
-                    <span className="text-lg font-black text-slate-800 mb-1">Payment Successful!</span>
-                    <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Redirecting to app...</span>
-                  </div>
-                )}
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </>
   );
 }

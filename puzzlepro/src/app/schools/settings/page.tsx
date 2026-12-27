@@ -349,12 +349,40 @@ export default function SchoolSettingsAndBillingPage() {
               Manage your white-label iFrame embed, authorised school domain, seat limits, and PuzzlePRO plan.
             </p>
           </div>
-          <Link
-            href={orgId ? `/schools?orgId=${orgId}` : "/schools"}
-            className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors self-start"
-          >
-            Back to Dashboard
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <button
+              type="button"
+              onClick={async () => {
+                const accountBase = (process.env.NEXT_PUBLIC_LANDING_URL || "https://www.resultspro.ng").replace(/\/+$/, "");
+                const usersApi = (process.env.NEXT_PUBLIC_USERS_API || process.env.NEXT_PUBLIC_PLAYER_SERVICE_URL || "https://resultspro-service-users.onrender.com").replace(/\/+$/, "");
+                const returnTo = encodeURIComponent(window.location.href);
+                try {
+                  const accessToken = getStoredAccessToken();
+                  if (accessToken) {
+                    const res = await fetch(`${usersApi}/api/v1/auth/sso-code`, {
+                      method: "POST",
+                      headers: { Authorization: `Bearer ${accessToken}` },
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.code) {
+                      window.location.href = `${accountBase}/account?sso_code=${encodeURIComponent(data.code)}&return_to=${returnTo}`;
+                      return;
+                    }
+                  }
+                } catch {}
+                window.location.href = `${accountBase}/account?return_to=${returnTo}`;
+              }}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors cursor-pointer"
+            >
+              Manage Account &amp; MFA
+            </button>
+            <Link
+              href={orgId ? `/schools?orgId=${orgId}` : "/schools"}
+              className="bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors"
+            >
+              Back to Dashboard
+            </Link>
+          </div>
         </div>
 
         {notice && (
