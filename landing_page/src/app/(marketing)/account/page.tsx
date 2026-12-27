@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Cookies from 'js-cookie';
@@ -21,6 +21,7 @@ import {
   IconWallet as Wallet,
   IconBuilding as Building2,
   IconMail as Mail,
+  IconCamera as Camera,
   IconX as X,
 } from '@tabler/icons-react';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -29,6 +30,7 @@ import {
   AccountOverview,
   AccountPaymentIntent,
   AccountSubscription,
+  DEFAULT_CHARACTER_AVATARS,
   cancelAccountSubscription,
   changeAccountEmail,
   changeAccountPassword,
@@ -36,9 +38,11 @@ import {
   exchangeSSOCode,
   fetchAccountOverview,
   logoutAllDevices,
+  resolveAccountAvatarUrl,
   sanitizeReturnToUrl,
   setupAccountMFA,
   updateAccountProfile,
+  uploadAccountAvatar,
   verifyAccountMFA,
 } from '@/lib/accountApi';
 
@@ -76,6 +80,10 @@ function AccountPortalContent() {
   const [sex, setSex] = useState('');
   const [dob, setDob] = useState('');
   const [address, setAddress] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Email change state
@@ -116,6 +124,7 @@ function AccountPortalContent() {
       setSex(data.profile.sex || '');
       setDob(data.profile.date_of_birth ? data.profile.date_of_birth.slice(0, 10) : '');
       setAddress(data.profile.address || '');
+      setAvatarUrl(data.profile.avatar_url || '');
     } catch (err: any) {
       if (err?.status === 401) {
         Cookies.remove('token');
@@ -176,6 +185,7 @@ function AccountPortalContent() {
         sex,
         date_of_birth: dob,
         address,
+        avatar_url: avatarUrl || undefined,
       });
       setBannerMsg({ type: 'success', text: 'Profile updated across your ResultsPRO & Scholars.ng account.' });
       await loadOverview(token);
@@ -183,6 +193,26 @@ function AccountPortalContent() {
       setBannerMsg({ type: 'error', text: err?.message || 'Failed to update profile' });
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !token) return;
+    setUploadingAvatar(true);
+    setBannerMsg(null);
+    try {
+      const res = await uploadAccountAvatar(token, file);
+      if (res.avatarUrl) {
+        setAvatarUrl(res.avatarUrl);
+      }
+      setBannerMsg({ type: 'success', text: 'Profile picture updated.' });
+      await loadOverview(token);
+    } catch (err: any) {
+      setBannerMsg({ type: 'error', text: err?.message || 'Failed to upload avatar' });
+    } finally {
+      setUploadingAvatar(false);
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -375,6 +405,7 @@ function AccountPortalContent() {
   }
 
   const { profile, workspaces, subscriptions, wallet } = overview;
+  const effectiveAvatar = resolveAccountAvatarUrl(avatarUrl || profile.avatar_url, profile.id || profile.email);
 
   return (
     <div className="min-h-screen bg-slate-50 pt-28 pb-20 px-4 sm:px-6 lg:px-8">
@@ -382,12 +413,15 @@ function AccountPortalContent() {
         {/* Top Account Header */}
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-xl font-bold overflow-hidden shrink-0">
-              {profile.avatar_url ? (
-                <img src={profile.avatar_url} alt={profile.full_name || profile.email} className="w-full h-full object-cover" />
-              ) : (
-                (profile.full_name || profile.email || 'U').charAt(0).toUpperCase()
-              )}
+            <div className="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+              <img
+                src={effectiveAvatar}
+                alt={profile.full_name || profile.email}
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = DEFAULT_CHARACTER_AVATARS[0];
+                }}
+                className="w-full h-full object-cover"
+              />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -477,6 +511,75 @@ function AccountPortalContent() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <form onSubmit={handleSaveProfile} className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
               <h2 className="text-lg font-bold text-slate-900">Personal Information</h2>
+
+              {/* Profile Avatar & Default Character Picker */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 overflow-hidden shrink-0">
+                    <img
+                      src={effectiveAvatar}
+                      alt={fullName || profile.email}
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = DEFAULT_CHARACTER_AVATARS[0];
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-[200px]">
+                    <p className="text-sm font-semibold text-slate-900">Profile Avatar</p>
+                    <p className="text-xs text-slate-500 mb-2.5">Upload a photo or pick one of the default character avatars.</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        ref={avatarInputRef}
+                        type="file"
+                        accept="image/png, image/jpeg, image/jpg, image/webp"
+                        onChange={handleAvatarUpload}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => avatarInputRef.current?.click()}
+                        disabled={uploadingAvatar}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors disabled:opacity-60"
+                      >
+                        <Camera className="w-3.5 h-3.5" />
+                        {uploadingAvatar ? 'Uploading...' : 'Upload Photo'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowAvatarPicker((prev) => !prev)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
+                      >
+                        {showAvatarPicker ? 'Hide Default Avatars' : 'Choose Default Avatar'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {showAvatarPicker && (
+                  <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 pt-2 border-t border-slate-200">
+                    {DEFAULT_CHARACTER_AVATARS.map((url, idx) => {
+                      const selected = effectiveAvatar === url;
+                      return (
+                        <button
+                          key={url}
+                          type="button"
+                          onClick={() => setAvatarUrl(url)}
+                          title={`Character ${idx + 1}`}
+                          className={`aspect-square rounded-xl overflow-hidden border transition-all ${
+                            selected
+                              ? 'ring-2 ring-blue-600 border-blue-600 scale-105'
+                              : 'border-slate-200 hover:border-slate-400'
+                          }`}
+                        >
+                          <img src={url} alt={`Default Avatar ${idx + 1}`} className="w-full h-full object-cover" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">Full Name</label>

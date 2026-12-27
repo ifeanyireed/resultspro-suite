@@ -51,6 +51,8 @@ import {
   IconRocket,
   IconDeviceLaptop,
   IconMapPin,
+  IconEye,
+  IconEyeOff,
 } from '@tabler/icons-react';
 import { getCharacterAvatarUrl, getCdnUrl } from '@/utils/cdn';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
@@ -123,6 +125,7 @@ export default function AdminControlsPage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
 
@@ -249,6 +252,7 @@ export default function AdminControlsPage() {
   const [resetEmail, setResetEmail] = useState<string>('');
   const [resetCode, setResetCode] = useState<string>('');
   const [newResetPassword, setNewResetPassword] = useState<string>('');
+  const [showNewResetPassword, setShowNewResetPassword] = useState<boolean>(false);
   const [resetMsg, setResetMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [resetLoading, setResetLoading] = useState<boolean>(false);
   const [demoResetCode, setDemoResetCode] = useState<string | null>(null);
@@ -615,16 +619,26 @@ export default function AdminControlsPage() {
                   Forgot Password?
                 </button>
               </div>
-              <input
-                type="password"
-                placeholder="••••••••"
-                value={loginPassword}
-                onChange={(e) => {
-                  setLoginPassword(e.target.value);
-                  setAuthError('');
-                }}
-                className="w-full px-3.5 py-2.5 bg-slate-950/50 md:bg-white border border-white/10 md:border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 shadow-sm text-xs font-normal text-white md:text-slate-900 transition-all duration-200"
-              />
+              <div className="relative">
+                <input
+                  type={showLoginPassword ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  value={loginPassword}
+                  onChange={(e) => {
+                    setLoginPassword(e.target.value);
+                    setAuthError('');
+                  }}
+                  className="w-full px-3.5 py-2.5 pr-10 bg-slate-950/50 md:bg-white border border-white/10 md:border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 shadow-sm text-xs font-normal text-white md:text-slate-900 transition-all duration-200"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((prev) => !prev)}
+                  aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-200 md:text-slate-500 md:hover:text-slate-700 transition-colors"
+                >
+                  {showLoginPassword ? <IconEyeOff className="w-4 h-4" /> : <IconEye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button
@@ -729,14 +743,24 @@ export default function AdminControlsPage() {
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 mb-1">New Account Password</label>
-                    <input
-                      type="password"
-                      placeholder="Enter new password"
-                      value={newResetPassword}
-                      onChange={(e) => setNewResetPassword(e.target.value)}
-                      required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-amber-500"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showNewResetPassword ? 'text' : 'password'}
+                        placeholder="Enter new password"
+                        value={newResetPassword}
+                        onChange={(e) => setNewResetPassword(e.target.value)}
+                        required
+                        className="w-full px-3.5 py-2.5 pr-10 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewResetPassword((prev) => !prev)}
+                        aria-label={showNewResetPassword ? 'Hide password' : 'Show password'}
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 transition-colors"
+                      >
+                        {showNewResetPassword ? <IconEyeOff className="w-4 h-4" /> : <IconEye className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
                   <div className="flex space-x-3 pt-2">
                     <button

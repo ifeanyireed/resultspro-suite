@@ -15,9 +15,20 @@ func InitTenantIsolationSchema() {
 	log.Println("🔒 Running Tenant Isolation & CampusPRO Operational Schema Migrations...")
 
 	alterStatements := []string{
-		// 1. Add tenant_id to every core table that lacked direct tenant scoping
+		// 1. Add tenant_id and required account profile columns
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS primary_tenant_id VARCHAR(191)`,
 		`ALTER TABLE users ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS full_name VARCHAR(191)`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS avatar_url TEXT`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS phone VARCHAR(191)`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS sex VARCHAR(191)`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS date_of_birth TIMESTAMPTZ`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS address TEXT`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS account_status VARCHAR(191) DEFAULT 'active'`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(191) DEFAULT 'local'`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN DEFAULT FALSE`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS mfa_secret TEXT`,
+		`ALTER TABLE public.users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP`,
 		`ALTER TABLE verification_tokens ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,
 		`ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,
 		`ALTER TABLE apps ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,
