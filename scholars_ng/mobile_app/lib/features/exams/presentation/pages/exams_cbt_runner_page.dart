@@ -4,6 +4,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/offline/exams_offline_sync_engine.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/math_text.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 
 /// Real timed CBT runner backed by `service_examspro`:
@@ -1038,15 +1039,17 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
                 ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
                 color: ok ? const Color(0xFF16A34A) : Colors.redAccent,
               ),
-              title: Text(
+              title: MathText(
                 'Q${entry.key + 1}: ${r['bodyText'] ?? ''}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               ),
               subtitle: (r['explanation'] ?? '').toString().isNotEmpty
-                  ? Text(r['explanation'].toString(),
-                      style: const TextStyle(fontSize: 12))
+                  ? MathText(
+                      r['explanation'].toString(),
+                      style: const TextStyle(fontSize: 12),
+                    )
                   : null,
             ),
           );
@@ -1193,7 +1196,7 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      MathText(
                         (q['bodyText'] ?? '').toString(),
                         style: const TextStyle(
                           fontSize: 16,
@@ -1291,7 +1294,7 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: Text(
+                                child: MathText(
                                   optText,
                                   style: TextStyle(
                                     fontSize: 14,
@@ -1338,7 +1341,7 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        MathText(
                           explanation,
                           style: const TextStyle(fontSize: 13, height: 1.4),
                         ),

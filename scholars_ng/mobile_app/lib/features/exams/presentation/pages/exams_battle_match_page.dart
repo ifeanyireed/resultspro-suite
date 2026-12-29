@@ -7,6 +7,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/math_text.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 
 /// Native Battle Mode E2E match screen & result view.
@@ -479,7 +480,7 @@ class _ExamsBattleMatchPageState extends State<ExamsBattleMatchPage> {
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           child: Padding(
             padding: const EdgeInsets.all(18),
-            child: Text(
+            child: MathText(
               bodyText,
               style: const TextStyle(
                 fontSize: 16,
@@ -543,7 +544,7 @@ class _ExamsBattleMatchPageState extends State<ExamsBattleMatchPage> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
+                      child: MathText(
                         optText,
                         style: const TextStyle(
                           fontSize: 14,

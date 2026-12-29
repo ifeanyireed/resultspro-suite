@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/offline/exams_offline_sync_engine.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/math_text.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 import 'exams_cbt_runner_page.dart';
 
@@ -620,7 +621,7 @@ class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
+                    MathText(
                       syllabus,
                       style: const TextStyle(fontSize: 13.5, height: 1.5),
                     ),
@@ -634,7 +635,7 @@ class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
+                    MathText(
                       notes,
                       style: const TextStyle(fontSize: 13.5, height: 1.5),
                     ),

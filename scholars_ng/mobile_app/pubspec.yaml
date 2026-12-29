@@ -20,6 +20,7 @@ dependencies:
   image_picker: ^1.1.2
   pdf: ^3.11.1
   url_launcher: ^6.3.1
+  flutter_math_fork: 0.7.3
 
 dev_dependencies:
   flutter_test:
