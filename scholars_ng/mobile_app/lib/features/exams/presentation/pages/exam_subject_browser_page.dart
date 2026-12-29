@@ -580,7 +580,7 @@ class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
                     _launchCbt(label: '${widget.subjectName} Mock CBT'),
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: const Text(
-                  'Start Timed Mock CBT (20 Qs)',
+                  'Start Subject Practice Quiz',
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),

@@ -466,6 +466,17 @@ class ExamsService {
   Future<Map<String, dynamic>> getSubjectTopics(String subjectId) =>
       _client.get('/api/exams/subjects/$subjectId/topics');
 
+  Future<Map<String, dynamic>> getAvailableQuestionTypes({
+    String? topicId,
+    String? subjectId,
+    int? year,
+  }) =>
+      _client.get('/api/quiz/available-types', query: {
+        if (topicId != null && topicId.isNotEmpty) 'topicId': topicId,
+        if (subjectId != null && subjectId.isNotEmpty) 'subjectId': subjectId,
+        if (year != null) 'year': '$year',
+      });
+
   Future<Map<String, dynamic>> getSubjectQuestions(
     String subjectId, {
     int? year,
@@ -473,7 +484,7 @@ class ExamsService {
     int limit = 20,
   }) =>
       _client.get('/api/exams/subjects/$subjectId/questions', query: {
-        'limit': '$limit',
+        'limit': limit <= 0 ? 'all' : '$limit',
         if (year != null) 'year': '$year',
         if (type != null && type.isNotEmpty) 'type': type,
       });
@@ -484,7 +495,7 @@ class ExamsService {
     int limit = 20,
   }) =>
       _client.get('/api/quiz/topics/$topicId/questions', query: {
-        'limit': '$limit',
+        'limit': limit <= 0 ? 'all' : '$limit',
         if (type != null && type.isNotEmpty) 'type': type,
       });
 

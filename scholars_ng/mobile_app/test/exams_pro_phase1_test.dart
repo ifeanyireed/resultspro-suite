@@ -31,8 +31,9 @@ void main() {
     await exams.getExamSyllabus('waec');
     await exams.getSubjectYears('1');
     await exams.getSubjectTopics('1');
+    await exams.getAvailableQuestionTypes(topicId: '10', subjectId: '1', year: 2024);
     await exams.getSubjectQuestions('1', year: 2024);
-    await exams.getTopicQuestions('10');
+    await exams.getTopicQuestions('10', type: 'mcq', limit: 0);
     await exams.getCoinBalance();
     await exams.startExamSession({'examId': 'waec'});
     await exams.getSessionTimer('sess-1');
@@ -58,6 +59,7 @@ void main() {
       'GET /api/exams/waec/syllabus',
       'GET /api/exams/subjects/1/years',
       'GET /api/exams/subjects/1/topics',
+      'GET /api/quiz/available-types',
       'GET /api/exams/subjects/1/questions',
       'GET /api/quiz/topics/10/questions',
       'GET /api/user/dashboard',
@@ -85,8 +87,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('ExamsPRO'), findsOneWidget);
-    expect(find.text('Accuracy'), findsOneWidget);
-    expect(find.text('Global Rank'), findsOneWidget);
+    expect(find.text('Total Coins'), findsOneWidget);
+    expect(find.text('Study Streak'), findsOneWidget);
+    expect(find.text('🔥 Keep it up!'), findsOneWidget);
+    expect(find.text('Overall Readiness'), findsOneWidget);
+    expect(find.text('Based on practice'), findsOneWidget);
+    expect(find.text('Referral Wallet'), findsOneWidget);
+    expect(find.text('₦0'), findsOneWidget);
+
+    final analyticsList = find.byType(ListView).first;
+    await tester.drag(analyticsList, const Offset(0, -350));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Subjects'), findsOneWidget);
+    expect(find.text('Recent Battles'), findsOneWidget);
+
+    await tester.drag(analyticsList, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent Activities'), findsOneWidget);
+
+    await tester.drag(analyticsList, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(find.text('Leaderboard'), findsOneWidget);
+    expect(find.textContaining('Your Rank:'), findsOneWidget);
 
     await tester.tap(find.text('Practice'));
     await tester.pumpAndSettle();
@@ -97,12 +119,6 @@ void main() {
     await tester.tap(find.text('AI Tutor'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ask your ExamsPRO AI Study Assistant'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Leaderboard'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Leaderboard'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Your Rank:'), findsOneWidget);
   });
 
   testWidgets('ExamsCbtRunnerPage renders preloaded questions, options, and hint action', (tester) async {
@@ -352,11 +368,10 @@ void main() {
 
     expect(find.text('EXAMSPRO'), findsWidgets);
     expect(find.text('ExamsPRO Hub'), findsOneWidget);
-    expect(find.text('Practice'), findsOneWidget);
-    expect(find.text('AI Tutor'), findsOneWidget);
     expect(find.text('Analytics'), findsOneWidget);
-    expect(find.text('Leaderboard'), findsOneWidget);
+    expect(find.text('Practice'), findsOneWidget);
     expect(find.text('Battle Mode'), findsOneWidget);
+    expect(find.text('AI Tutor'), findsOneWidget);
     expect(find.text('Arena'), findsNothing);
   });
 
@@ -438,5 +453,35 @@ void main() {
       find.text('A quadratic equation has the form ax^2 + bx + c = 0.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('ExamsCbtRunnerPage walks through Mode, Type, Length, and Time setup', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ExamsCbtRunnerPage(
+          title: 'WAEC Math Practice',
+          examId: '2',
+          subjectId: '9',
+          year: 2024,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Choose Your Mode'), findsOneWidget);
+    await tester.tap(find.text('Study Mode'));
+    await tester.pump();
+
+    expect(find.text('Question Type'), findsOneWidget);
+    await tester.tap(find.text('Multiple Choice'));
+    await tester.pump();
+
+    expect(find.text('Select Length'), findsOneWidget);
+    await tester.tap(find.text('20'));
+    await tester.pump();
+
+    expect(find.text('Time Per Question'), findsOneWidget);
+    await tester.tap(find.text('1m'));
+    await tester.pump();
   });
 }
