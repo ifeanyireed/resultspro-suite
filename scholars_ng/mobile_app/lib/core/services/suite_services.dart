@@ -563,8 +563,14 @@ class ExamsService {
   Future<Map<String, dynamic>> getBattleHistory() =>
       _client.get('/api/battles/history');
 
+  Future<Map<String, dynamic>> listBattleReadyExams() =>
+      _client.get('/api/exams', query: {'battleReady': 'true'});
+
+  Future<Map<String, dynamic>> getBattleById(String battleIdOrCode) =>
+      _client.get('/api/battles/$battleIdOrCode');
+
   Future<Map<String, dynamic>> createBotBattle({
-    required String subjectId,
+    required int subjectId,
     int stake = 10,
   }) =>
       _client.post(
@@ -573,7 +579,7 @@ class ExamsService {
       );
 
   Future<Map<String, dynamic>> joinBattleQueue({
-    required String subjectId,
+    required int subjectId,
     int stake = 10,
   }) =>
       _client.post(
@@ -584,8 +590,24 @@ class ExamsService {
   Future<Map<String, dynamic>> createBattle(Map<String, dynamic> payload) =>
       _client.post('/api/battles/create', body: payload);
 
-  Future<Map<String, dynamic>> joinBattle(String battleId) =>
-      _client.post('/api/battles/join/$battleId');
+  Future<Map<String, dynamic>> joinBattle(String battleIdOrCode) =>
+      _client.post('/api/battles/join/$battleIdOrCode');
+
+  Future<Map<String, dynamic>> startBattle(String battleId) =>
+      _client.post('/api/battles/$battleId/start');
+
+  Future<Map<String, dynamic>> leaveBattle(String battleId) =>
+      _client.post('/api/battles/$battleId/leave');
+
+  Future<Map<String, dynamic>> submitBattleScore({
+    required String battleId,
+    required int score,
+    int botScore = 0,
+  }) =>
+      _client.post(
+        '/api/battles/submit-score',
+        body: {'battleId': battleId, 'score': score, 'botScore': botScore},
+      );
 
   Future<Map<String, dynamic>> getCurrentTournament() =>
       _client.get('/api/tournaments/current');

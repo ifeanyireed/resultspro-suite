@@ -9,7 +9,7 @@ import '../../../../core/widgets/desktop_icons.dart';
 import '../../../../core/widgets/framer_motion.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 import '../../../exams/presentation/pages/exam_subject_browser_page.dart';
-import '../../../exams/presentation/pages/exams_arena_view.dart';
+import '../../../exams/presentation/pages/exams_battle_mode_view.dart';
 import '../../../home/presentation/widgets/pillar_tab_bar.dart';
 import '../../../home/presentation/widgets/specialist_hub_shell.dart';
 
@@ -345,6 +345,16 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
         ),
       ),
       SpecialistSubtab(
+        id: 'battle-mode',
+        label: 'Battle Mode',
+        icon: Icons.sports_kabaddi_rounded,
+        child: ExamsBattleModeView(
+          coinBalance: _coinBalance,
+          onBuyCoins: _openBuyCoins,
+          onRefreshParent: _loadAll,
+        ),
+      ),
+      SpecialistSubtab(
         id: 'ai-tutor',
         label: 'AI Tutor',
         icon: Icons.auto_awesome_outlined,
@@ -368,16 +378,6 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
           child: _buildLeaderboardTab(),
         ),
       ),
-      SpecialistSubtab(
-        id: 'arena',
-        label: 'Arena',
-        icon: Icons.bolt_rounded,
-        child: ExamsArenaView(
-          coinBalance: _coinBalance,
-          onBuyCoins: _openBuyCoins,
-          onRefreshParent: _loadAll,
-        ),
-      ),
     ];
 
     if (widget.embedded && widget.showShellHeader) {
@@ -389,7 +389,7 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
               badge: 'ExamsPRO',
               title: 'ExamsPRO Hub',
               subtitle:
-                  'WAEC, JAMB, NECO & ICAN past questions, AI Study Tutor, Battle Arena & Rankings.',
+                  'WAEC, JAMB, NECO & ICAN past questions, AI Study Tutor, Battle Mode & Rankings.',
               desktopIcon: DesktopIconName.academicCap,
               iconData: Icons.quiz_outlined,
               accentColor: const Color(0xFF4F46E5),

@@ -7,6 +7,8 @@ import 'package:http/testing.dart';
 import 'package:school_hub_flutter/core/network/api_client.dart';
 import 'package:school_hub_flutter/core/services/suite_services.dart';
 import 'package:school_hub_flutter/core/session/session_context.dart';
+import 'package:school_hub_flutter/features/exams/presentation/pages/exam_subject_browser_page.dart';
+import 'package:school_hub_flutter/features/exams/presentation/pages/exams_battle_match_page.dart';
 import 'package:school_hub_flutter/features/exams/presentation/pages/exams_cbt_runner_page.dart';
 import 'package:school_hub_flutter/features/home/presentation/pages/dashboard_page.dart';
 import 'package:school_hub_flutter/features/student/presentation/pages/exam_center_page.dart';
@@ -94,6 +96,8 @@ void main() {
     expect(find.text('Accuracy'), findsOneWidget);
     expect(find.text('Global Rank'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Leaderboard'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Leaderboard'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Your Rank:'), findsOneWidget);
@@ -143,12 +147,17 @@ void main() {
     final exams = ExamsService(client);
     final users = UsersService(client);
 
+    await exams.listBattleReadyExams();
     await exams.getActiveBattles();
     await exams.getBattleHistory();
-    await exams.createBotBattle(subjectId: 'mathematics', stake: 10);
-    await exams.joinBattleQueue(subjectId: 'english', stake: 25);
-    await exams.createBattle({'subjectId': 'physics', 'stake': 10});
+    await exams.getBattleById('b-1');
+    await exams.createBotBattle(subjectId: 9, stake: 10);
+    await exams.joinBattleQueue(subjectId: 9, stake: 25);
+    await exams.createBattle({'subjectId': 9, 'stake': 10});
     await exams.joinBattle('b-1');
+    await exams.startBattle('b-1');
+    await exams.leaveBattle('b-1');
+    await exams.submitBattleScore(battleId: 'b-1', score: 200, botScore: 100);
     await exams.getCurrentTournament();
     await exams.registerForTournament('t-1');
     await exams.getTournamentRankings('t-1');
@@ -158,12 +167,17 @@ void main() {
     await users.getAccountOverview();
 
     expect(paths, [
+      'GET /api/exams',
       'GET /api/battles/active',
       'GET /api/battles/history',
+      'GET /api/battles/b-1',
       'POST /api/battles/create-bot',
       'POST /api/battles/queue',
       'POST /api/battles/create',
       'POST /api/battles/join/b-1',
+      'POST /api/battles/b-1/start',
+      'POST /api/battles/b-1/leave',
+      'POST /api/battles/submit-score',
       'GET /api/tournaments/current',
       'POST /api/battles/tournament/register/t-1',
       'GET /api/tournaments/t-1/rankings',
@@ -174,7 +188,7 @@ void main() {
     ]);
   });
 
-  testWidgets('ExamCenterPage shows Arena subtab and Buy Coins action', (tester) async {
+  testWidgets('ExamCenterPage shows Battle Mode subtab (no Arena) and Buy Coins action', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: ExamCenterPage(),
@@ -183,13 +197,73 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Buy Coins'), findsOneWidget);
-    await tester.tap(find.text('Arena'));
+    expect(find.text('Arena'), findsNothing);
+    expect(find.text('Battle Mode'), findsOneWidget);
+    await tester.ensureVisible(find.text('Battle Mode'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Battle Mode'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1v1 Battle Arena'), findsOneWidget);
-    expect(find.text('Battle AI Bot'), findsOneWidget);
-    expect(find.text('1v1 Queue'), findsOneWidget);
-    expect(find.text('Live Quiz Rooms'), findsOneWidget);
+    expect(find.text('Battle Computer'), findsOneWidget);
+    expect(find.text('1v1 Quick Match'), findsOneWidget);
+    expect(find.text('Create Room'), findsOneWidget);
+    expect(find.text('Join by Room Code'), findsOneWidget);
+  });
+
+  testWidgets('ExamsBattleMatchPage completes E2E bot battle and renders result', (tester) async {
+    int? submittedScore;
+    int? submittedBotScore;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ExamsBattleMatchPage(
+          battleId: 'battle-e2e-1',
+          initialBattle: {
+            'id': 'battle-e2e-1',
+            'isBot': true,
+            'duration': 60,
+            'stakePerPlayer': 10,
+            'questions': [
+              {
+                'id': 'q1',
+                'bodyText': 'What is 2 + 2?',
+                'options': [
+                  {'id': 'a1', 'optionText': '3', 'isCorrect': false},
+                  {'id': 'a2', 'optionText': '4', 'isCorrect': true},
+                ],
+              },
+              {
+                'id': 'q2',
+                'bodyText': 'Capital of Nigeria?',
+                'options': [
+                  {'id': 'b1', 'optionText': 'Abuja', 'isCorrect': true},
+                  {'id': 'b2', 'optionText': 'Lagos', 'isCorrect': false},
+                ],
+              },
+            ],
+          },
+          onSubmitScore: (score, botScore) async {
+            submittedScore = score;
+            submittedBotScore = botScore;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('What is 2 + 2?'), findsOneWidget);
+    await tester.tap(find.text('4'));
+    await tester.pump(const Duration(milliseconds: 800));
+
+    expect(find.text('Capital of Nigeria?'), findsOneWidget);
+    await tester.tap(find.text('Abuja'));
+    await tester.pump(const Duration(milliseconds: 800));
+
+    expect(submittedScore, greaterThan(0));
+    expect(submittedBotScore, 0);
+    expect(find.text('Victory!'), findsOneWidget);
+    expect(find.text('Your Score'), findsOneWidget);
+    expect(find.text('Back to Battle Mode'), findsOneWidget);
   });
 
   testWidgets('Student DashboardPage gates bottom nav by subscribed modules including Exams', (tester) async {
@@ -278,7 +352,8 @@ void main() {
     expect(find.text('AI Tutor'), findsOneWidget);
     expect(find.text('Analytics'), findsOneWidget);
     expect(find.text('Leaderboard'), findsOneWidget);
-    expect(find.text('Arena'), findsOneWidget);
+    expect(find.text('Battle Mode'), findsOneWidget);
+    expect(find.text('Arena'), findsNothing);
   });
 
   test('SuiteEndpoints defaults point to deployed Vercel backends', () {
@@ -289,6 +364,75 @@ void main() {
     expect(
       SuiteEndpoints.users,
       'https://resultspro-service-users.vercel.app',
+    );
+  });
+
+  testWidgets('ExamSubjectBrowserPage shows completion rate and Syllabus action', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ExamSubjectBrowserPage(
+          examId: '2',
+          examName: 'WAEC',
+          initialSubjects: [
+            {
+              'id': 9,
+              'name': 'Literature in English',
+              'questions': 1393,
+              'mcqCount': 1200,
+              'theoryCount': 193,
+              'completed': 68,
+            },
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Literature in English'), findsOneWidget);
+    expect(find.text('68%'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('Syllabus'), findsOneWidget);
+  });
+
+  testWidgets('ExamSubjectDetailPage renders Syllabus & Notes tab and opens topic study notes', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ExamSubjectDetailPage(
+          examId: '2',
+          subjectId: '9',
+          subjectName: 'Mathematics',
+          initialTopics: [
+            {
+              'id': 1,
+              'name': 'Quadratic Equations',
+              'questions': 45,
+              'difficulty': 'Medium',
+              'mastery': 80,
+              'syllabusContent': 'Solve quadratic equations by factorization and formula.',
+              'aiLessonNotes': 'A quadratic equation has the form ax^2 + bx + c = 0.',
+            },
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Syllabus & Notes'), findsOneWidget);
+    await tester.tap(find.text('Syllabus & Notes'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Quadratic Equations'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Syllabus Objectives'), findsOneWidget);
+    expect(find.text('Study Notes'), findsOneWidget);
+    expect(
+      find.text('Solve quadratic equations by factorization and formula.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('A quadratic equation has the form ax^2 + bx + c = 0.'),
+      findsOneWidget,
     );
   });
 }
