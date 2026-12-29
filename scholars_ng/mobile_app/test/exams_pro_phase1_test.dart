@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:school_hub_flutter/core/network/api_client.dart';
 import 'package:school_hub_flutter/core/services/suite_services.dart';
 import 'package:school_hub_flutter/core/session/session_context.dart';
+import 'package:school_hub_flutter/core/widgets/user_avatar.dart';
 import 'package:school_hub_flutter/features/exams/presentation/pages/exam_subject_browser_page.dart';
 import 'package:school_hub_flutter/features/exams/presentation/pages/exams_battle_match_page.dart';
 import 'package:school_hub_flutter/features/exams/presentation/pages/exams_cbt_runner_page.dart';
@@ -483,5 +484,39 @@ void main() {
     expect(find.text('Time Per Question'), findsOneWidget);
     await tester.tap(find.text('1m'));
     await tester.pump();
+  });
+
+  testWidgets('Student DashboardPage places Exams as second tab right after Home and resolves character avatars', (tester) async {
+    const allModules = {
+      'CAMPUSPRO',
+      'CLASSROOMPRO',
+      'RESULTSPRO',
+      'TUTORSPRO',
+      'PUZZLEPRO',
+      'EXAMSPRO',
+    };
+    addTearDown(() {
+      SessionContext.instance.updateSession(
+        enabledModules: allModules,
+        entitlementsHydrated: false,
+      );
+    });
+    SessionContext.instance.updateSession(
+      enabledModules: allModules,
+      entitlementsHydrated: true,
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: DashboardPage(role: 'Student'),
+      ),
+    );
+    await tester.pump();
+
+    final bar = tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
+    expect(bar.items[0].label, 'Home');
+    expect(bar.items[1].label, 'Exams');
+    expect(resolveCharacterAvatarAsset('user-1'), startsWith('assets/avatars/character'));
+    expect(resolveCharacterAvatarAsset('user-1'), endsWith('.jpg'));
   });
 }

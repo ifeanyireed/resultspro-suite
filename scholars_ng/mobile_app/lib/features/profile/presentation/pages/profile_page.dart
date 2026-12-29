@@ -5,6 +5,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/framer_motion.dart';
+import '../../../../core/widgets/user_avatar.dart';
 import '../../../auth/presentation/pages/join_school_page.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../auth/presentation/pages/school_onboarding_page.dart';
@@ -60,15 +61,9 @@ class _ProfilePageState extends State<ProfilePage> {
         (SessionContext.instance.fullName.isNotEmpty
             ? SessionContext.instance.fullName
             : role);
-    String avatar = 'assets/images/photo11.jpeg';
-
-    if (role == 'Parent') {
-      avatar = 'assets/images/photo12.jpeg';
-    } else if (role == 'Teacher' || role == 'Tutor') {
-      avatar = 'assets/images/photo09.jpeg';
-    } else if (role == 'School Admin') {
-      avatar = 'assets/images/photo01.jpeg';
-    }
+    final avatarSeed = SessionContext.instance.userId.isNotEmpty
+        ? SessionContext.instance.userId
+        : name;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
@@ -113,9 +108,9 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ],
                       ),
-                      child: CircleAvatar(
+                      child: UserAvatar(
+                        seed: avatarSeed,
                         radius: 50,
-                        backgroundImage: AssetImage(avatar),
                       ),
                     ),
                     const SizedBox(height: 16),
