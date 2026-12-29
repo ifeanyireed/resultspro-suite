@@ -131,7 +131,7 @@ class ModernSubpageAppBar extends StatelessWidget
                   if (bottom != null)
                     Theme(
                       data: Theme.of(context).copyWith(
-                        tabBarTheme: TabBarTheme(
+                        tabBarTheme: TabBarThemeData(
                           labelColor: Colors.white,
                           unselectedLabelColor:
                               Colors.white.withValues(alpha: 0.70),
