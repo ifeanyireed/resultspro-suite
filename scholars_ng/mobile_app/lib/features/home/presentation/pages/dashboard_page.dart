@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/entitlements/entitlement_service.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/desktop_icons.dart';
 import '../../../../core/widgets/framer_motion.dart';
@@ -28,10 +30,17 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
+class _NavEntry {
+  final int tabIndex;
+  final BottomNavigationBarItem item;
+  const _NavEntry(this.tabIndex, this.item);
+}
+
 class _DashboardPageState extends State<DashboardPage> {
   int _selectedIndex = 0;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _verifyingAccess = false;
 
   bool get _usesModularSuiteBottomNav =>
       widget.role == 'Student' ||
@@ -41,19 +50,67 @@ class _DashboardPageState extends State<DashboardPage> {
       widget.role == 'Agent';
 
   @override
+  void initState() {
+    super.initState();
+    SessionContext.instance.addListener(_onSessionChanged);
+    final session = SessionContext.instance;
+    if (session.isAuthenticated && !session.entitlementsHydrated) {
+      _verifyingAccess = true;
+      EntitlementService.instance.resolveSubscribedModules().whenComplete(() {
+        if (mounted) {
+          setState(() => _verifyingAccess = false);
+        }
+      });
+    }
+  }
+
+  void _onSessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    SessionContext.instance.removeListener(_onSessionChanged);
     _searchController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_verifyingAccess) {
+      return const Scaffold(
+        backgroundColor: AppColors.surfaceLight,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 14),
+              Text(
+                'Verifying your subscribed suites...',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final navEntries = _getNavEntries();
+    final activeNavPos =
+        navEntries.indexWhere((e) => e.tabIndex == _selectedIndex);
+    final effectivePos = activeNavPos >= 0 ? activeNavPos : 0;
+
     return Scaffold(
       backgroundColor: AppColors.surfaceLight,
       body: _usesModularSuiteBottomNav
           ? _buildDashboardTab()
           : IndexedStack(
-              index: _selectedIndex,
+              index: effectivePos,
               children: [
                 _buildDashboardTab(),
                 _getTab2(),
@@ -62,32 +119,37 @@ class _DashboardPageState extends State<DashboardPage> {
                 _getTab5(),
               ],
             ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 20,
-              offset: const Offset(0, -5),
+      bottomNavigationBar: navEntries.length < 2
+          ? null
+          : Container(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 20,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
+              child: BottomNavigationBar(
+                currentIndex: effectivePos,
+                onTap: (pos) =>
+                    setState(() => _selectedIndex = navEntries[pos].tabIndex),
+                type: BottomNavigationBarType.fixed,
+                backgroundColor: Colors.white,
+                selectedItemColor: AppColors.skyBlue,
+                unselectedItemColor: AppColors.darkBlue.withOpacity(0.45),
+                showSelectedLabels: true,
+                showUnselectedLabels: true,
+                selectedFontSize: 11,
+                unselectedFontSize: 10,
+                selectedLabelStyle:
+                    const TextStyle(fontWeight: FontWeight.w700),
+                unselectedLabelStyle:
+                    const TextStyle(fontWeight: FontWeight.w600),
+                items: navEntries.map((e) => e.item).toList(),
+              ),
             ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _selectedIndex,
-          onTap: (index) => setState(() => _selectedIndex = index),
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
-          selectedItemColor: AppColors.skyBlue,
-          unselectedItemColor: AppColors.darkBlue.withOpacity(0.45),
-          showSelectedLabels: true,
-          showUnselectedLabels: true,
-          selectedFontSize: 11,
-          unselectedFontSize: 10,
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
-          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
-          items: _getBottomNavItems(),
-        ),
-      ),
     );
   }
 
@@ -111,68 +173,151 @@ class _DashboardPageState extends State<DashboardPage> {
     return const CommunityPage();
   }
 
-  List<BottomNavigationBarItem> _getBottomNavItems() {
+  List<_NavEntry> _getNavEntries() {
     if (widget.role == 'Agent') {
       return const [
-        BottomNavigationBarItem(
-          icon: DesktopIcon(DesktopIconName.squares2x2, size: 22),
-          activeIcon: DesktopIcon(DesktopIconName.squares2x2Solid, size: 22),
-          label: 'Home',
+        _NavEntry(
+          0,
+          BottomNavigationBarItem(
+            icon: DesktopIcon(DesktopIconName.squares2x2, size: 22),
+            activeIcon: DesktopIcon(DesktopIconName.squares2x2Solid, size: 22),
+            label: 'Home',
+          ),
         ),
-        BottomNavigationBarItem(
-          icon: DesktopIcon(DesktopIconName.academicCap, size: 22),
-          label: 'Schools',
+        _NavEntry(
+          1,
+          BottomNavigationBarItem(
+            icon: DesktopIcon(DesktopIconName.academicCap, size: 22),
+            label: 'Schools',
+          ),
         ),
-        BottomNavigationBarItem(
-          icon: DesktopIcon(DesktopIconName.chartPie, size: 22),
-          label: 'Ledger',
+        _NavEntry(
+          2,
+          BottomNavigationBarItem(
+            icon: DesktopIcon(DesktopIconName.chartPie, size: 22),
+            label: 'Ledger',
+          ),
         ),
-        BottomNavigationBarItem(
-          icon: DesktopIcon(DesktopIconName.userGroup, size: 22),
-          label: 'Referral',
+        _NavEntry(
+          3,
+          BottomNavigationBarItem(
+            icon: DesktopIcon(DesktopIconName.userGroup, size: 22),
+            label: 'Referral',
+          ),
         ),
-        BottomNavigationBarItem(
-          icon: DesktopIcon(DesktopIconName.puzzlePiece, size: 22),
-          label: 'Onboard',
+        _NavEntry(
+          4,
+          BottomNavigationBarItem(
+            icon: DesktopIcon(DesktopIconName.puzzlePiece, size: 22),
+            label: 'Onboard',
+          ),
         ),
       ];
     }
     if (widget.role == 'Tutor') {
       return const [
+        _NavEntry(
+          0,
+          BottomNavigationBarItem(
+            icon: DesktopIcon(DesktopIconName.squares2x2, size: 22),
+            activeIcon: DesktopIcon(DesktopIconName.squares2x2Solid, size: 22),
+            label: 'Home',
+          ),
+        ),
+        _NavEntry(
+          1,
+          BottomNavigationBarItem(
+            icon: Icon(Icons.video_call_outlined),
+            activeIcon: Icon(Icons.video_call_rounded),
+            label: 'Sessions',
+          ),
+        ),
+        _NavEntry(
+          2,
+          BottomNavigationBarItem(
+            icon: Icon(Icons.calendar_month_outlined),
+            activeIcon: Icon(Icons.calendar_month_rounded),
+            label: 'Calendar',
+          ),
+        ),
+        _NavEntry(
+          3,
+          BottomNavigationBarItem(
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            activeIcon: Icon(Icons.account_balance_wallet_rounded),
+            label: 'Earnings',
+          ),
+        ),
+        _NavEntry(
+          4,
+          BottomNavigationBarItem(
+            icon: Icon(Icons.message_outlined),
+            activeIcon: Icon(Icons.message_rounded),
+            label: 'Messages',
+          ),
+        ),
+      ];
+    }
+
+    final session = SessionContext.instance;
+    final entries = <_NavEntry>[
+      const _NavEntry(
+        0,
         BottomNavigationBarItem(
           icon: DesktopIcon(DesktopIconName.squares2x2, size: 22),
           activeIcon: DesktopIcon(DesktopIconName.squares2x2Solid, size: 22),
           label: 'Home',
         ),
-        BottomNavigationBarItem(icon: Icon(Icons.video_call_outlined), activeIcon: Icon(Icons.video_call_rounded), label: 'Sessions'),
-        BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), activeIcon: Icon(Icons.calendar_month_rounded), label: 'Calendar'),
-        BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined), activeIcon: Icon(Icons.account_balance_wallet_rounded), label: 'Earnings'),
-        BottomNavigationBarItem(icon: Icon(Icons.message_outlined), activeIcon: Icon(Icons.message_rounded), label: 'Messages'),
-      ];
-    }
-    return const [
-      BottomNavigationBarItem(
-        icon: DesktopIcon(DesktopIconName.squares2x2, size: 22),
-        activeIcon: DesktopIcon(DesktopIconName.squares2x2Solid, size: 22),
-        label: 'Home',
-      ),
-      BottomNavigationBarItem(
-        icon: DesktopIcon(DesktopIconName.academicCap, size: 22),
-        label: 'Classroom',
-      ),
-      BottomNavigationBarItem(
-        icon: DesktopIcon(DesktopIconName.userGroup, size: 22),
-        label: 'Tutors',
-      ),
-      BottomNavigationBarItem(
-        icon: DesktopIcon(DesktopIconName.puzzlePiece, size: 22),
-        label: 'Puzzle',
-      ),
-      BottomNavigationBarItem(
-        icon: DesktopIcon(DesktopIconName.chartPie, size: 22),
-        label: 'Results',
       ),
     ];
+
+    if (session.hasModule('CLASSROOMPRO')) {
+      entries.add(const _NavEntry(
+        1,
+        BottomNavigationBarItem(
+          icon: DesktopIcon(DesktopIconName.academicCap, size: 22),
+          label: 'Classroom',
+        ),
+      ));
+    }
+    if (session.hasModule('TUTORSPRO')) {
+      entries.add(const _NavEntry(
+        2,
+        BottomNavigationBarItem(
+          icon: DesktopIcon(DesktopIconName.userGroup, size: 22),
+          label: 'Tutors',
+        ),
+      ));
+    }
+    if (session.hasModule('PUZZLEPRO') || session.hasModule('CAMPUSPRO')) {
+      entries.add(const _NavEntry(
+        3,
+        BottomNavigationBarItem(
+          icon: DesktopIcon(DesktopIconName.puzzlePiece, size: 22),
+          label: 'Puzzle',
+        ),
+      ));
+    }
+    if (session.hasModule('RESULTSPRO')) {
+      entries.add(const _NavEntry(
+        4,
+        BottomNavigationBarItem(
+          icon: DesktopIcon(DesktopIconName.chartPie, size: 22),
+          label: 'Results',
+        ),
+      ));
+    }
+    if (widget.role == 'Student' && session.hasModule('EXAMSPRO')) {
+      entries.add(const _NavEntry(
+        5,
+        BottomNavigationBarItem(
+          icon: Icon(Icons.quiz_outlined, size: 22),
+          activeIcon: Icon(Icons.quiz_rounded, size: 22),
+          label: 'Exams',
+        ),
+      ));
+    }
+    return entries;
   }
 
   Widget _buildDashboardTab() {

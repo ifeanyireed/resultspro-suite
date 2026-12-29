@@ -50,7 +50,7 @@ workflows:
     integrations:
       app_store_connect: App
     environment:
-      flutter: 3.27.4
+      flutter: stable
       xcode: latest
       cocoapods: default
       ios_signing:
@@ -60,7 +60,9 @@ workflows:
       - name: Get Flutter packages & install CocoaPods
         script: |
           cd scholars_ng/mobile_app
+          flutter precache --ios
           flutter pub get
+          flutter build ios --release --config-only --no-codesign
           cd ios
           pod install
       - name: Set up iOS code signing

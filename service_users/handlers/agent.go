@@ -147,7 +147,26 @@ func HandleRequestPayout(w http.ResponseWriter, r *http.Request) {
 		Amount  float64 `json:"amount"`
 	}
 
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.AgentID == "" || input.Amount <= 0 {
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		utils.JSONError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+
+	if strings.TrimSpace(input.AgentID) == "" {
+		parts := strings.Split(r.URL.Path, "/")
+		for i, p := range parts {
+			if (p == "agents" || p == "agent") && i+1 < len(parts) && parts[i+1] != "" && parts[i+1] != "payout" {
+				input.AgentID = parts[i+1]
+				break
+			}
+		}
+	}
+	if strings.TrimSpace(input.AgentID) == "" {
+		if uid, uidErr := utils.GetUserIDFromRequest(r); uidErr == nil {
+			input.AgentID = uid
+		}
+	}
+	if strings.TrimSpace(input.AgentID) == "" || input.Amount <= 0 {
 		utils.JSONError(w, http.StatusBadRequest, "agent_id and a valid positive amount are required")
 		return
 	}

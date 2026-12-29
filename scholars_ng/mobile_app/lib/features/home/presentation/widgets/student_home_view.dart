@@ -783,7 +783,7 @@ class _StudentHomeViewState extends State<StudentHomeView> {
               id: 'exams',
               label: 'CBT Exams',
               icon: Icons.assignment_turned_in_outlined,
-              child: ExamCenterPage(embedded: true),
+              child: ExamCenterPage(embedded: true, showShellHeader: false),
             ),
         ],
       );
@@ -818,6 +818,10 @@ class _StudentHomeViewState extends State<StudentHomeView> {
         mode: 'student',
         summaryData: asMap(modular['puzzlepro']),
       );
+    }
+
+    if (tabIndex == 5) {
+      return const ExamCenterPage(embedded: true);
     }
 
     final gpa = asDouble(metrics['average_gpa']).toStringAsFixed(2);

@@ -1,6 +1,6 @@
 # Mobile App Architecture & Indexed Screen Registry (`scholars_ng/mobile_app`)
 
-Standardized companion Flutter app (`school_hub_flutter`) serving **Scholars.ng / CampusPRO**, **ClassroomPRO**, **ResultsPRO**, and **TutorsPRO**, plus **ExamsPRO** as a primary Student focus app (excluding **CoursesPRO** and **PuzzlePRO**).
+Standardized companion Flutter app (**ResultsPro** display name, bundle ID `ng.scholars.app`, package `school_hub_flutter`) serving **Scholars.ng / CampusPRO**, **ClassroomPRO**, **ResultsPRO**, **TutorsPRO**, **PuzzlePRO** quick-tab integration, and **Field Agent Hub** (`Agent` role), plus **ExamsPRO** as a primary Student focus app (excluding **CoursesPRO**).
 
 ---
 
@@ -9,7 +9,7 @@ Standardized companion Flutter app (`school_hub_flutter`) serving **Scholars.ng 
 1. **Networking & Auth (`core/network/api_client.dart`)**:
    - Central HTTP client attaching `Authorization: Bearer <jwt>`, `X-Tenant-ID`, and `X-Tenant-Slug` on every request, with automatic refresh (`POST /api/v1/auth/refresh`) on `401`.
 2. **Typed Multi-App Service Clients (`core/services/`)**:
-   - `UsersService` -> `service_users` (`/api/v1/auth/*`, `/intelligence/profile/{userId}`, `/api/v1/family/*`, `/api/v1/subscriptions/entitlements/check`, `/api/v1/subscriptions/limits`)
+   - `UsersService` -> `service_users` (`/api/v1/auth/*`, `/intelligence/profile/{userId}`, `/api/v1/family/*`, `/api/v1/subscriptions/entitlements/check`, `/api/v1/subscriptions/limits`, `/api/v1/public/referrals/resolve`, `/api/v1/public/agents/onboard`, `/api/v1/agent/dashboard`, `/api/v1/agent/referral-code`, `/api/v1/agents/{id}/{portfolio,commissions,payout}`)
    - `CampusService` -> `service_campuspro` (`/api/v1/campus/*`, attendance, homework, transport, clinic, library, exeat, fees)
    - `ClassroomService` -> `service_classroompro` (`/api/content/*`, `/api/sync/push`, `/api/sync/status`, `/api/packs/*`)
    - `ResultsService` -> `service_resultspro` (results, report cards, scratch cards, AI marksheet OCR/audit)
@@ -17,11 +17,14 @@ Standardized companion Flutter app (`school_hub_flutter`) serving **Scholars.ng 
    - `ExamsService` -> `service_examspro` (standalone Student CBT, WAEC/JAMB/NECO/ICAN prep, coin economy, live battles)
 3. **Tenant, Campus & Role Session Context (`core/session/session_context.dart`)**:
    - Hydrated from `service_users` JWT `tenants` claims (`tenant_id`, `campus_id`, `role`, `enabled_modules`).
-   - Supports multi-role & multi-tenant switching (e.g., `Teacher` + `Independent Tutor`, or `Parent` across multiple schools).
+   - Supports 6 canonical roles (`Student`, `Parent`, `Teacher`, `Tutor`, `School Admin`, `Agent`) and multi-role / multi-tenant switching (e.g., `Teacher` + `Independent Tutor`, or `Parent` across multiple schools).
 4. **Entitlement & Module Gating (`core/entitlements/`)**:
    - Gates tabs, quick actions, and routes dynamically via `tenants.enabled_modules` and `GET /api/v1/subscriptions/entitlements/check`.
 5. **Offline Sync (`core/offline/`)**:
    - `MobileSyncEngine` + `SqliteOfflineStore` (`ClassroomProSqliteSchema`) for offline NERDC lessons, flashcards, quizzes, and `revoked_pack_ids` purging.
+6. **UI/Motion & Platform Chrome (`core/theme/`, `core/widgets/`)**:
+   - `Dropa` typography (`app_theme.dart`), Heroicons-aligned `DesktopIcon` (`desktop_icons.dart`), `FramerPageTransitionsBuilder` / `MotionRise` / `MotionStagger` / `MotionTabSwitcher`, and 3-plane Gaussian-blurred `FloatingAmbientOrbs` (`framer_motion.dart`).
+   - `ModernSubpageAppBar` (`modern_page_chrome.dart`), `AuthGradientScaffold` (`auth_chrome.dart`), `google_maps_flutter: ^2.10.0` live school bus tracking, and gradient bokeh app icons (15 opaque `RGB` iOS `AppIcon` PNGs + Android `mipmap-anydpi-v26/ic_launcher.xml` adaptive icon & rounded legacy mipmaps).
 
 ---
 
@@ -33,7 +36,7 @@ Standardized companion Flutter app (`school_hub_flutter`) serving **Scholars.ng 
 - `SCR-003` School / Workspace Selector (`features/auth/presentation/pages/school_selection_page.dart`)
 - `SCR-004` Login & MFA Challenge (`features/auth/presentation/pages/login_page.dart`)
 - `SCR-005` Sign Up & Forgot Password (`features/auth/presentation/pages/{sign_up,forgot_password}_page.dart`)
-- `SCR-006` Role-Adaptive Home Shell (`features/home/presentation/pages/dashboard_page.dart`)
+- `SCR-006` Role-Adaptive Home Shell (`features/home/presentation/pages/dashboard_page.dart` — includes `AdminHomeView` Principal Pulse + Bursary Collection gauge and `AgentHomeView` Field Agent Hub)
 - `SCR-007` Notifications Center (`features/notifications/`)
 - `SCR-008` Profile & Tenant Switcher (`features/profile/`)
 
@@ -86,8 +89,16 @@ Standardized companion Flutter app (`school_hub_flutter`) serving **Scholars.ng 
 
 | Role | Tab 1 | Tab 2 | Tab 3 | Tab 4 | Tab 5 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Student** | Home | Learn (`SCR-201`) | Timetable (`SCR-103`) | Tasks (`SCR-205`) | Tutors (`SCR-401`) |
-| **Parent** | Home | Fees (`SCR-105`) | Transport (`SCR-106`) | Tutors (`SCR-401`) | Messages (`SCR-107`) |
-| **Teacher** | Home | Classes (`SCR-102`) | Attendance (`SCR-104`) | Results (`SCR-303`) | Messages (`SCR-107`) |
-| **Tutor** | Home | Sessions (`SCR-404`) | Calendar (`SCR-406`) | Earnings (`SCR-407`) | Messages (`SCR-107`) |
-| **School Admin** | Home | Students (`SCR-101`) | Staff (`SCR-109`) | Analytics (`SCR-305`) | Comms (`SCR-107`) |
+| **Student / Parent / Teacher / School Admin** *(Modular Suite)* | Home | Classroom | Tutors | Puzzle | Results |
+| **Agent** *(Field Agent Hub)* | Home | Schools | Ledger | Referral | Onboard |
+| **Tutor** *(Independent Tutor)* | Home | Sessions (`SCR-404`) | Calendar (`SCR-406`) | Earnings (`SCR-407`) | Messages (`SCR-107`) |
+
+---
+
+## 4. CI/CD, Build Hygiene & Automated Tests
+
+- **CI/CD Workflows**:
+  - `.github/workflows/mobile-apk.yml`: Builds release Android APK on Flutter `3.27.4` (`dev` / `main` pushes touching `scholars_ng/mobile_app/**`).
+  - `codemagic.yaml`: `android-apk-dev` (Flutter `3.27.4`) and `ios-testflight` (bundle ID `ng.scholars.app`, Flutter `stable`, runs `flutter precache --ios`, `flutter pub get`, and `flutter build ios --release --config-only --no-codesign` before `pod install`, `xcode-project use-profiles`, `flutter build ipa --release`, and `submit_to_testflight: true`).
+- **Git Hygiene**: Generated iOS/Flutter files (`ios/Flutter/Generated.xcconfig`, `ios/Pods/`, `ios/.symlinks/`, `ios/Flutter/ephemeral/`, `ios/Runner/GeneratedPluginRegistrant.*`, `.dart_tool/`, `.flutter-plugins*`) and Apple signing files (`*.p8`, `*.p12`, `*.mobileprovision`) are untracked/gitignored so CI regenerates them cleanly.
+- **Automated Tests (`test/`)**: Includes `test/dashboard_rework_test.dart` (18 widget tests covering all 6 roles, `FloatingAmbientOrbs`, `SplashPage`, `TransportTrackingPage` Google Maps, `ModernSubpageAppBar`, and ResultsPro branding), plus `core_phase1_test.dart`, `phase2_wiring_test.dart`, `phase3_4_test.dart`, `onboarding_test.dart`, and `widget_test.dart`.

@@ -48,7 +48,11 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
   - `GET /api/v1/subscriptions/plans?app_module=...`
 - **PuzzlePRO Orgs/Players & Agents**:
   - `POST /api/v1/organisations`, `POST /api/v1/player/users`
-  - `GET /intelligence/agent/{agentId}/portfolio`, `GET /api/v1/agents/{agentId}/commissions`, `POST /api/v1/agents/{agentId}/payout`
+  - `GET /api/v1/public/referrals/resolve?code=...`, `POST /api/v1/public/agents/onboard`, `GET /api/v1/agent/dashboard`, `PUT /api/v1/agent/referral-code` (`RequireRole("agent")`), `GET /intelligence/agent/{agentId}/portfolio`, `GET /api/v1/agents/{agentId}/commissions`, `POST /api/v1/agents/{agentId}/payout`
+  - `agent_commissions.referral_slug` + automatic referral/commission attribution wired through `handlers/auth.go`, `handlers/tenant.go`, and `handlers/checkout.go`.
+- **Canonical Seeded Demo Accounts (`service_users/seed/`)**:
+  - `service_users/seed/main.go` seeds `agent@scholars.ng` (`role='agent'`, active `AGENT` `PRO` subscription, `agent_commissions` `referral_slug='chinedu-partner'`, and `agent_earnings` linked to `tenant-greenwoodhigh`) alongside `student`/`parent`/`teacher`/`admin@scholars.ng`.
+  - `service_users/seed/seed_tutors.go` seeds independent `tutor@scholars.ng` (`role='TUTOR'`, zero `user_tenant_roles` rows, verified `tut_profiles`, and 4 weekly `tut_availability_slots`), all with password `Password123!`.
 
 ---
 

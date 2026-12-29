@@ -126,5 +126,56 @@ void main() {
         'POST /api/flashcards/review',
       ]);
     });
+
+    test('TutorsService, CampusService tutors/notices, and Agent payout routes match backend', () async {
+      final paths = <String>[];
+      final session = SessionContext.forTest()..updateSession(accessToken: 'jwt');
+      final mockHttp = MockClient((req) async {
+        paths.add('${req.method} ${req.url.path}');
+        return http.Response(jsonEncode({'ok': true}), 200);
+      });
+
+      final client = ApiClient(
+        baseUrl: 'https://suite.test',
+        httpClient: mockHttp,
+        session: session,
+      );
+      final tutors = TutorsService(client);
+      final campus = CampusService(client);
+      final users = UsersService(client);
+
+      await tutors.listTutors(subject: 'Mathematics');
+      await tutors.submitOnboarding({'bio': 'Math tutor', 'hourly_rate': 5000});
+      await tutors.createBooking({'tutor_id': 't-1', 'student_id': 's-1'});
+      await tutors.getTutorSessions();
+      await tutors.getTutorEarnings();
+      await tutors.getAvailability();
+      await tutors.updateAvailability([
+        {'day_of_week': 1, 'start_time': '16:00', 'end_time': '18:00', 'is_active': true},
+      ]);
+      await tutors.requestPayout(
+        amount: 5000,
+        bankName: 'Zenith Bank',
+        accountNumber: '1029384756',
+        accountName: 'Dr. Adaeze Nwosu',
+      );
+      await campus.getTutors();
+      await campus.createNotice({'title': 'PTA Meeting'});
+      await users.requestAgentPayout('ag-1', {'agent_id': 'ag-1', 'amount': 5000});
+
+      expect(paths, [
+        'GET /api/public/tutors',
+        'POST /api/tutor/onboarding',
+        'POST /api/bookings',
+        'GET /api/tutor/sessions',
+        'GET /api/tutor/earnings',
+        'GET /api/tutor/availability',
+        'POST /api/tutor/availability',
+        'POST /api/tutor/payouts',
+        'GET /api/v1/campus/tutors',
+        'POST /api/v1/campus/notices',
+        'POST /api/v1/agents/ag-1/payout',
+      ]);
+    });
   });
 }

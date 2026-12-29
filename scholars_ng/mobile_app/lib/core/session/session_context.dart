@@ -100,8 +100,10 @@ class SessionContext extends ChangeNotifier {
     'CLASSROOMPRO',
     'RESULTSPRO',
     'TUTORSPRO',
+    'PUZZLEPRO',
     'EXAMSPRO',
   };
+  bool entitlementsHydrated = false;
 
   bool get isAuthenticated => accessToken.isNotEmpty;
 
@@ -168,6 +170,7 @@ class SessionContext extends ChangeNotifier {
     String? accessToken,
     String? refreshToken,
     Set<String>? enabledModules,
+    bool? entitlementsHydrated,
     List<TenantMembership>? memberships,
   }) {
     if (userId != null) this.userId = userId;
@@ -180,6 +183,9 @@ class SessionContext extends ChangeNotifier {
     if (accessToken != null) this.accessToken = accessToken;
     if (refreshToken != null) this.refreshToken = refreshToken;
     if (enabledModules != null) this.enabledModules = enabledModules;
+    if (entitlementsHydrated != null) {
+      this.entitlementsHydrated = entitlementsHydrated;
+    }
     if (memberships != null) this.memberships = memberships;
     notifyListeners();
   }
@@ -317,8 +323,10 @@ class SessionContext extends ChangeNotifier {
       'CLASSROOMPRO',
       'RESULTSPRO',
       'TUTORSPRO',
+      'PUZZLEPRO',
       'EXAMSPRO',
     };
+    entitlementsHydrated = false;
     try {
       await _storage.delete(key: _storageKey);
     } catch (_) {}
