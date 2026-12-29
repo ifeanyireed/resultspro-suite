@@ -22,6 +22,7 @@ class AuthGradientScaffold extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
+              clipBehavior: Clip.hardEdge,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -35,34 +36,11 @@ class AuthGradientScaffold extends StatelessWidget {
               ),
               child: Stack(
                 children: [
-                  Positioned(
-                    right: -40,
-                    top: -30,
-                    child: Container(
-                      width: 170,
-                      height: 170,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFF38BDF8).withOpacity(0.16),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: -30,
-                    bottom: 10,
-                    child: Container(
-                      width: 130,
-                      height: 130,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.gold.withOpacity(0.12),
-                      ),
-                    ),
-                  ),
+                  const Positioned.fill(child: FloatingAmbientOrbs()),
                   SafeArea(
                     bottom: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
+                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 36),
                       child: Column(
                         children: [
                           Row(
@@ -90,17 +68,20 @@ class AuthGradientScaffold extends StatelessWidget {
                               if (headerTrailing != null) headerTrailing!,
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           MotionRise(
                             yOffset: 16,
                             duration: const Duration(milliseconds: 480),
-                            child: Image.asset(
-                              'assets/images/logo.png',
-                              height: 84,
-                              fit: BoxFit.contain,
+                            child: SizedBox(
+                              width: 150,
+                              height: 150,
+                              child: Image.asset(
+                                'assets/images/logo.png',
+                                fit: BoxFit.contain,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                         ],
                       ),
                     ),

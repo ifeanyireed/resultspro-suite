@@ -10,6 +10,7 @@ import 'package:school_hub_flutter/features/auth/presentation/pages/verify_email
 import 'package:school_hub_flutter/features/home/presentation/pages/dashboard_page.dart';
 import 'package:school_hub_flutter/features/home/presentation/widgets/focus_timer_card.dart';
 import 'package:school_hub_flutter/features/home/presentation/widgets/semi_circle_gauge.dart';
+import 'package:school_hub_flutter/features/splash/presentation/pages/splash_page.dart';
 
 void main() {
   testWidgets('DesktopIcon renders all 7 Heroicons SVG paths cleanly', (tester) async {
@@ -281,5 +282,42 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Animated Content'), findsOneWidget);
+  });
+
+  testWidgets('FloatingAmbientOrbs animates smoothly without errors', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            height: 240,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: FloatingAmbientOrbs(forceAnimate: true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(FloatingAmbientOrbs), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(FloatingAmbientOrbs), findsOneWidget);
+  });
+
+  testWidgets('SplashPage matches gradient auth aesthetic with FloatingAmbientOrbs and pill CTA', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SplashPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FloatingAmbientOrbs), findsOneWidget);
+    expect(find.text('Live School Bus Tracking'), findsOneWidget);
+    expect(find.text('MOULDING FUTURE LEADERS'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
   });
 }

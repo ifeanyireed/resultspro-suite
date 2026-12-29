@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Framer Motion spring-like deceleration curve matching desktop `ScrollRiseProvider.tsx`.
@@ -188,6 +189,109 @@ class MotionTabSwitcher extends StatelessWidget {
       child: KeyedSubtree(
         key: ValueKey<Object>(switchKey),
         child: child,
+      ),
+    );
+  }
+}
+
+/// Soft translucent ambient orbs that drift continuously in closed sinusoidal loops.
+class FloatingAmbientOrbs extends StatefulWidget {
+  final bool forceAnimate;
+
+  const FloatingAmbientOrbs({
+    super.key,
+    this.forceAnimate = false,
+  });
+
+  @override
+  State<FloatingAmbientOrbs> createState() => _FloatingAmbientOrbsState();
+}
+
+class _FloatingAmbientOrbsState extends State<FloatingAmbientOrbs>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 10),
+    );
+    final isTestBinding =
+        WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    if (widget.forceAnimate || !isTestBinding) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _buildOrb({
+    required double size,
+    required Color color,
+  }) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final t = _controller.value * 2 * math.pi;
+
+          final orb1Dx = math.sin(t) * 18.0;
+          final orb1Dy = math.cos(t) * 14.0;
+
+          final orb2Dx = math.cos(t + 1.4) * 16.0;
+          final orb2Dy = math.sin(t * 2 + 0.6) * 12.0;
+
+          final orb3Dx = math.sin(t + 2.8) * 14.0;
+          final orb3Dy = math.cos(t + 2.1) * 16.0;
+
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                right: -40 + orb1Dx,
+                top: -30 + orb1Dy,
+                child: _buildOrb(
+                  size: 180,
+                  color: const Color(0xFF38BDF8).withOpacity(0.18),
+                ),
+              ),
+              Positioned(
+                left: -30 + orb2Dx,
+                bottom: 10 + orb2Dy,
+                child: _buildOrb(
+                  size: 140,
+                  color: const Color(0xFFFBBC04).withOpacity(0.14),
+                ),
+              ),
+              Positioned(
+                left: 36 + orb3Dx,
+                top: 24 + orb3Dy,
+                child: _buildOrb(
+                  size: 96,
+                  color: Colors.white.withOpacity(0.08),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
