@@ -428,7 +428,7 @@ class _ExamsBattleModeViewState extends State<ExamsBattleModeView> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF1E1B4B), Color(0xFF4338CA)],
+            colors: [Color(0xFF0A154A), Color(0xFF146EF5)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -501,7 +501,7 @@ class _ExamsBattleModeViewState extends State<ExamsBattleModeView> {
                         backgroundColor: Colors.white.withValues(alpha: 0.14),
                         labelStyle: TextStyle(
                           color:
-                              selected ? const Color(0xFF1E1B4B) : Colors.white,
+                              selected ? const Color(0xFF0A154A) : Colors.white,
                           fontWeight: FontWeight.w700,
                           fontSize: 11.5,
                         ),
@@ -515,7 +515,7 @@ class _ExamsBattleModeViewState extends State<ExamsBattleModeView> {
               const SizedBox(height: 10),
               DropdownButtonFormField<int>(
                 value: _selectedSubjectId,
-                dropdownColor: const Color(0xFF1E1B4B),
+                dropdownColor: const Color(0xFF0A154A),
                 style: const TextStyle(
                     color: Colors.white, fontWeight: FontWeight.w700),
                 decoration: InputDecoration(
@@ -562,7 +562,7 @@ class _ExamsBattleModeViewState extends State<ExamsBattleModeView> {
                         backgroundColor: Colors.white.withValues(alpha: 0.14),
                         labelStyle: TextStyle(
                           color:
-                              selected ? const Color(0xFF1E1B4B) : Colors.white,
+                              selected ? const Color(0xFF0A154A) : Colors.white,
                           fontWeight: FontWeight.w700,
                           fontSize: 11,
                         ),
@@ -580,7 +580,7 @@ class _ExamsBattleModeViewState extends State<ExamsBattleModeView> {
                     onPressed: _busy ? null : _startBotBattle,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFFBBF24),
-                      foregroundColor: const Color(0xFF1E1B4B),
+                      foregroundColor: const Color(0xFF0A154A),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),

@@ -379,7 +379,7 @@ class _ExamsBattleMatchPageState extends State<ExamsBattleMatchPage> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF1E1B4B), Color(0xFF4338CA)],
+              colors: [Color(0xFF0A154A), Color(0xFF146EF5)],
             ),
             borderRadius: BorderRadius.circular(18),
           ),
