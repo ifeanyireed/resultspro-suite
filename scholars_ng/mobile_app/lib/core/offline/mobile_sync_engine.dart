@@ -136,7 +136,9 @@ class MobileSyncEngine {
 
   /// Pushes all pending SQLite operations to `POST /api/sync/push` idempotently
   Future<int> synchronizePendingOperations() async {
-    final pending = await store.getPendingSyncOperations();
+    final pending = (await store.getPendingSyncOperations())
+        .where((op) => op.operationType != 'EXAMSPRO_QUIZ_SUBMIT')
+        .toList();
     if (pending.isEmpty) return 0;
 
     final decoded = await _classroom.pushSyncOperations({

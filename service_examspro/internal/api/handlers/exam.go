@@ -478,7 +478,7 @@ func (h *ExamHandler) GetQuestionsBySubject(c *gin.Context) {
 		poolKey = database.GlobalRedis.BuildKey("exams", tenantScope, "pool", fmt.Sprintf("subj_%s:yr_%s:type_%s", cleanSubj, cleanYear, cleanType))
 		if cachedVal, hit := database.GlobalRedis.Get(c.Request.Context(), poolKey); hit && cachedVal != "" {
 			var cachedQuestions []models.Question
-			if err := json.Unmarshal([]byte(cachedVal), &cachedQuestions); err == nil && len(cachedQuestions) > 0 {
+			if err := json.Unmarshal([]byte(cachedVal), &cachedQuestions); err == nil && len(cachedQuestions) > 0 && hasPopulatedMcqOptions(cachedQuestions) {
 				shuffled := make([]models.Question, len(cachedQuestions))
 				copy(shuffled, cachedQuestions)
 				rand.Shuffle(len(shuffled), func(i, j int) {
@@ -497,7 +497,7 @@ func (h *ExamHandler) GetQuestionsBySubject(c *gin.Context) {
 	// 2. Fetch up to 500 questions from Neon Postgres to seed the Redis question pool
 	var poolQuestions []models.Question
 	if err := query.Select("nat_exams_questions.*").Limit(500).Find(&poolQuestions).Error; err == nil && len(poolQuestions) > 0 {
-		if database.GlobalRedis != nil && poolKey != "" {
+		if database.GlobalRedis != nil && poolKey != "" && hasPopulatedMcqOptions(poolQuestions) {
 			if poolBytes, err := json.Marshal(poolQuestions); err == nil {
 				_ = database.GlobalRedis.Set(c.Request.Context(), poolKey, string(poolBytes), 86400)
 				log.Printf("⚡ [GetQuestionsBySubject] Cached %d questions in Redis pool: %s", len(poolQuestions), poolKey)

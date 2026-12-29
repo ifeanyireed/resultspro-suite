@@ -20,6 +20,20 @@ import (
 
 type QuizHandler struct{}
 
+func hasPopulatedMcqOptions(questions []models.Question) bool {
+	sawMcq := false
+	for _, q := range questions {
+		t := strings.ToLower(strings.TrimSpace(q.Type))
+		if t == "mcq" || t == "mcqs" || t == "" {
+			sawMcq = true
+			if len(q.Options) > 0 {
+				return true
+			}
+		}
+	}
+	return !sawMcq
+}
+
 func (h *QuizHandler) GetQuestionsByTopic(c *gin.Context) {
 	topicIdStr := c.Param("topicId")
 	if topicIdStr == "" {
@@ -88,7 +102,7 @@ func (h *QuizHandler) GetQuestionsByTopic(c *gin.Context) {
 		poolKey = database.GlobalRedis.BuildKey("exams", tenantScope, "pool", fmt.Sprintf("topic_%d:type_%s", topicId, cleanType))
 		if cachedVal, hit := database.GlobalRedis.Get(c.Request.Context(), poolKey); hit && cachedVal != "" {
 			var cachedQuestions []models.Question
-			if err := json.Unmarshal([]byte(cachedVal), &cachedQuestions); err == nil && len(cachedQuestions) > 0 {
+			if err := json.Unmarshal([]byte(cachedVal), &cachedQuestions); err == nil && len(cachedQuestions) > 0 && hasPopulatedMcqOptions(cachedQuestions) {
 				shuffled := make([]models.Question, len(cachedQuestions))
 				copy(shuffled, cachedQuestions)
 				rand.Shuffle(len(shuffled), func(i, j int) {
@@ -107,7 +121,7 @@ func (h *QuizHandler) GetQuestionsByTopic(c *gin.Context) {
 	// 2. Fetch up to 500 questions from Neon Postgres to seed the Redis question pool
 	var poolQuestions []models.Question
 	if err := query.Limit(500).Find(&poolQuestions).Error; err == nil && len(poolQuestions) > 0 {
-		if database.GlobalRedis != nil && poolKey != "" {
+		if database.GlobalRedis != nil && poolKey != "" && hasPopulatedMcqOptions(poolQuestions) {
 			if poolBytes, err := json.Marshal(poolQuestions); err == nil {
 				_ = database.GlobalRedis.Set(c.Request.Context(), poolKey, string(poolBytes), 86400)
 				log.Printf("⚡ [GetQuestionsByTopic] Cached %d questions in Redis pool: %s", len(poolQuestions), poolKey)

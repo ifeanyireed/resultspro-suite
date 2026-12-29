@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/offline/exams_offline_sync_engine.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
@@ -348,6 +349,7 @@ class ExamSubjectDetailPage extends StatefulWidget {
   final String subjectId;
   final String subjectName;
   final List<Map<String, dynamic>>? initialTopics;
+  final ExamsOfflineSyncEngine? offlineEngine;
 
   const ExamSubjectDetailPage({
     super.key,
@@ -355,6 +357,7 @@ class ExamSubjectDetailPage extends StatefulWidget {
     required this.subjectId,
     required this.subjectName,
     this.initialTopics,
+    this.offlineEngine,
   });
 
   @override
@@ -364,7 +367,15 @@ class ExamSubjectDetailPage extends StatefulWidget {
 class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  ExamsOfflineSyncEngine get _offline =>
+      widget.offlineEngine ?? ExamsOfflineSyncEngine.instance;
+
   bool _loading = true;
+  bool _downloadingPack = false;
+  bool _syncingAnswers = false;
+  bool _usingOfflinePack = false;
+  Map<String, dynamic>? _offlinePack;
+  int _pendingSyncCount = 0;
   List<Map<String, dynamic>> _years = const [];
   List<Map<String, dynamic>> _topics = const [];
 
@@ -372,6 +383,7 @@ class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _loadOfflineStatus();
     if (widget.initialTopics != null) {
       _topics = widget.initialTopics!
           .map((e) => Map<String, dynamic>.from(e))
@@ -382,6 +394,18 @@ class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
     }
   }
 
+  Future<void> _loadOfflineStatus() async {
+    try {
+      final pack = await _offline.getSubjectPack(widget.subjectId);
+      final pending = await _offline.pendingAnswerCount();
+      if (!mounted) return;
+      setState(() {
+        _offlinePack = pack;
+        _pendingSyncCount = pending;
+      });
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     _tabController.dispose();
@@ -390,7 +414,10 @@ class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
 
   Future<void> _loadData() async {
     if (!mounted) return;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _usingOfflinePack = false;
+    });
     try {
       final results = await Future.wait([
         SuiteServices.instance.exams
@@ -402,23 +429,123 @@ class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
       ]);
       final rawYears = results[0]['years'] ?? results[0]['data'];
       final rawTopics = results[1]['topics'] ?? results[1]['data'];
+      var parsedYears = rawYears is List
+          ? rawYears
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : <Map<String, dynamic>>[];
+      var parsedTopics = rawTopics is List
+          ? rawTopics
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : <Map<String, dynamic>>[];
+
+      var usedOffline = false;
+      if (parsedTopics.isEmpty) {
+        final cachedTopics = await _offline.loadOfflineTopics(widget.subjectId);
+        if (cachedTopics.isNotEmpty) {
+          parsedTopics = cachedTopics;
+          usedOffline = true;
+        }
+      }
+      if (parsedYears.isEmpty) {
+        final cachedYears = await _offline.loadOfflineYears(widget.subjectId);
+        if (cachedYears.isNotEmpty) {
+          parsedYears = cachedYears;
+          usedOffline = true;
+        }
+      }
+
       if (!mounted) return;
       setState(() {
-        _years = rawYears is List
-            ? rawYears
-                .whereType<Map>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList()
-            : const [];
-        _topics = rawTopics is List
-            ? rawTopics
-                .whereType<Map>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList()
-            : const [];
+        _years = parsedYears;
+        _topics = parsedTopics;
+        _usingOfflinePack = usedOffline;
       });
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _downloadOfflinePack() async {
+    if (_downloadingPack) return;
+    setState(() => _downloadingPack = true);
+    try {
+      final pack = await _offline.downloadSubjectPack(
+        examId: widget.examId,
+        examName: '',
+        subjectId: widget.subjectId,
+        subjectName: widget.subjectName,
+      );
+      if (!mounted) return;
+      setState(() => _offlinePack = pack);
+      final qCount = (pack['questions_count'] as num?)?.toInt() ?? 0;
+      final tCount = (pack['topics_count'] as num?)?.toInt() ?? 0;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Offline Pack saved: $tCount topics & $qCount questions ready for offline CBT.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to download offline pack: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _downloadingPack = false);
+    }
+  }
+
+  Future<void> _confirmRemoveOfflinePack() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove Offline Pack?'),
+        content: Text(
+          'Delete cached offline questions for ${widget.subjectName} from this device?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    await _offline.removeSubjectPack(widget.subjectId);
+    if (!mounted) return;
+    setState(() {
+      _offlinePack = null;
+      _usingOfflinePack = false;
+    });
+  }
+
+  Future<void> _syncPendingOfflineAnswers() async {
+    if (_syncingAnswers) return;
+    setState(() => _syncingAnswers = true);
+    try {
+      final res = await _offline.synchronizePendingAnswers();
+      if (!mounted) return;
+      setState(() => _pendingSyncCount = res['remaining'] ?? 0);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Synced ${res['synced'] ?? 0} offline answers (${res['remaining'] ?? 0} remaining).',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _syncingAnswers = false);
     }
   }
 
@@ -432,9 +559,10 @@ class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
           subjectId: topicId == null ? widget.subjectId : null,
           topicId: topicId,
           year: year,
+          offlineEngine: _offline,
         ),
       ),
-    );
+    ).then((_) => _loadOfflineStatus());
   }
 
   void _openTopicNotesSheet(Map<String, dynamic> topic) {
@@ -584,6 +712,105 @@ class _ExamSubjectDetailPageState extends State<ExamSubjectDetailPage>
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    if (_offlinePack == null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed:
+                              _downloadingPack ? null : _downloadOfflinePack,
+                          icon: _downloadingPack
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.download_for_offline_outlined),
+                          label: Text(
+                            _downloadingPack
+                                ? 'Downloading Offline Pack...'
+                                : 'Download Offline Pack',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      )
+                    else ...[
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFF10B981)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.offline_pin_rounded,
+                                color: Color(0xFF059669),
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Offline Ready (${(_offlinePack!['questions_count'] as num?)?.toInt() ?? 0} Qs)${_usingOfflinePack ? ' · Cached' : ''}',
+                                  style: const TextStyle(
+                                    color: Color(0xFF065F46),
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'Refresh Offline Pack',
+                        onPressed:
+                            _downloadingPack ? null : _downloadOfflinePack,
+                        icon: const Icon(Icons.refresh_rounded,
+                            color: Color(0xFF146EF5)),
+                      ),
+                      IconButton(
+                        tooltip: 'Remove Offline Pack',
+                        onPressed: _confirmRemoveOfflinePack,
+                        icon: const Icon(Icons.delete_outline_rounded,
+                            color: Colors.redAccent),
+                      ),
+                    ],
+                  ],
+                ),
+                if (_pendingSyncCount > 0) ...[
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFB45309),
+                        side: const BorderSide(color: Color(0xFFF59E0B)),
+                      ),
+                      onPressed:
+                          _syncingAnswers ? null : _syncPendingOfflineAnswers,
+                      icon: const Icon(Icons.sync_rounded, size: 18),
+                      label: Text(
+                        _syncingAnswers
+                            ? 'Syncing Offline Answers...'
+                            : 'Sync $_pendingSyncCount Offline Answers',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           if (_loading) const LinearProgressIndicator(),

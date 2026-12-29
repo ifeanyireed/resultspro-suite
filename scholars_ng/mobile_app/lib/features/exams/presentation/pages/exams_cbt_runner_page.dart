@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/offline/exams_offline_sync_engine.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
@@ -17,6 +18,8 @@ class ExamsCbtRunnerPage extends StatefulWidget {
   final int? year;
   final int durationMinutes;
   final List<Map<String, dynamic>>? initialQuestions;
+  final ExamsOfflineSyncEngine? offlineEngine;
+  final ExamsService? examsService;
 
   const ExamsCbtRunnerPage({
     super.key,
@@ -27,6 +30,8 @@ class ExamsCbtRunnerPage extends StatefulWidget {
     this.year,
     this.durationMinutes = 20,
     this.initialQuestions,
+    this.offlineEngine,
+    this.examsService,
   });
 
   @override
@@ -36,12 +41,18 @@ class ExamsCbtRunnerPage extends StatefulWidget {
 enum _QuizStep { mode, type, count, duration, loading, active, completed }
 
 class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
+  ExamsOfflineSyncEngine get _offline =>
+      widget.offlineEngine ?? ExamsOfflineSyncEngine.instance;
+  ExamsService get _exams => widget.examsService ?? SuiteServices.instance.exams;
+
   _QuizStep _step = _QuizStep.mode;
   String _quizMode = 'study'; // 'study' | 'exam'
   String _questionType = 'mcq'; // 'mcq' | 'theory'
   int _selectedLimit = 20; // 0 = all
   int _perQuestionSeconds = 60;
   bool _theoryAvailable = false;
+  bool _isOfflineMode = false;
+  int _queuedOfflineAnswers = 0;
   final List<Map<String, dynamic>> _examResults = [];
 
   bool _loading = false;
@@ -87,7 +98,7 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
 
   Future<void> _fetchAvailableTypes() async {
     try {
-      final resp = await SuiteServices.instance.exams.getAvailableQuestionTypes(
+      final resp = await _exams.getAvailableQuestionTypes(
         topicId: widget.topicId,
         subjectId: widget.subjectId,
         year: widget.year,
@@ -134,13 +145,13 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
     try {
       Map<String, dynamic> resp;
       if (widget.topicId != null && widget.topicId!.isNotEmpty) {
-        resp = await SuiteServices.instance.exams.getTopicQuestions(
+        resp = await _exams.getTopicQuestions(
           widget.topicId!,
           type: _questionType,
           limit: _selectedLimit,
         );
       } else if (widget.subjectId != null && widget.subjectId!.isNotEmpty) {
-        resp = await SuiteServices.instance.exams.getSubjectQuestions(
+        resp = await _exams.getSubjectQuestions(
           widget.subjectId!,
           year: widget.year,
           type: _questionType,
@@ -158,53 +169,92 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
               .toList()
           : <Map<String, dynamic>>[];
 
+      if (parsed.isNotEmpty) {
+        unawaited(_offline.synchronizePendingAnswers().catchError((_) => <String, int>{}));
+        if (!mounted) return;
+        setState(() {
+          _questions = parsed;
+          _isOfflineMode = false;
+          _step = _QuizStep.active;
+          _loading = false;
+          _questionStartedAt = DateTime.now();
+        });
+        await _startTimerSession();
+        return;
+      }
+
+      // Live API returned empty — check local SQLite Offline Pack
+      final cached = await _offline.loadOfflineQuestions(
+        subjectId: widget.subjectId,
+        topicId: widget.topicId,
+        year: widget.year,
+        type: _questionType,
+        limit: _selectedLimit,
+      );
       if (!mounted) return;
       setState(() {
-        _questions = parsed;
+        _questions = cached;
+        _isOfflineMode = cached.isNotEmpty;
         _step = _QuizStep.active;
         _loading = false;
         _questionStartedAt = DateTime.now();
       });
-      if (parsed.isNotEmpty) {
+      if (cached.isNotEmpty) {
         await _startTimerSession();
       }
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _step = _QuizStep.active;
-        _loading = false;
-        _loadError = e.message;
-      });
     } catch (e) {
+      final cached = await _offline
+          .loadOfflineQuestions(
+            subjectId: widget.subjectId,
+            topicId: widget.topicId,
+            year: widget.year,
+            type: _questionType,
+            limit: _selectedLimit,
+          )
+          .catchError((_) => const <Map<String, dynamic>>[]);
       if (!mounted) return;
+      if (cached.isNotEmpty) {
+        setState(() {
+          _questions = cached;
+          _isOfflineMode = true;
+          _loadError = null;
+          _step = _QuizStep.active;
+          _loading = false;
+          _questionStartedAt = DateTime.now();
+        });
+        await _startTimerSession();
+        return;
+      }
       setState(() {
         _step = _QuizStep.active;
         _loading = false;
-        _loadError = 'Unable to load questions: $e';
+        _loadError = e is ApiException ? e.message : 'Unable to load questions: $e';
       });
     }
   }
 
   Future<void> _startTimerSession() async {
-    try {
-      final resp = await SuiteServices.instance.exams.startExamSession({
-        'examId': widget.examId,
-        if (widget.subjectId != null && widget.subjectId!.isNotEmpty)
-          'subjectId': widget.subjectId,
-        'durationMinutes': widget.durationMinutes,
-      });
-      final sid = (resp['sessionId'] ?? resp['session_id'] ?? resp['id'] ?? '')
-          .toString();
-      final rem = (resp['remainingSeconds'] as num?)?.toInt() ??
-          (widget.durationMinutes * 60);
-      if (mounted) {
-        setState(() {
-          if (sid.isNotEmpty) _sessionId = sid;
-          if (rem > 0) _remainingSeconds = rem;
+    if (!_isOfflineMode) {
+      try {
+        final resp = await _exams.startExamSession({
+          'examId': widget.examId,
+          if (widget.subjectId != null && widget.subjectId!.isNotEmpty)
+            'subjectId': widget.subjectId,
+          'durationMinutes': widget.durationMinutes,
         });
+        final sid = (resp['sessionId'] ?? resp['session_id'] ?? resp['id'] ?? '')
+            .toString();
+        final rem = (resp['remainingSeconds'] as num?)?.toInt() ??
+            (widget.durationMinutes * 60);
+        if (mounted) {
+          setState(() {
+            if (sid.isNotEmpty) _sessionId = sid;
+            if (rem > 0) _remainingSeconds = rem;
+          });
+        }
+      } catch (_) {
+        // Offline / local timer fallback
       }
-    } catch (_) {
-      // Offline / local timer fallback
     }
 
     final isTestBinding =
@@ -312,12 +362,72 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
 
     setState(() => _checking = true);
     final elapsedMs = DateTime.now().difference(_questionStartedAt).inMilliseconds;
-    try {
-      final resp = await SuiteServices.instance.exams.submitQuizAnswer(
+    final safeTimeMs = elapsedMs > 0 ? elapsedMs : 1000;
+    final effectiveSessionId =
+        _sessionId.isNotEmpty ? _sessionId : 'offline-local';
+
+    Future<void> queueOfflineAndRecord() async {
+      await _offline.enqueueQuizAnswer(
         questionId: qid,
         selectedOptionId: selectedOpt,
         textAnswer: textAns,
-        timeTakenMs: elapsedMs > 0 ? elapsedMs : 1000,
+        timeTakenMs: safeTimeMs,
+        sessionId: effectiveSessionId,
+      );
+      final opts = _sortedOptions(q);
+      String? localCorrectId;
+      for (final o in opts) {
+        if (o['isCorrect'] == true) {
+          localCorrectId = (o['id'] ?? '').toString();
+          break;
+        }
+      }
+      final localCorrect = localCorrectId != null &&
+          localCorrectId.isNotEmpty &&
+          localCorrectId == selectedOpt;
+      final explanation = (q['explanationStandard'] ??
+              'Answer saved offline. It will sync automatically when you reconnect.')
+          .toString();
+      if (!mounted) return;
+      setState(() {
+        _isOfflineMode = true;
+        _queuedOfflineAnswers += 1;
+        _checkedResultByQid[qid] = localCorrectId != null ? localCorrect : true;
+        if (localCorrectId != null && localCorrectId.isNotEmpty) {
+          _correctOptionByQid[qid] = localCorrectId;
+        }
+        _explanationByQid[qid] = explanation;
+      });
+      if (_quizMode == 'exam') {
+        _examResults.add({
+          'bodyText': (q['bodyText'] ?? q['questionText'] ?? '').toString(),
+          'isCorrect': localCorrectId != null ? localCorrect : true,
+          'explanation': explanation,
+        });
+        if (_qIdx + 1 < _questions.length) {
+          setState(() {
+            _qIdx += 1;
+            _remainingSeconds = _perQuestionSeconds;
+            _questionStartedAt = DateTime.now();
+          });
+        } else {
+          setState(() => _step = _QuizStep.completed);
+        }
+      }
+    }
+
+    if (_isOfflineMode) {
+      await queueOfflineAndRecord();
+      if (mounted) setState(() => _checking = false);
+      return;
+    }
+
+    try {
+      final resp = await _exams.submitQuizAnswer(
+        questionId: qid,
+        selectedOptionId: selectedOpt,
+        textAnswer: textAns,
+        timeTakenMs: safeTimeMs,
         sessionId: _sessionId.isNotEmpty ? _sessionId : 'practice-local',
       );
       if (!mounted) return;
@@ -351,13 +461,15 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
         }
       }
     } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Submission failed: $e')),
-      );
+      if (e.statusCode == 400 || e.statusCode == 403 || e.statusCode == 404) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      } else {
+        await queueOfflineAndRecord();
+      }
+    } catch (_) {
+      await queueOfflineAndRecord();
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -399,6 +511,16 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
             Text('Coins Earned: +$_totalCoinsEarned'),
             const SizedBox(height: 6),
             Text('Time Remaining: ${_formatCountdown(_remainingSeconds)}'),
+            if (_queuedOfflineAnswers > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Queued Offline Answers: $_queuedOfflineAnswers (will sync when online)',
+                style: const TextStyle(
+                  color: Color(0xFFB45309),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -421,6 +543,23 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
       appBar: ModernSubpageAppBar(
         title: widget.title,
         actions: [
+          if (_step == _QuizStep.active && _isOfflineMode)
+            Container(
+              margin: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.28),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Text(
+                'Offline Mode',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11,
+                ),
+              ),
+            ),
           if (_step == _QuizStep.active)
             Container(
               margin: const EdgeInsets.only(right: 12),
@@ -866,6 +1005,17 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
             color: AppColors.darkBlue,
           ),
         ),
+        if (_queuedOfflineAnswers > 0) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Queued Offline Answers: $_queuedOfflineAnswers (will sync when online)',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFB45309),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
         const SizedBox(height: 6),
         Text(
           'Score: $score / $total ($pct%) • +$_totalCoinsEarned Coins',
