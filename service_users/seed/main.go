@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	_ "github.com/lib/pq"
 	"github.com/joho/godotenv"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func main() {
@@ -26,30 +28,39 @@ func main() {
 	fmt.Println("Seeding unified service_users database...")
 
 	// 1. Demo Users (Password: Password123! hashed with bcrypt)
-	// bcrypt hash for Password123!: $2a$10$wE47P/uYdJd/t7e7LwG.oeH3jH2c8WJ45H4h3k5K1xWq5u5K5q5q5
+	hashedPassBytes, err := bcrypt.GenerateFromPassword([]byte("Password123!"), bcrypt.DefaultCost)
+	if err != nil {
+		log.Fatalf("Failed to hash seed password: %v", err)
+	}
+	demoPassHash := string(hashedPassBytes)
+	now := time.Now().UTC()
+
 	users := []struct {
-		ID       string
-		Email    string
-		Pass     string
-		Provider string
-		Name     string
-		Phone    string
-		Sex      string
-		Status   string
+		ID           string
+		Email        string
+		Pass         string
+		Provider     string
+		Name         string
+		Phone        string
+		Sex          string
+		Role         string
+		Status       string
+		ReferralCode string
 	}{
-		{"bfb51c68-ccb0-401f-b58f-27fd41c6a856", "superadmin@resultspro.ng", "$2a$10$wE47P/uYdJd/t7e7LwG.oeH3jH2c8WJ45H4h3k5K1xWq5u5K5q5q5", "local", "Super Admin", "+2348011111111", "male", "active"},
-		{"8d3a7776-5d21-4f1e-9a6d-e4c1d63e9f01", "platform-admin@resultspro.ng", "$2a$10$wE47P/uYdJd/t7e7LwG.oeH3jH2c8WJ45H4h3k5K1xWq5u5K5q5q5", "local", "Platform Admin", "+2348022222222", "female", "active"},
-		{"8d3a7776-5d21-4f1e-9a6d-e4c1d63e9f02", "tenant-admin@example.edu", "$2a$10$wE47P/uYdJd/t7e7LwG.oeH3jH2c8WJ45H4h3k5K1xWq5u5K5q5q5", "local", "Tenant Admin", "+2348033333333", "male", "active"},
-		{"8d3a7776-5d21-4f1e-9a6d-e4c1d63e9f03", "support-staff@resultspro.ng", "$2a$10$wE47P/uYdJd/t7e7LwG.oeH3jH2c8WJ45H4h3k5K1xWq5u5K5q5q5", "local", "Support Staff", "+2348044444444", "female", "active"},
-		{"2db093ed-bdc9-47c4-b71c-66869f0f1ea7", "teacher@example.edu", "$2a$14$Jg0JSBXO09zmMOssPyzEj.VyO/iuXai.QCZQFicC4CTR.plVD9dMS", "local", "Mr. Adeniyi", "+2348055555555", "male", "active"},
-		{"111efa7d-e12d-4ed1-9902-d341c6826b50", "student@example.com", "$2a$14$OiOxIN4UiEuFHKIhwdmFHuNbtI2FoVpU95KVD8Dc3FxLhHM2.EMve", "local", "Jane Doe", "+2348066666666", "female", "active"},
-		{"dac38ffd-866f-47ab-8ac4-ecf6ea520ba8", "parent@example.com", "$2a$14$4nofWUGNaOyx9/2zF23ySuu5ehgcPa1kApyvp5dLAHszuA.NoLOWS", "local", "Mrs. Doe", "+2348077777777", "female", "active"},
-		{"999efa7d-e12d-4ed1-9902-d341c6826b99", "agent@resultspro.ng", "$2a$10$wE47P/uYdJd/t7e7LwG.oeH3jH2c8WJ45H4h3k5K1xWq5u5K5q5q5", "local", "Agent Chinedu", "+2348088888888", "male", "active"},
+		{"bfb51c68-ccb0-401f-b58f-27fd41c6a856", "superadmin@resultspro.ng", demoPassHash, "local", "Super Admin", "+2348011111111", "male", "superadmin", "active", "REF-SUPER1"},
+		{"8d3a7776-5d21-4f1e-9a6d-e4c1d63e9f01", "platform-admin@resultspro.ng", demoPassHash, "local", "Platform Admin", "+2348022222222", "female", "platform-admin", "active", "REF-PLAT01"},
+		{"8d3a7776-5d21-4f1e-9a6d-e4c1d63e9f02", "tenant-admin@example.edu", demoPassHash, "local", "Tenant Admin", "+2348033333333", "male", "tenant-admin", "active", "REF-TADM01"},
+		{"8d3a7776-5d21-4f1e-9a6d-e4c1d63e9f03", "support-staff@resultspro.ng", demoPassHash, "local", "Support Staff", "+2348044444444", "female", "support", "active", "REF-SUPP01"},
+		{"2db093ed-bdc9-47c4-b71c-66869f0f1ea7", "teacher@example.edu", "$2a$14$Jg0JSBXO09zmMOssPyzEj.VyO/iuXai.QCZQFicC4CTR.plVD9dMS", "local", "Mr. Adeniyi", "+2348055555555", "male", "teacher", "active", "REF-TEACH1"},
+		{"111efa7d-e12d-4ed1-9902-d341c6826b50", "student@example.com", "$2a$14$OiOxIN4UiEuFHKIhwdmFHuNbtI2FoVpU95KVD8Dc3FxLhHM2.EMve", "local", "Jane Doe", "+2348066666666", "female", "student", "active", "REF-STUD01"},
+		{"dac38ffd-866f-47ab-8ac4-ecf6ea520ba8", "parent@example.com", "$2a$14$4nofWUGNaOyx9/2zF23ySuu5ehgcPa1kApyvp5dLAHszuA.NoLOWS", "local", "Mrs. Doe", "+2348077777777", "female", "parent", "active", "REF-PAR001"},
+		{"999efa7d-e12d-4ed1-9902-d341c6826b99", "agent@resultspro.ng", demoPassHash, "local", "Agent Chinedu", "+2348088888888", "male", "agent", "active", "REF-AGRP01"},
+		{"999efa7d-e12d-4ed1-9902-d341c6826b98", "agent@scholars.ng", demoPassHash, "local", "Chinedu Okafor", "+2348088888889", "male", "agent", "active", "REF-AGENT1"},
 	}
 
 	for _, u := range users {
-		seed(db, `INSERT INTO users (id, email, password_hash, auth_provider, full_name, phone, sex, account_status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING`,
-			u.ID, u.Email, u.Pass, u.Provider, u.Name, u.Phone, u.Sex, u.Status)
+		seed(db, `INSERT INTO users (id, email, password_hash, auth_provider, name, full_name, phone, sex, role, account_status, referral_code, coin_balance, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, 50, $11, $11) ON CONFLICT (email) DO NOTHING`,
+			u.ID, u.Email, u.Pass, u.Provider, u.Name, u.Phone, u.Sex, u.Role, u.Status, u.ReferralCode, now)
 	}
 
 	// 2. Apps Registry (Sub-apps)
@@ -140,11 +151,26 @@ func main() {
 	seed(db, "INSERT INTO family_relationships (id, parent_user_id, child_user_id, relationship_type, is_emergency_contact) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING",
 		"rel-1", "dac38ffd-866f-47ab-8ac4-ecf6ea520ba8", "111efa7d-e12d-4ed1-9902-d341c6826b50", "mother", 1)
 
-	// 12. Agent Commissions & Earnings
+	// 12. Agent Commissions, Subscriptions & Earnings
 	seed(db, "INSERT INTO agent_commissions (agent_id, default_rate, bank_name, account_number, account_name) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING",
 		"999efa7d-e12d-4ed1-9902-d341c6826b99", 15.0, "Zenith Bank", "1029384756", "Chinedu Okafor")
 	seed(db, "INSERT INTO agent_earnings (id, agent_id, tenant_id, amount, source_type, status) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING",
 		"earn-1", "999efa7d-e12d-4ed1-9902-d341c6826b99", "tenant-1", 75000.0, "SUBSCRIPTION", "EARNED")
+
+	var scholarsAgentID string
+	_ = db.QueryRow("SELECT id FROM users WHERE email = 'agent@scholars.ng' LIMIT 1").Scan(&scholarsAgentID)
+	if scholarsAgentID != "" {
+		seed(db, `INSERT INTO user_subscriptions (id, user_id, type, tier, status, created_at, updated_at) VALUES ($1, $2, 'AGENT', 'PRO', 'ACTIVE', $3, $3) ON CONFLICT DO NOTHING`,
+			"sub-ag-scholars01", scholarsAgentID, now)
+		seed(db, `INSERT INTO agent_commissions (agent_id, default_rate, monthly_target, referral_slug, bank_name, account_number, account_name, created_at, updated_at) VALUES ($1, 15.0, 500000.0, 'chinedu-partner', 'Zenith Bank', '1029384756', 'Chinedu Okafor', $2, $2) ON CONFLICT DO NOTHING`,
+			scholarsAgentID, now)
+		var gwhExists bool
+		_ = db.QueryRow("SELECT EXISTS(SELECT 1 FROM tenants WHERE id = 'tenant-greenwoodhigh')").Scan(&gwhExists)
+		if gwhExists {
+			seed(db, `INSERT INTO agent_earnings (id, agent_id, tenant_id, amount, source_type, status, created_at) VALUES ($1, $2, 'tenant-greenwoodhigh', 75000.0, 'SUBSCRIPTION', 'EARNED', $3) ON CONFLICT DO NOTHING`,
+				"earn-scholars-ag-1", scholarsAgentID, now)
+		}
+	}
 
 	// 13. Exam Bodies & National Exams
 	seed(db, "INSERT INTO exam_bodies (id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING", "body-1", "West African Examinations Council (WAEC)")
