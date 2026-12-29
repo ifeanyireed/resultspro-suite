@@ -110,7 +110,7 @@ export default function FinanceInvoicesPage() {
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Student Tuition Ledger & Payment Clearance</h3>
-            <p className="text-xs text-slate-500">Live bursary records linked to Paystack webhooks and bank deposit reconciliations</p>
+            <p className="text-xs text-slate-500">Live bursary records linked to payment webhooks and bank deposit reconciliations</p>
           </div>
         </div>
 

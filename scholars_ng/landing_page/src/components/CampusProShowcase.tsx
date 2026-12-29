@@ -190,20 +190,20 @@ const CAMPUSPRO_SCREENS = [
     shortLabel: "Bursary & Payroll",
     icon: IconCash,
     eyebrow: "Automated Fee Collection & Settlement",
-    title: "Termly Invoicing, Paystack Settlement & Staff Payroll.",
+    title: "Termly Invoicing, Instant Settlement & Staff Payroll.",
     description:
-      "Eliminate manual ledger reconciliation. Issue itemized termly fee invoices per class or campus, collect online and bank-transfer payments via Paystack, and run monthly staff payroll.",
+      "Eliminate manual ledger reconciliation. Issue itemized termly fee invoices per class or campus, collect online and bank-transfer payments seamlessly, and run monthly staff payroll.",
     bullets: [
       "Automated tuition, bus, hostel & excursion invoicing with receipt PDFs",
-      "Direct Paystack settlement into your school’s bank account",
+      "Direct automated settlement into your school’s bank account",
       "Fee defaulter tracking, installment plans, and staff salary schedules",
     ],
     href: "/admin/campus-os/financials",
     ctaLabel: "Preview Bursary & Financials",
     demo: {
-      label: "CampusPRO Bursary Ledger & Paystack Reconciliation",
+      label: "CampusPRO Bursary Ledger & Payment Reconciliation",
       caption:
-        "Place screenshot of /admin/campus-os/financials showing termly fee collection progress, outstanding balances, and Paystack transactions.",
+        "Place screenshot of /admin/campus-os/financials showing termly fee collection progress, outstanding balances, and online payment transactions.",
       routeHint: "portal.scholars.ng/admin/campus-os/financials",
       fileHint: "public/demos/campuspro-bursary.png",
     },

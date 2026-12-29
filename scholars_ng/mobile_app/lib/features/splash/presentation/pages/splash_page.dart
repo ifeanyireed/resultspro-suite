@@ -46,7 +46,7 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
     },
     {
       'title': 'Seamless School Fee Payments',
-      'subtitle': 'View pending invoices and pay tuition securely via Paystack.',
+      'subtitle': 'View pending invoices and pay tuition securely online.',
     },
     {
       'title': 'Direct Parent–Teacher Messaging',

@@ -581,7 +581,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
             child: Text(
               _phoneVerified
                   ? 'Phone verified. Continue with Email login or Sign Up.'
-                  : 'Verify your phone via Termii SMS OTP, then sign in with Email or Sign Up.',
+                  : 'Verify your phone via SMS OTP, then sign in with Email or Sign Up.',
               style: TextStyle(
                 fontSize: 12,
                 color: AppColors.darkBlue.withOpacity(0.75),

@@ -256,7 +256,7 @@ export default function FamilySettingsAndBillingPage() {
       }
       setNotice({
         type: "error",
-        text: res.error || "Live Paystack checkout unavailable for this plan ID. Use /onboard/parent.",
+        text: res.error || "Live online checkout unavailable for this plan ID. Use /onboard/parent.",
       });
     } finally {
       setCheckingOutPlanId(null);

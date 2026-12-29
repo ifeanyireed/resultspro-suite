@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 class AppTheme {
+  static const String fontFamily = 'Dropa';
+
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
+      fontFamily: fontFamily,
       scaffoldBackgroundColor: AppColors.surfaceLight,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.navy,
@@ -16,31 +18,36 @@ class AppTheme {
         surface: AppColors.surfaceLight,
         onSurface: AppColors.textPrimary,
       ),
-      textTheme: GoogleFonts.interTextTheme().copyWith(
-        displayLarge: GoogleFonts.inter(
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 56,
           fontWeight: FontWeight.w600,
           color: AppColors.navy,
           letterSpacing: -0.04,
         ),
-        displayMedium: GoogleFonts.inter(
+        displayMedium: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 40,
           fontWeight: FontWeight.w600,
           color: AppColors.navy,
           letterSpacing: -0.04,
         ),
-        displaySmall: GoogleFonts.inter(
+        displaySmall: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 28,
           fontWeight: FontWeight.w600,
           color: AppColors.navy,
           letterSpacing: -0.04,
         ),
-        bodyLarge: GoogleFonts.inter(
+        bodyLarge: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 16,
           color: AppColors.textPrimary,
           height: 1.6,
         ),
-        labelLarge: GoogleFonts.inter(
+        labelLarge: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: AppColors.navy,
@@ -52,7 +59,8 @@ class AppTheme {
           backgroundColor: AppColors.gold,
           foregroundColor: AppColors.navy,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          textStyle: GoogleFonts.inter(
+          textStyle: const TextStyle(
+            fontFamily: fontFamily,
             fontSize: 14,
             fontWeight: FontWeight.bold,
             letterSpacing: 0.15,

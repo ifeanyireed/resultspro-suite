@@ -16,7 +16,7 @@ Learners progress through 6 adventure worlds with instant browser execution, whi
 
 ## Consoles (Login Required)
 
-- **Schools Console (`/schools`)**: Cohort mastery analytics, student roster & 8-digit codes (`/schools/students`), and **Settings & Billing** (`/schools/settings`: authorized domain whitelist, signed `EMB.*` token rotation, iframe snippet generator, and Paystack billing).
+- **Schools Console (`/schools`)**: Cohort mastery analytics, student roster & 8-digit codes (`/schools/students`), and **Settings & Billing** (`/schools/settings`: authorized domain whitelist, signed `EMB.*` token rotation, iframe snippet generator, and online billing).
 - **Families Console (`/families`)**: Child learner accounts (`/families/children`) and **Family Settings & Billing** (`/families/settings`).
 
 ## Related Ecosystem Apps

@@ -202,7 +202,7 @@ export default function PricingPage() {
               </div>
               <div>
                 <h4 className="text-2xl font-bold text-gray-900 font-display mb-1">Safe and Secure Payments</h4>
-                <p className="text-gray-600 text-sm">All school and family transactions are encrypted and processed securely via Paystack.</p>
+                <p className="text-gray-600 text-sm">All school and family transactions are encrypted and processed securely online.</p>
               </div>
             </div>
             <div className="flex items-center gap-4">

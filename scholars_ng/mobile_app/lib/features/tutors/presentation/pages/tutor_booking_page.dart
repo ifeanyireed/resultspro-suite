@@ -172,7 +172,7 @@ class _TutorBookingPageState extends State<TutorBookingPage> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : const Text(
-                    'Confirm & Pay via Paystack',
+                    'Confirm & Pay Securely',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
           ),

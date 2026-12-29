@@ -565,7 +565,7 @@ export default function StandardContent({ tenant, isPlatform = false }: Standard
               Where Our Alumni & Fellows Shipped Production Systems
             </div>
             <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-14 text-slate-400 font-bold text-lg sm:text-xl">
-              <span>Paystack</span>
+              <span>Online Payments</span>
               <span>Flutterwave</span>
               <span>Moniepoint</span>
               <span>Interswitch</span>

@@ -88,7 +88,7 @@ export default function Home() {
       icon: IconShieldCheck,
     },
     {
-      title: 'Paystack Settlement',
+      title: 'Instant Settlement',
       desc: 'Automated tuition, scratch card PIN, and excursion payments settled directly into the institution’s bank account.',
       icon: IconBolt,
     },

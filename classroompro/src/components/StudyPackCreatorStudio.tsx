@@ -681,7 +681,7 @@ export function StudyPackCreatorStudio({
                   2. Creator Pricing Model (Free vs. Paid Perpetual License)
                 </h3>
                 <p className="text-xs text-gray-600">
-                  Choose whether students and parents claim this Study Pack for <strong>Free (₦0)</strong> or purchase a <strong>Perpetual License (₦)</strong> via Paystack.
+                  Choose whether students and parents claim this Study Pack for <strong>Free (₦0)</strong> or purchase a <strong>Perpetual License (₦)</strong> via online checkout.
                 </p>
               </div>
 

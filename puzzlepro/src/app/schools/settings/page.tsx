@@ -298,7 +298,7 @@ export default function SchoolSettingsAndBillingPage() {
       }
       setNotice({
         type: "error",
-        text: res.error || "Live Paystack checkout unavailable for this plan ID. Contact sales or use /onboard/school.",
+        text: res.error || "Live online checkout unavailable for this plan ID. Contact sales or use /onboard/school.",
       });
     } finally {
       setCheckingOutPlanId(null);
@@ -624,7 +624,7 @@ export default function SchoolSettingsAndBillingPage() {
                       >
                         <IconSparkles className="w-3.5 h-3.5 text-amber-400" />
                         <span>
-                          {checkingOutPlanId === plan.id ? "Redirecting to Paystack..." : `Choose ${plan.name}`}
+                          {checkingOutPlanId === plan.id ? "Redirecting to Checkout..." : `Choose ${plan.name}`}
                         </span>
                       </button>
                     </div>

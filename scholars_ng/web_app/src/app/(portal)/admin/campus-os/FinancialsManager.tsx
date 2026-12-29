@@ -205,7 +205,7 @@ export default function FinancialsManager() {
     total_billed: 230000,
     amount_paid: 0,
     due_date: '2026-11-30',
-    payment_method: 'Paystack DVA',
+    payment_method: 'Online DVA',
     parent_name: '',
     parent_phone: '',
   });
@@ -235,7 +235,7 @@ export default function FinancialsManager() {
 
   const [paymentForm, setPaymentForm] = useState({
     amount: 0,
-    payment_method: 'Paystack DVA',
+    payment_method: 'Online DVA',
     reference: '',
     paid_by: '',
     payment_date: new Date().toISOString().split('T')[0],
@@ -433,7 +433,7 @@ export default function FinancialsManager() {
       setPaymentModalInvoice(null);
       setPaymentForm({
         amount: 0,
-        payment_method: 'Paystack DVA',
+        payment_method: 'Online DVA',
         reference: '',
         paid_by: '',
         payment_date: new Date().toISOString().split('T')[0],
@@ -1582,7 +1582,7 @@ export default function FinancialsManager() {
                     onChange={(e) => setNewInvoice({ ...newInvoice, payment_method: e.target.value })}
                     className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs"
                   >
-                    <option>Paystack DVA</option>
+                    <option>Online DVA</option>
                     <option>Bank Transfer</option>
                     <option>POS Settlement</option>
                     <option>Cash at Bursary</option>
@@ -1925,7 +1925,7 @@ export default function FinancialsManager() {
                     onChange={(e) => setPaymentForm({ ...paymentForm, payment_method: e.target.value })}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold"
                   >
-                    <option>Paystack DVA</option>
+                    <option>Online DVA</option>
                     <option>Bank Transfer</option>
                     <option>POS Settlement</option>
                     <option>Cash at Bursary</option>

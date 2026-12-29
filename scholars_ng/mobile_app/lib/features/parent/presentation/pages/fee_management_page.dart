@@ -114,7 +114,7 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Paystack Checkout Ready'),
+          title: const Text('Checkout Ready'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,7 +140,7 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
                     await launchUrl(uri, mode: LaunchMode.externalApplication);
                   }
                 },
-                child: const Text('Open Paystack'),
+                child: const Text('Open Checkout'),
               ),
             if (reference.isNotEmpty)
               ElevatedButton(

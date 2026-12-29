@@ -83,7 +83,7 @@ export default function SuperAdminTenantsPage() {
                   <th className="py-4 px-6 font-semibold text-sm text-gray-900">Payment Mode</th>
                   <th className="py-4 px-6 font-semibold text-sm text-gray-900 text-right">Platform Fee</th>
                   <th className="py-4 px-6 font-semibold text-sm text-gray-900">DVA</th>
-                  <th className="py-4 px-6 font-semibold text-sm text-gray-900">Paystack Status</th>
+                  <th className="py-4 px-6 font-semibold text-sm text-gray-900">Gateway Status</th>
                   <th className="py-4 px-6 font-semibold text-sm text-gray-900 text-right">Actions</th>
                 </tr>
               </thead>
@@ -104,7 +104,7 @@ export default function SuperAdminTenantsPage() {
                           ? 'bg-purple-100 text-purple-800' 
                           : 'bg-blue-100 text-blue-800'
                       }`}>
-                        {tenant.payment_mode === 'byo_paystack' ? 'BYO Paystack' : 'Managed DVA'}
+                        {tenant.payment_mode === 'byo_paystack' ? 'BYO Gateway' : 'Managed DVA'}
                       </span>
                     </td>
                     <td className="py-4 px-6 text-right font-medium text-gray-900">

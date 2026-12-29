@@ -160,7 +160,7 @@ export default function BillingPage() {
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#146ef5] border border-blue-100">
               <ShieldCheckIcon className="w-3.5 h-3.5 text-[#146ef5]" />
-              Secured by Paystack PCI-DSS Tier 1
+              Secured PCI-DSS Tier 1 Checkout
             </span>
             <button
               type="button"
@@ -449,7 +449,7 @@ export default function BillingPage() {
                 <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-2xl p-6">
                   <CreditCardIcon className="w-10 h-10 text-gray-300 mx-auto mb-2 stroke-1" />
                   <p className="text-gray-700 font-bold text-xs">No saved cards yet</p>
-                  <p className="text-gray-400 text-[11px] mt-0.5 mb-4">Cards authorized during Paystack checkout will appear here automatically.</p>
+                  <p className="text-gray-400 text-[11px] mt-0.5 mb-4">Cards authorized during online checkout will appear here automatically.</p>
                   <button 
                     onClick={() => setIsAddCardOpen(true)}
                     className="text-xs font-bold text-[#146ef5] hover:underline"
@@ -538,7 +538,7 @@ export default function BillingPage() {
               </div>
               <div className="flex justify-between py-2 border-b border-gray-50">
                 <span className="text-gray-500">Payment Gateway</span>
-                <span className="font-semibold text-emerald-600">Paystack Verified</span>
+                <span className="font-semibold text-emerald-600">Payment Verified</span>
               </div>
               <div className="flex justify-between py-3 border-t-2 border-gray-100 text-sm">
                 <span className="font-bold text-gray-900">Total Settled</span>
@@ -582,12 +582,12 @@ export default function BillingPage() {
             </div>
 
             <p className="text-xs text-gray-500 leading-relaxed">
-              To tokenize and save a card securely, a temporary verification fee of <strong>₦100</strong> will be charged and refunded automatically by Paystack to verify your card details.
+              To tokenize and save a card securely, a temporary verification fee of <strong>₦100</strong> will be charged and refunded automatically by our payment processor to verify your card details.
             </p>
 
             <div className="p-3.5 bg-blue-50 rounded-xl border border-blue-100 flex items-start gap-2.5 text-xs text-blue-900">
               <ShieldCheckIcon className="w-4 h-4 text-[#146ef5] shrink-0 mt-0.5" />
-              <span>We never store your raw CVV or 16-digit card number on our servers. All tokens are encrypted by Paystack.</span>
+              <span>We never store your raw CVV or 16-digit card number on our servers. All tokens are encrypted by our PCI-DSS payment processor.</span>
             </div>
 
             <div className="flex gap-2.5 pt-2">
@@ -600,11 +600,11 @@ export default function BillingPage() {
               <button
                 onClick={() => {
                   setIsAddCardOpen(false);
-                  toast('Paystack inline checkout initialized', { icon: '💳' });
+                  toast('Online checkout initialized', { icon: '💳' });
                 }}
                 className="flex-1 py-2 px-4 rounded-xl bg-[#146ef5] hover:bg-[#105bd1] text-white text-xs font-bold shadow-xs"
               >
-                Proceed with Paystack
+                Proceed to Checkout
               </button>
             </div>
           </div>

@@ -236,7 +236,7 @@ export default function PlanForm({ tenant }: { tenant: any }) {
 
           <div className="flex items-center space-x-2 text-slate-500 text-sm font-medium">
             <ShieldCheck className="w-5 h-5 text-emerald-500" />
-            <span>{isFree ? 'Instant Activation' : 'Secured by Paystack'}</span>
+            <span>{isFree ? 'Instant Activation' : 'Secured Online Checkout'}</span>
           </div>
         </div>
       </div>
@@ -367,7 +367,7 @@ export default function PlanForm({ tenant }: { tenant: any }) {
                       <CreditCard className="w-4 h-4 text-slate-600" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-slate-900">Paystack Secure</p>
+                      <p className="text-sm font-bold text-slate-900">Secure Checkout</p>
                       <p className="text-xs font-medium text-slate-500">Cards, Bank Transfer</p>
                     </div>
                   </div>

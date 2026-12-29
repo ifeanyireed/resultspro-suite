@@ -111,7 +111,7 @@ export default function CampusProPage() {
               </p>
               <ul className="space-y-3.5">
                 {[
-                  'Automated termly bursary billing, Paystack reconciliation & digital receipts',
+                  'Automated termly bursary billing, automated payment reconciliation & digital receipts',
                   'Biometric optical fingerprint & RFID gate cards with instant parent SMS alerts',
                   'Fraud-proof digital exeat passes with QR scanning for boarding houses',
                   'Live school bus telemetry with parent proximity push notifications',

@@ -301,7 +301,7 @@ export const SubscriptionPlans: React.FC = () => {
               What payment methods do you accept?
             </h3>
             <p className="text-sm text-gray-400 leading-relaxed">
-              We support Paystack payments (Cards, Bank Transfer, USSD) and direct bank deposits.
+              We support online payments (Cards, Bank Transfer, USSD) and direct bank deposits.
             </p>
           </div>
           <div className="space-y-4">

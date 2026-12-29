@@ -1046,14 +1046,14 @@ export default function ParentDashboard() {
                   <h3 className="text-2xl font-black text-gray-900 mt-1">
                     Balance Due: ₦{activeWard.outstanding_fees.toLocaleString()}
                   </h3>
-                  <p className="text-xs text-gray-500">Payable via automated Paystack online checkout or instant bank transfer.</p>
+                  <p className="text-xs text-gray-500">Payable via automated online checkout or instant bank transfer.</p>
                 </div>
                 <button
                   onClick={() => setIsPayModalOpen(true)}
                   className="px-6 py-3 rounded-2xl bg-[#146ef5] text-white text-xs sm:text-sm font-bold hover:bg-[#105bd1] transition-all flex items-center gap-2 shadow-md"
                 >
                   <CreditCardIcon className="w-4 h-4" />
-                  <span>Pay Now With Paystack</span>
+                  <span>Pay Now Online</span>
                 </button>
               </div>
 
@@ -1330,7 +1330,7 @@ export default function ParentDashboard() {
               </div>
 
               <div className="p-3 bg-gray-50 rounded-xl text-[11px] text-gray-500 border border-gray-200">
-                🔒 Secure Paystack 256-bit bank card and transfer checkout. Instant digital receipt issued upon confirmation.
+                🔒 Secure 256-bit bank card and transfer checkout. Instant digital receipt issued upon confirmation.
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
@@ -1347,7 +1347,7 @@ export default function ParentDashboard() {
                   onClick={handleSimulatePayment}
                   className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Processing Paystack...' : `Pay ₦${paymentAmount.toLocaleString()}`}
+                  {isSubmitting ? 'Processing Payment...' : `Pay ₦${paymentAmount.toLocaleString()}`}
                 </button>
               </div>
             </div>
@@ -1538,7 +1538,7 @@ export default function ParentDashboard() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Payment Channel:</span>
-                    <span className="font-bold text-blue-700">Paystack Verified</span>
+                    <span className="font-bold text-blue-700">Payment Verified</span>
                   </div>
                 </>
               )}

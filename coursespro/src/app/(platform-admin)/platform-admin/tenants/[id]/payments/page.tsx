@@ -149,7 +149,7 @@ export default function TenantPaymentConfig() {
                   {formData.payment_mode === 'managed' && <span className="w-3 h-3 rounded-full bg-[#146ef5] ring-4 ring-blue-100" />}
                 </span>
                 <span className="text-sm text-gray-500 leading-relaxed">
-                  Uses the central CoursesPro Paystack integration. Creates a Dedicated Virtual Account (DVA) and automatically splits payments based on platform fees.
+                  Uses the central CoursesPro payment integration. Creates a Dedicated Virtual Account (DVA) and automatically splits payments based on platform fees.
                 </span>
               </label>
 
@@ -160,11 +160,11 @@ export default function TenantPaymentConfig() {
                   onChange={handleChange} className="sr-only" 
                 />
                 <span className="font-bold text-gray-900 mb-2 flex items-center justify-between">
-                  BYO Paystack
+                  BYO Payment Gateway
                   {formData.payment_mode === 'byo_paystack' && <span className="w-3 h-3 rounded-full bg-[#146ef5] ring-4 ring-blue-100" />}
                 </span>
                 <span className="text-sm text-gray-500 leading-relaxed">
-                  Enterprise mode. The tenant uses their own Paystack account and API keys. All revenue settles directly to the tenant's own bank account.
+                  Enterprise mode. The tenant uses their own payment gateway account and API keys. All revenue settles directly to the tenant's own bank account.
                 </span>
               </label>
             </div>
@@ -184,7 +184,7 @@ export default function TenantPaymentConfig() {
                   <input type="number" step="0.1" name="platform_fee_percent" value={formData.platform_fee_percent} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#146ef5] focus:bg-white transition-colors" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Paystack Subaccount Code</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Gateway Subaccount Code</label>
                   <input type="text" name="paystack_subaccount_code" value={formData.paystack_subaccount_code} onChange={handleChange} placeholder="e.g. SUB_xxxxxxx" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#146ef5] focus:bg-white transition-colors font-mono" />
                 </div>
                 <div>
@@ -196,7 +196,7 @@ export default function TenantPaymentConfig() {
                   <input type="text" name="dva_bank" value={formData.dva_bank} onChange={handleChange} placeholder="e.g. Titan Trust Bank" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#146ef5] focus:bg-white transition-colors" />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Paystack Configuration Status</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Gateway Configuration Status</label>
                   <select name="paystack_status" value={formData.paystack_status} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#146ef5] focus:bg-white transition-colors">
                     <option value="pending">Pending Provisioning</option>
                     <option value="Active">Active (DVA Assigned)</option>
@@ -207,7 +207,7 @@ export default function TenantPaymentConfig() {
               
               <div className="pt-6 mt-6 border-t border-gray-100 flex items-center justify-between">
                 <div>
-                  <h4 className="font-semibold text-gray-900">Provision Paystack DVA</h4>
+                  <h4 className="font-semibold text-gray-900">Provision Dedicated Virtual Account (DVA)</h4>
                   <p className="text-sm text-gray-500 mt-1">Automatically create a subaccount and assign a virtual bank account.</p>
                 </div>
                 <button
@@ -249,11 +249,11 @@ export default function TenantPaymentConfig() {
               
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Paystack Public Key</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Gateway Public Key</label>
                   <input type="text" name="paystack_public_key" value={formData.paystack_public_key} onChange={handleChange} placeholder="pk_live_xxxx" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#146ef5] focus:bg-white transition-colors font-mono" />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Paystack Secret Key</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Gateway Secret Key</label>
                   <input type="password" name="paystack_secret_key" value={formData.paystack_secret_key} onChange={handleChange} placeholder="sk_live_xxxx" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#146ef5] focus:bg-white transition-colors font-mono" />
                 </div>
                 <div className="md:col-span-2">
@@ -268,7 +268,7 @@ export default function TenantPaymentConfig() {
               
               <div className="pt-6 mt-6 border-t border-gray-100 flex items-center justify-between">
                 <div>
-                  <h4 className="font-semibold text-gray-900">Provision Paystack DVA</h4>
+                  <h4 className="font-semibold text-gray-900">Provision Dedicated Virtual Account (DVA)</h4>
                   <p className="text-sm text-gray-500 mt-1">Automatically create a subaccount and assign a virtual bank account.</p>
                 </div>
                 <button

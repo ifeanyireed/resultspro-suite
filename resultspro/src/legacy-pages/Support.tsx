@@ -28,7 +28,7 @@ const Support: React.FC = () => {
     },
     {
       question: 'What payment methods do you accept?',
-      answer: 'Paystack integration handles cards, bank transfers, and mobile money. All Nigerian payment methods are supported.'
+      answer: 'Our payment gateway handles cards, bank transfers, and mobile money. All Nigerian payment methods are supported.'
     },
     {
       question: 'How quickly can we get started?',

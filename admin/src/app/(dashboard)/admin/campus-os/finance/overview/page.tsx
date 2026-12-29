@@ -107,7 +107,7 @@ export default function FinanceOverviewPage() {
             </div>
             <h3 className="text-base font-bold text-slate-900">Student Invoices & Payment Ledger</h3>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              Track student billing accounts, reconcile Paystack and bank transfer receipts, and issue clearance slips for CBT exams.
+              Track student billing accounts, reconcile online payment and bank transfer receipts, and issue clearance slips for CBT exams.
             </p>
           </div>
           <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">

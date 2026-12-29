@@ -824,7 +824,7 @@ export default function CoursesProTenantManager() {
                   className="w-full px-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-slate-800"
                 >
                   <option value="managed">CoursesPro Managed (DVA)</option>
-                  <option value="byo_paystack">BYO Paystack (Tenant Keys)</option>
+                  <option value="byo_paystack">BYO Payment Gateway (Tenant Keys)</option>
                 </select>
               </div>
 
@@ -853,7 +853,7 @@ export default function CoursesProTenantManager() {
               ) : (
                 <>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Paystack Public Key</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Gateway Public Key</label>
                     <input 
                       type="text"
                       value={editTenantData.paystack_public_key || ''}
@@ -863,7 +863,7 @@ export default function CoursesProTenantManager() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Paystack Secret Key</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Gateway Secret Key</label>
                     <input 
                       type="password"
                       value={editTenantData.paystack_secret_key || ''}
