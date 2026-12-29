@@ -442,9 +442,45 @@ class ExamsService {
   final ApiClient _client;
   ExamsService(this._client);
 
-  Future<Map<String, dynamic>> listExams({String? category}) =>
-      _client.get('/api/exams',
-          query: {if (category != null && category.isNotEmpty) 'category': category});
+  Future<Map<String, dynamic>> listExams({String? category, bool battleReady = false}) =>
+      _client.get('/api/exams', query: {
+        if (category != null && category.isNotEmpty) 'category': category,
+        if (battleReady) 'battleReady': 'true',
+      });
+
+  Future<Map<String, dynamic>> getExamSubjects(String examId) =>
+      _client.get('/api/exams/$examId/subjects');
+
+  Future<Map<String, dynamic>> getExamSyllabus(String examId) =>
+      _client.get('/api/exams/$examId/syllabus');
+
+  Future<Map<String, dynamic>> getSubjectYears(String subjectId) =>
+      _client.get('/api/exams/subjects/$subjectId/years');
+
+  Future<Map<String, dynamic>> getSubjectTopics(String subjectId) =>
+      _client.get('/api/exams/subjects/$subjectId/topics');
+
+  Future<Map<String, dynamic>> getSubjectQuestions(
+    String subjectId, {
+    int? year,
+    String? type,
+    int limit = 20,
+  }) =>
+      _client.get('/api/exams/subjects/$subjectId/questions', query: {
+        'limit': '$limit',
+        if (year != null) 'year': '$year',
+        if (type != null && type.isNotEmpty) 'type': type,
+      });
+
+  Future<Map<String, dynamic>> getTopicQuestions(
+    String topicId, {
+    String? type,
+    int limit = 20,
+  }) =>
+      _client.get('/api/quiz/topics/$topicId/questions', query: {
+        'limit': '$limit',
+        if (type != null && type.isNotEmpty) 'type': type,
+      });
 
   Future<Map<String, dynamic>> getCoinBalance() =>
       _client.get('/api/user/dashboard');
@@ -452,7 +488,65 @@ class ExamsService {
   Future<Map<String, dynamic>> startExamSession(Map<String, dynamic> payload) =>
       _client.post('/api/exams/session/start', body: payload);
 
+  Future<Map<String, dynamic>> getSessionTimer(String sessionId) =>
+      _client.get('/api/exams/session/$sessionId/timer');
+
   Future<Map<String, dynamic>> submitExamSession(
           String sessionId, Map<String, dynamic> payload) =>
       _client.post('/api/exams/session/$sessionId/submit', body: payload);
+
+  Future<Map<String, dynamic>> submitQuizAnswer({
+    required String questionId,
+    String? selectedOptionId,
+    String? textAnswer,
+    required int timeTakenMs,
+    required String sessionId,
+  }) =>
+      _client.post('/api/quiz/submit', body: {
+        'questionId': questionId,
+        if (selectedOptionId != null && selectedOptionId.isNotEmpty)
+          'selectedOptionId': selectedOptionId,
+        if (textAnswer != null && textAnswer.isNotEmpty)
+          'textAnswer': textAnswer,
+        'timeTakenMs': timeTakenMs,
+        'sessionId': sessionId,
+      });
+
+  Future<Map<String, dynamic>> getQuizHint({
+    required String questionId,
+    List<String> excludedIds = const [],
+  }) =>
+      _client.post('/api/quiz/hint', body: {
+        'questionId': questionId,
+        'excludedIds': excludedIds,
+      });
+
+  Future<Map<String, dynamic>> getStudyAssistantDashboard() =>
+      _client.get('/api/study-assistant/dashboard');
+
+  Future<Map<String, dynamic>> sendStudyAssistantMessage({
+    required String message,
+    String? sessionId,
+    String? topicId,
+  }) =>
+      _client.post('/api/study-assistant/chat', body: {
+        'message': message,
+        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+        if (topicId != null && topicId.isNotEmpty) 'topicId': topicId,
+      });
+
+  Future<Map<String, dynamic>> getStudySessionMessages(String sessionId) =>
+      _client.get('/api/study-assistant/sessions/$sessionId/messages');
+
+  Future<Map<String, dynamic>> getAnalytics() =>
+      _client.get('/api/user/analytics');
+
+  Future<Map<String, dynamic>> getLeaderboard({String type = 'elo'}) =>
+      _client.get('/api/user/leaderboard', query: {'type': type});
+
+  Future<Map<String, dynamic>> getRank() =>
+      _client.get('/api/user/rank');
+
+  Future<Map<String, dynamic>> getCoinHistory() =>
+      _client.get('/api/user/coin-history');
 }

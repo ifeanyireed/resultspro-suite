@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/framer_motion.dart';
-
 import '../../../../core/widgets/modern_page_chrome.dart';
+import '../../../exams/presentation/pages/exam_subject_browser_page.dart';
+import '../../../exams/presentation/pages/exams_cbt_runner_page.dart';
+
 class ExamCenterPage extends StatefulWidget {
   final bool embedded;
   const ExamCenterPage({super.key, this.embedded = false});
@@ -14,63 +17,240 @@ class ExamCenterPage extends StatefulWidget {
 }
 
 class _ExamCenterPageState extends State<ExamCenterPage> {
-  int _coinBalance = 120;
+  int _activeTab = 0; // 0: Practice, 1: AI Tutor, 2: Analytics, 3: Leaderboard
   bool _loading = false;
-  List<Map<String, String>> _exams = [
+
+  // Practice & header state
+  int _coinBalance = 50;
+  List<Map<String, dynamic>> _examCategories = const [
     {
-      'id': 'waec-math',
-      'title': 'WAEC Mathematics Prep',
-      'subtitle': '40 Questions • 30 mins',
-    },
-    {
-      'id': 'jamb-phys',
-      'title': 'JAMB Physics Mock',
-      'subtitle': '50 Questions • 45 mins',
+      'name': 'National Exams',
+      'exams': [
+        {
+          'id': 'waec',
+          'name': 'WAEC SSCE',
+          'subjects': 18,
+          'yearRange': '2010–2025',
+        },
+        {
+          'id': 'jamb',
+          'name': 'JAMB UTME',
+          'subjects': 16,
+          'yearRange': '2012–2025',
+        },
+      ],
     },
   ];
+
+  // AI Study Assistant state
+  int _aiQueryCost = 2;
+  List<Map<String, dynamic>> _weakTopics = const [];
+  List<Map<String, dynamic>> _recentSessions = const [];
+  String? _activeSessionId;
+  String? _selectedTopicId;
+  final List<Map<String, String>> _chatMessages = [];
+  final TextEditingController _chatController = TextEditingController();
+  bool _sendingAi = false;
+
+  // Analytics & Coin History state
+  Map<String, dynamic> _analyticsStats = const {};
+  List<Map<String, dynamic>> _coinHistory = const [];
+
+  // Leaderboard & Rank state
+  String _leaderboardType = 'elo';
+  Map<String, dynamic> _myRank = const {};
+  List<Map<String, dynamic>> _leaderboard = const [];
 
   @override
   void initState() {
     super.initState();
     if (SessionContext.instance.isAuthenticated) {
-      _loadExamsData();
+      _loadAll();
     }
   }
 
-  Future<void> _loadExamsData() async {
+  @override
+  void dispose() {
+    _chatController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadAll() async {
+    if (!mounted) return;
     setState(() => _loading = true);
-    try {
-      final dash = await SuiteServices.instance.exams.getCoinBalance();
-      final user = dash['user'] is Map ? dash['user'] as Map : const {};
-      final bal =
-          dash['coin_balance'] ?? dash['coins'] ?? user['coin_balance'];
-      if (bal is num && mounted) {
-        setState(() => _coinBalance = bal.toInt());
+    final exams = SuiteServices.instance.exams;
+
+    final results = await Future.wait([
+      exams.getCoinBalance().catchError((_) => <String, dynamic>{}),
+      exams.listExams().catchError((_) => <String, dynamic>{}),
+      exams.getStudyAssistantDashboard().catchError((_) => <String, dynamic>{}),
+      exams.getAnalytics().catchError((_) => <String, dynamic>{}),
+      exams.getCoinHistory().catchError((_) => <String, dynamic>{}),
+      exams.getRank().catchError((_) => <String, dynamic>{}),
+      exams
+          .getLeaderboard(type: _leaderboardType)
+          .catchError((_) => <String, dynamic>{}),
+    ]);
+
+    if (!mounted) return;
+
+    // 1. Coin Balance
+    final dash = results[0];
+    final user = dash['user'] is Map ? dash['user'] as Map : const {};
+    final bal = dash['coin_balance'] ?? dash['coins'] ?? user['coin_balance'];
+    if (bal is num) _coinBalance = bal.toInt();
+
+    // 2. Exam Categories
+    final rawExams = results[1]['data'] ?? results[1]['exams'];
+    if (rawExams is List && rawExams.isNotEmpty) {
+      final first = rawExams.first;
+      if (first is Map && first['exams'] is List) {
+        _examCategories = rawExams
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      } else {
+        _examCategories = [
+          {
+            'name': 'Available Exams',
+            'exams': rawExams
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList(),
+          }
+        ];
       }
-      final examsResp = await SuiteServices.instance.exams.listExams();
-      final raw = examsResp['exams'] ?? examsResp['data'];
-      if (raw is List && raw.isNotEmpty && mounted) {
+    }
+
+    // 3. AI Study Assistant
+    final studyDash = results[2];
+    if (studyDash['queryCost'] is num) {
+      _aiQueryCost = (studyDash['queryCost'] as num).toInt();
+    }
+    if (studyDash['weakTopics'] is List) {
+      _weakTopics = (studyDash['weakTopics'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    if (studyDash['recentSessions'] is List) {
+      _recentSessions = (studyDash['recentSessions'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+
+    // 4. Analytics & Coin History
+    final analytics = results[3];
+    if (analytics['stats'] is Map) {
+      _analyticsStats = Map<String, dynamic>.from(analytics['stats'] as Map);
+    }
+    final rawHistory = results[4]['data'] ?? results[4]['history'];
+    if (rawHistory is List) {
+      _coinHistory = rawHistory
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+
+    // 5. Rank & Leaderboard
+    _myRank = results[5];
+    final rawLb = results[6]['data'] ?? results[6]['users'];
+    if (rawLb is List) {
+      _leaderboard = rawLb
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+
+    setState(() => _loading = false);
+  }
+
+  Future<void> _loadLeaderboard(String type) async {
+    setState(() => _leaderboardType = type);
+    try {
+      final resp =
+          await SuiteServices.instance.exams.getLeaderboard(type: type);
+      final raw = resp['data'] ?? resp['users'];
+      if (raw is List && mounted) {
         setState(() {
-          _exams = raw.map((e) {
-            final m = Map<String, dynamic>.from(e as Map);
-            return {
-              'id': (m['id'] ?? '').toString(),
-              'title': (m['name'] ?? m['title'] ?? 'Exam').toString(),
-              'subtitle':
-                  (m['description'] ?? 'WAEC / JAMB / NECO CBT').toString(),
-            };
-          }).toList();
+          _leaderboard = raw
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
         });
       }
     } catch (_) {}
-    if (mounted) setState(() => _loading = false);
   }
 
-  void _openCbtRunner(String examId, String title) {
+  Future<void> _openStudySession(String sessionId) async {
+    setState(() => _activeSessionId = sessionId);
+    try {
+      final resp =
+          await SuiteServices.instance.exams.getStudySessionMessages(sessionId);
+      final raw = resp['data'] ?? resp['messages'];
+      if (raw is List && mounted) {
+        setState(() {
+          _chatMessages
+            ..clear()
+            ..addAll(raw.whereType<Map>().map((m) => {
+                  'role': (m['role'] ?? 'assistant').toString(),
+                  'content': (m['content'] ?? '').toString(),
+                }));
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _sendAiMessage() async {
+    final text = _chatController.text.trim();
+    if (text.isEmpty || _sendingAi) return;
+    _chatController.clear();
+    setState(() {
+      _chatMessages.add({'role': 'user', 'content': text});
+      _sendingAi = true;
+    });
+    try {
+      final resp = await SuiteServices.instance.exams.sendStudyAssistantMessage(
+        message: text,
+        sessionId: _activeSessionId,
+        topicId: _selectedTopicId,
+      );
+      final sid = (resp['sessionId'] ?? '').toString();
+      final msgObj = resp['message'] is Map
+          ? Map<String, dynamic>.from(resp['message'] as Map)
+          : const <String, dynamic>{};
+      final botContent =
+          (msgObj['content'] ?? resp['reply'] ?? 'No response.').toString();
+      if (!mounted) return;
+      setState(() {
+        if (sid.isNotEmpty) _activeSessionId = sid;
+        _chatMessages.add({'role': 'assistant', 'content': botContent});
+        if (_coinBalance >= _aiQueryCost) _coinBalance -= _aiQueryCost;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('AI Tutor error: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _sendingAi = false);
+    }
+  }
+
+  void _openQuickPractice() {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => _CbtRunnerPage(examId: examId, title: title),
+        builder: (_) => const ExamsCbtRunnerPage(
+          title: 'Quick Practice CBT',
+          examId: 'waec',
+          subjectId: 'mathematics',
+          durationMinutes: 15,
+        ),
       ),
     );
   }
@@ -82,118 +262,39 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
       appBar: widget.embedded
           ? null
           : ModernSubpageAppBar(
-        title: 'Exam Center',
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Chip(
-              backgroundColor: AppColors.gold.withOpacity(0.2),
-              label: Text(
-                '$_coinBalance Coins',
-                style: const TextStyle(
-                  color: AppColors.navy,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_loading) const LinearProgressIndicator(),
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  MotionRise(
-                    child: Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                            colors: [Colors.redAccent, Colors.orangeAccent]),
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                              color: Colors.red.withOpacity(0.3),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10))
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(20)),
-                            child: const Text('LIVE CBT NOW',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1)),
-                          ),
-                          const SizedBox(height: 16),
-                          const Text('Mid-Term Mathematics',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w900)),
-                          const SizedBox(height: 8),
-                          const Text('Time remaining: 45:20',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 24),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: ElevatedButton(
-                              onPressed: () => _openCbtRunner(
-                                  'live-math', 'Mid-Term Mathematics'),
-                              style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: Colors.redAccent,
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16))),
-                              child: const Text('Join Exam',
-                                  style:
-                                      TextStyle(fontWeight: FontWeight.bold)),
-                            ),
-                          ),
-                        ],
+              title: 'ExamsPRO',
+              subtitle: 'Practice, AI Tutor & Rankings',
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: Chip(
+                    backgroundColor: Colors.white.withValues(alpha: 0.18),
+                    label: Text(
+                      '$_coinBalance Coins',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 32),
-                  const Text('Practice Tests',
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.darkBlue)),
-                  const SizedBox(height: 16),
-                  ..._exams.map((ex) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () =>
-                              _openCbtRunner(ex['id']!, ex['title']!),
-                          child: _buildTestCard(
-                            ex['title']!,
-                            ex['subtitle']!,
-                            Icons.menu_book,
-                            Colors.blue,
-                          ),
-                        ),
-                      )),
+                ),
+              ],
+            ),
+      body: Column(
+        children: [
+          if (_loading) const LinearProgressIndicator(),
+          _buildSubtabBar(),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _loadAll,
+              child: IndexedStack(
+                index: _activeTab,
+                children: [
+                  _buildPracticeTab(),
+                  _buildAiTutorTab(),
+                  _buildAnalyticsTab(),
+                  _buildLeaderboardTab(),
                 ],
               ),
             ),
@@ -203,197 +304,573 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
     );
   }
 
-  Widget _buildTestCard(
-      String title, String subtitle, IconData icon, Color color) {
+  Widget _buildSubtabBar() {
+    const tabs = ['Practice', 'AI Tutor', 'Analytics', 'Leaderboard'];
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-                color: Colors.black.withOpacity(0.02),
-                blurRadius: 10,
-                offset: const Offset(0, 4))
-          ]),
-      child: Row(
+      color: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: List.generate(tabs.length, (i) {
+            final selected = _activeTab == i;
+            return Padding(
+              padding: EdgeInsets.only(right: i == tabs.length - 1 ? 0 : 8),
+              child: ChoiceChip(
+                label: Text(tabs[i]),
+                selected: selected,
+                selectedColor: const Color(0xFF146EF5),
+                labelStyle: TextStyle(
+                  color: selected ? Colors.white : AppColors.darkBlue,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+                onSelected: (_) => setState(() => _activeTab = i),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPracticeTab() {
+    return SingleChildScrollView(
+      physics:
+          const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-              padding: const EdgeInsets.all(12),
+          MotionRise(
+            child: Container(
+              padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                  color: color.withOpacity(0.1), shape: BoxShape.circle),
-              child: Icon(icon, color: color)),
-          const SizedBox(width: 16),
-          Expanded(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0A154A), Color(0xFF146EF5)],
+                ),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text(
+                          'TIMED CBT PRACTICE',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '$_coinBalance Coins',
+                        style: const TextStyle(
+                          color: Color(0xFFFDE68A),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'WAEC, JAMB, NECO & ICAN CBT',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Practice real past questions with server-timed CBT, -3 coin hints, and instant explanations.',
+                    style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0A154A),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: _openQuickPractice,
+                      child: const Text(
+                        'Start Quick Practice',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          ..._examCategories.map((cat) {
+            final catName = (cat['name'] ?? 'Exams').toString();
+            final examsList = cat['exams'] is List
+                ? (cat['exams'] as List)
+                    .whereType<Map>()
+                    .map((e) => Map<String, dynamic>.from(e))
+                    .toList()
+                : <Map<String, dynamic>>[];
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  catName,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.darkBlue,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ...examsList.map((ex) {
+                  final id = (ex['id'] ?? ex['dbId'] ?? '').toString();
+                  final name = (ex['name'] ?? ex['title'] ?? 'Exam').toString();
+                  final subjCount = (ex['subjects'] as num?)?.toInt() ?? 0;
+                  final years = (ex['yearRange'] ?? 'Past Papers').toString();
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      leading: CircleAvatar(
+                        backgroundColor:
+                            const Color(0xFF146EF5).withValues(alpha: 0.12),
+                        child: const Icon(Icons.school_outlined,
+                            color: Color(0xFF146EF5)),
+                      ),
+                      title: Text(
+                        name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.darkBlue,
+                        ),
+                      ),
+                      subtitle: Text('$subjCount subjects • $years'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ExamSubjectBrowserPage(
+                              examId: id,
+                              examName: name,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                }),
+                const SizedBox(height: 14),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAiTutorTab() {
+    return Column(
+      children: [
+        if (_weakTopics.isNotEmpty || _recentSessions.isNotEmpty)
+          Container(
+            width: double.infinity,
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
+                if (_weakTopics.isNotEmpty) ...[
+                  Text(
+                    'Weak Topics (Tap to focus • $_aiQueryCost coins/msg)',
                     style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.darkBlue)),
-                const SizedBox(height: 4),
-                Text(subtitle,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.darkBlue.withOpacity(0.5))),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _weakTopics.map((t) {
+                        final tid = (t['id'] ?? '').toString();
+                        final tName = (t['name'] ?? 'Topic').toString();
+                        final selected = _selectedTopicId == tid;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(tName),
+                            selected: selected,
+                            onSelected: (_) => setState(() {
+                              _selectedTopicId = selected ? null : tid;
+                            }),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
+                if (_recentSessions.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _recentSessions.map((s) {
+                        final sid = (s['id'] ?? '').toString();
+                        final title = (s['title'] ?? 'Session').toString();
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ActionChip(
+                            label: Text(title, overflow: TextOverflow.ellipsis),
+                            onPressed: () => _openStudySession(sid),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          const Icon(Icons.play_arrow_rounded,
-              color: AppColors.skyBlue, size: 28),
-        ],
-      ),
+        Expanded(
+          child: _chatMessages.isEmpty
+              ? const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Ask your ExamsPRO AI Study Assistant any WAEC, JAMB, or NECO question.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _chatMessages.length,
+                  itemBuilder: (_, idx) {
+                    final msg = _chatMessages[idx];
+                    final isUser = msg['role'] == 'user';
+                    return Align(
+                      alignment:
+                          isUser ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(14),
+                        constraints: const BoxConstraints(maxWidth: 300),
+                        decoration: BoxDecoration(
+                          color: isUser
+                              ? const Color(0xFF146EF5)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: isUser
+                              ? null
+                              : Border.all(color: AppColors.borderLight),
+                        ),
+                        child: Text(
+                          msg['content'] ?? '',
+                          style: TextStyle(
+                            color: isUser ? Colors.white : AppColors.darkBlue,
+                            fontSize: 13.5,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        SafeArea(
+          top: false,
+          child: Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _chatController,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _sendAiMessage(),
+                    decoration: InputDecoration(
+                      hintText: 'Ask AI Study Assistant (-$_aiQueryCost coins)...',
+                      filled: true,
+                      fillColor: const Color(0xFFF4F7FC),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  style: IconButton.styleFrom(
+                    backgroundColor: const Color(0xFF146EF5),
+                  ),
+                  onPressed: _sendingAi ? null : _sendAiMessage,
+                  icon: _sendingAi
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.send_rounded, color: Colors.white),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
-}
 
-class _CbtRunnerPage extends StatefulWidget {
-  final String examId;
-  final String title;
-  const _CbtRunnerPage({required this.examId, required this.title});
+  Widget _buildAnalyticsTab() {
+    final accuracy = (_analyticsStats['accuracy'] ?? '0%').toString();
+    final solved = (_analyticsStats['questionsSolved'] ?? '0').toString();
+    final streak = (_analyticsStats['streak'] ?? 0).toString();
+    final globalRank = (_analyticsStats['globalRank'] ?? '#-').toString();
 
-  @override
-  State<_CbtRunnerPage> createState() => _CbtRunnerPageState();
-}
-
-class _CbtRunnerPageState extends State<_CbtRunnerPage> {
-  String _sessionId = '';
-  int _qIdx = 0;
-  final Map<int, int> _selected = {};
-  bool _submitting = false;
-
-  final List<Map<String, dynamic>> _questions = [
-    {
-      'q': 'Evaluate log₁₀(1000) + log₁₀(10).',
-      'options': ['2', '3', '4', '5'],
-      'correct': 2,
-    },
-    {
-      'q': 'Which Nigerian institution conducts the UTME?',
-      'options': ['WAEC', 'JAMB', 'NECO', 'NABTEB'],
-      'correct': 1,
-    },
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _startSession();
+    return ListView(
+      physics:
+          const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      padding: const EdgeInsets.all(20),
+      children: [
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.55,
+          children: [
+            _statTile('Accuracy', accuracy, Icons.track_changes_rounded,
+                const Color(0xFF10B981)),
+            _statTile('Solved', solved, Icons.check_circle_outline_rounded,
+                const Color(0xFF146EF5)),
+            _statTile('Study Streak', '$streak days',
+                Icons.local_fire_department_rounded, Colors.orange),
+            _statTile('Global Rank', globalRank, Icons.emoji_events_outlined,
+                const Color(0xFF8B5CF6)),
+          ],
+        ),
+        const SizedBox(height: 22),
+        const Text(
+          'Coin Ledger',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (_coinHistory.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No coin transactions recorded yet.',
+                  textAlign: TextAlign.center),
+            ),
+          )
+        else
+          ..._coinHistory.map((tx) {
+            final amt = (tx['amount'] as num?)?.toInt() ?? 0;
+            final desc =
+                (tx['description'] ?? tx['type'] ?? 'Coin Activity').toString();
+            final date = (tx['createdAt'] ?? tx['created_at'] ?? '')
+                .toString()
+                .split('T')
+                .first;
+            final isPos = amt >= 0;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+              child: ListTile(
+                title: Text(desc,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13.5)),
+                subtitle: Text(date.isNotEmpty ? date : 'Recent'),
+                trailing: Text(
+                  '${isPos ? '+' : ''}$amt',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: isPos ? const Color(0xFF10B981) : Colors.redAccent,
+                  ),
+                ),
+              ),
+            );
+          }),
+      ],
+    );
   }
 
-  Future<void> _startSession() async {
-    try {
-      final resp = await SuiteServices.instance.exams.startExamSession({
-        'exam_id': widget.examId,
-      });
-      final sid = (resp['session_id'] ?? resp['id'] ?? '').toString();
-      if (sid.isNotEmpty && mounted) {
-        setState(() => _sessionId = sid);
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _submit() async {
-    setState(() => _submitting = true);
-    int score = 0;
-    for (int i = 0; i < _questions.length; i++) {
-      if (_selected[i] == _questions[i]['correct']) score++;
-    }
-    if (_sessionId.isNotEmpty) {
-      try {
-        await SuiteServices.instance.exams.submitExamSession(
-          _sessionId,
-          {'answers': _selected.map((k, v) => MapEntry('$k', v))},
-        );
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('CBT Submitted'),
-        content: Text('You scored $score / ${_questions.length}.'),
-        actions: [
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.pop(context);
-            },
-            child: const Text('Done'),
+  Widget _statTile(String label, String value, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Icon(icon, color: color, size: 22),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.darkBlue,
+                ),
+              ),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final q = _questions[_qIdx];
-    final opts = (q['options'] as List).cast<String>();
-    final isLast = _qIdx == _questions.length - 1;
+  Widget _buildLeaderboardTab() {
+    final myRankNum = _myRank['rank']?.toString() ?? '-';
+    final nextGap = _myRank['nextRankGap']?.toString() ?? '0';
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: Text(widget.title,
-            style: const TextStyle(
-                color: AppColors.darkBlue, fontWeight: FontWeight.w900)),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Question ${_qIdx + 1} of ${_questions.length}',
-                style: const TextStyle(
-                    color: AppColors.skyBlue, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            Text(q['q'] as String,
-                style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.darkBlue)),
-            const SizedBox(height: 16),
-            ...List.generate(opts.length, (i) {
-              return Card(
-                child: RadioListTile<int>(
-                  value: i,
-                  groupValue: _selected[_qIdx],
-                  title: Text(opts[i]),
-                  onChanged: (v) => setState(() => _selected[_qIdx] = v!),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Row(
+            children: [
+              for (final entry in const [
+                ('elo', 'ELO Rating'),
+                ('coins', 'Coins'),
+                ('streak', 'Streak'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(entry.$2),
+                    selected: _leaderboardType == entry.$1,
+                    onSelected: (_) => _loadLeaderboard(entry.$1),
+                  ),
                 ),
-              );
-            }),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.skyBlue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                onPressed: _submitting
-                    ? null
-                    : () {
-                        if (isLast) {
-                          _submit();
-                        } else {
-                          setState(() => _qIdx++);
-                        }
-                      },
-                child: Text(isLast ? 'Submit CBT' : 'Next'),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A154A),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Your Rank: #$myRankNum',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                '$nextGap pts to next rank',
+                style: const TextStyle(
+                  color: Color(0xFFFDE68A),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _leaderboard.isEmpty
+              ? const Center(child: Text('No leaderboard entries yet.'))
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _leaderboard.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, idx) {
+                    final u = _leaderboard[idx];
+                    final name =
+                        (u['full_name'] ?? u['name'] ?? 'Scholar').toString();
+                    final metric = _leaderboardType == 'coins'
+                        ? '${u['coin_balance'] ?? 0} coins'
+                        : _leaderboardType == 'streak'
+                            ? '${u['streak_current'] ?? 0}d streak'
+                            : '${u['elo_rating'] ?? 1000} ELO';
+                    return Card(
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: const Color(0xFFEFF6FF),
+                          child: Text(
+                            '#${idx + 1}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                              color: Color(0xFF146EF5),
+                            ),
+                          ),
+                        ),
+                        title: Text(name,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
+                        trailing: Text(
+                          metric,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.darkBlue,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }
