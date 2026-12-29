@@ -3,8 +3,9 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../../core/widgets/framer_motion.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class AttendanceRegisterPage extends StatefulWidget {
   const AttendanceRegisterPage({super.key});
 
@@ -113,20 +114,8 @@ class _AttendanceRegisterPageState extends State<AttendanceRegisterPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.darkBlue, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Attendance Register',
-            style: TextStyle(
-                color: AppColors.darkBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.w900)),
+      appBar: ModernSubpageAppBar(
+        title: 'Attendance Register',
         actions: [
           IconButton(
             tooltip: 'Submit Rollcall',
@@ -185,7 +174,7 @@ class _AttendanceRegisterPageState extends State<AttendanceRegisterPage> {
                 final student = _students[index];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: ScrollReveal(
+                  child: MotionRise(
                     delay: Duration(milliseconds: index * 40),
                     child: Container(
                       padding: const EdgeInsets.all(12),

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../../core/widgets/framer_motion.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class ExamCenterPage extends StatefulWidget {
   final bool embedded;
   const ExamCenterPage({super.key, this.embedded = false});
@@ -80,20 +81,8 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
       backgroundColor: const Color(0xFFF8F9FC),
       appBar: widget.embedded
           ? null
-          : AppBar(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              centerTitle: true,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.darkBlue, size: 20),
-                onPressed: () => Navigator.pop(context),
-              ),
-              title: const Text('Exam Center',
-            style: TextStyle(
-                color: AppColors.darkBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.w900)),
+          : ModernSubpageAppBar(
+        title: 'Exam Center',
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -121,7 +110,7 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ScrollReveal(
+                  MotionRise(
                     child: Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(

@@ -4,6 +4,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-403: Slot Booking & Prepaid Hour Blocks (`service_tutorspro`).
 class TutorBookingPage extends StatefulWidget {
   final Map<String, dynamic> tutor;
@@ -70,14 +71,8 @@ class _TutorBookingPageState extends State<TutorBookingPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Book Session',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Book Session',
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),

@@ -3,6 +3,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-405: Tutor Onboarding & Verification (`POST /api/v1/tutor/onboarding`).
 class TutorOnboardingPage extends StatefulWidget {
   const TutorOnboardingPage({super.key});
@@ -52,14 +53,8 @@ class _TutorOnboardingPageState extends State<TutorOnboardingPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Tutor Onboarding',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Tutor Onboarding',
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../../core/widgets/framer_motion.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class MyLearningPage extends StatefulWidget {
   final bool isTab;
   final bool embedded;
@@ -152,23 +153,9 @@ class _MyLearningPageState extends State<MyLearningPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded ? null : AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        automaticallyImplyLeading: !widget.isTab,
-        leading: widget.isTab
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.darkBlue, size: 20),
-                onPressed: () => Navigator.pop(context),
-              ),
-        title: const Text('My Learning',
-            style: TextStyle(
-                color: AppColors.darkBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.w900)),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'My Learning',
+        showBack: !widget.isTab,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: AppColors.darkBlue),
@@ -208,7 +195,7 @@ class _MyLearningPageState extends State<MyLearningPage> {
 
   Widget _buildSubjectCard(
       String title, String topic, double progress, IconData icon, Color color) {
-    return ScrollReveal(
+    return MotionRise(
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(

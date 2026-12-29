@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import 'chat_page.dart';
 import 'new_chat_page.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class ParentMessagingPage extends StatefulWidget {
   final bool isTab;
   const ParentMessagingPage({super.key, this.isTab = false});
@@ -105,23 +106,9 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        automaticallyImplyLeading: !widget.isTab,
-        leading: widget.isTab
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.darkBlue, size: 20),
-                onPressed: () => Navigator.pop(context),
-              ),
-        title: const Text('Messaging',
-            style: TextStyle(
-                color: AppColors.darkBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.w900)),
+      appBar: ModernSubpageAppBar(
+        title: 'Messaging',
+        showBack: !widget.isTab,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: AppColors.darkBlue),

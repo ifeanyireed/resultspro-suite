@@ -6,6 +6,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
 
@@ -21,44 +22,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool _loading = false;
   List<Map<String, String>> _reminders = [];
 
-  List<Map<String, dynamic>> _items = [
-    {
-      'title': 'New Grade Posted!',
-      'message':
-          'Your biology lab report has been graded. You scored an A! Keep up the great work.',
-      'time': '10:30 AM',
-      'unread': true,
-      'icon': Icons.workspace_premium_outlined,
-      'color': Colors.orange,
-    },
-    {
-      'title': 'Science Fair Tomorrow',
-      'message':
-          'Don\'t forget to bring your project board to the main hall by 8:00 AM.',
-      'time': '08:15 AM',
-      'unread': true,
-      'icon': Icons.science_outlined,
-      'color': Colors.purple,
-    },
-    {
-      'title': 'Library Book Due',
-      'message':
-          '"Advanced Physics" is due tomorrow. Please return it to the library to avoid fines.',
-      'time': 'Yesterday',
-      'unread': false,
-      'icon': Icons.menu_book_outlined,
-      'color': Colors.blue,
-    },
-    {
-      'title': 'Fee Payment Received',
-      'message':
-          'Your term fee payment has been successfully processed. Thank you!',
-      'time': 'Yesterday',
-      'unread': false,
-      'icon': Icons.payments_outlined,
-      'color': Colors.green,
-    },
-  ];
+  List<Map<String, dynamic>> _items = const [];
 
   @override
   void initState() {
@@ -241,23 +205,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.darkBlue, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Notifications',
-          style: TextStyle(
-            color: AppColors.darkBlue,
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Notifications',
         actions: [
           IconButton(
             tooltip: 'Emergency SOS',

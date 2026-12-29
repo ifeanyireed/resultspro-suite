@@ -6,6 +6,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-202: Offline Study Packs & Sync Manager (`MobileSyncEngine` + `SqliteOfflineStore`).
 class OfflinePacksPage extends StatefulWidget {
   final bool embedded;
@@ -165,15 +166,8 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded ? null : AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Offline Study Packs',
-          style:
-              TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'Offline Study Packs',
         actions: [
           IconButton(
             tooltip: 'Sync Now',

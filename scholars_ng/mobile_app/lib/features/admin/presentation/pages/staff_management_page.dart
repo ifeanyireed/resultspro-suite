@@ -3,6 +3,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class StaffManagementPage extends StatefulWidget {
   const StaffManagementPage({super.key});
 
@@ -66,20 +67,8 @@ class _StaffManagementPageState extends State<StaffManagementPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.darkBlue, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Staff Management',
-            style: TextStyle(
-                color: AppColors.darkBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.w900)),
+      appBar: ModernSubpageAppBar(
+        title: 'Staff Management',
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: AppColors.skyBlue),

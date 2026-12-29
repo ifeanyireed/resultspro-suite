@@ -5,6 +5,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-304: AI Marksheet OCR & Audit (`service_resultspro` -> `service_campuspro`).
 /// Enforces Law 3: AI extracts perception, human approves before CampusPRO sync.
 class AiMarksheetOcrPage extends StatefulWidget {
@@ -190,15 +191,8 @@ class _AiMarksheetOcrPageState extends State<AiMarksheetOcrPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded ? null : AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'AI Marksheet OCR & Audit',
-          style:
-              TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'AI Marksheet OCR & Audit',
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),

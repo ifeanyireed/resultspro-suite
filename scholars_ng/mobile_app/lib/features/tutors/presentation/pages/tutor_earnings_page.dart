@@ -4,6 +4,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-407: Tutor Earnings & Payouts (`service_tutorspro`).
 class TutorEarningsPage extends StatefulWidget {
   final bool isTab;
@@ -65,15 +66,9 @@ class _TutorEarningsPageState extends State<TutorEarningsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.isTab,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Earnings & Payouts',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Earnings & Payouts',
+        showBack: !widget.isTab,
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),

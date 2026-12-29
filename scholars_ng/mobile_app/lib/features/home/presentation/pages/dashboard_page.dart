@@ -13,12 +13,8 @@ import '../../../tutors/presentation/pages/tutor_sessions_page.dart';
 import '../../../tutors/presentation/pages/tutor_availability_page.dart';
 import '../../../tutors/presentation/pages/tutor_earnings_page.dart';
 
-import '../../../admin/presentation/pages/student_management_page.dart';
-import '../../../admin/presentation/pages/staff_management_page.dart';
-import '../../../admin/presentation/pages/communication_center_page.dart';
-import '../../../admin/presentation/pages/reports_analytics_page.dart';
-
 import '../widgets/admin_home_view.dart';
+import '../widgets/agent_home_view.dart';
 import '../widgets/parent_home_view.dart';
 import '../widgets/student_home_view.dart';
 import '../widgets/teacher_home_view.dart';
@@ -38,7 +34,11 @@ class _DashboardPageState extends State<DashboardPage> {
   String _searchQuery = '';
 
   bool get _usesModularSuiteBottomNav =>
-      widget.role == 'Student' || widget.role == 'Parent' || widget.role == 'Teacher';
+      widget.role == 'Student' ||
+      widget.role == 'Parent' ||
+      widget.role == 'Teacher' ||
+      widget.role == 'School Admin' ||
+      widget.role == 'Agent';
 
   @override
   void dispose() {
@@ -93,29 +93,50 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _getTab2() {
     if (widget.role == 'Tutor') return const TutorSessionsPage(isTab: true);
-    if (widget.role == 'School Admin') return const StudentManagementPage();
     return const SizedBox.shrink();
   }
 
   Widget _getTab3() {
     if (widget.role == 'Tutor') return const TutorAvailabilityPage(isTab: true);
-    if (widget.role == 'School Admin') return const StaffManagementPage();
     return const SizedBox.shrink();
   }
 
   Widget _getTab4() {
     if (widget.role == 'Tutor') return const TutorEarningsPage(isTab: true);
-    if (widget.role == 'School Admin') return const ReportsAnalyticsPage();
     return const SizedBox.shrink();
   }
 
   Widget _getTab5() {
     if (widget.role == 'Tutor') return const ParentMessagingPage(isTab: true);
-    if (widget.role == 'School Admin') return const CommunicationCenterPage();
     return const CommunityPage();
   }
 
   List<BottomNavigationBarItem> _getBottomNavItems() {
+    if (widget.role == 'Agent') {
+      return const [
+        BottomNavigationBarItem(
+          icon: DesktopIcon(DesktopIconName.squares2x2, size: 22),
+          activeIcon: DesktopIcon(DesktopIconName.squares2x2Solid, size: 22),
+          label: 'Home',
+        ),
+        BottomNavigationBarItem(
+          icon: DesktopIcon(DesktopIconName.academicCap, size: 22),
+          label: 'Schools',
+        ),
+        BottomNavigationBarItem(
+          icon: DesktopIcon(DesktopIconName.chartPie, size: 22),
+          label: 'Ledger',
+        ),
+        BottomNavigationBarItem(
+          icon: DesktopIcon(DesktopIconName.userGroup, size: 22),
+          label: 'Referral',
+        ),
+        BottomNavigationBarItem(
+          icon: DesktopIcon(DesktopIconName.puzzlePiece, size: 22),
+          label: 'Onboard',
+        ),
+      ];
+    }
     if (widget.role == 'Tutor') {
       return const [
         BottomNavigationBarItem(
@@ -127,19 +148,6 @@ class _DashboardPageState extends State<DashboardPage> {
         BottomNavigationBarItem(icon: Icon(Icons.calendar_month_outlined), activeIcon: Icon(Icons.calendar_month_rounded), label: 'Calendar'),
         BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_outlined), activeIcon: Icon(Icons.account_balance_wallet_rounded), label: 'Earnings'),
         BottomNavigationBarItem(icon: Icon(Icons.message_outlined), activeIcon: Icon(Icons.message_rounded), label: 'Messages'),
-      ];
-    }
-    if (widget.role == 'School Admin') {
-      return const [
-        BottomNavigationBarItem(
-          icon: DesktopIcon(DesktopIconName.squares2x2, size: 22),
-          activeIcon: DesktopIcon(DesktopIconName.squares2x2Solid, size: 22),
-          label: 'Pulse',
-        ),
-        BottomNavigationBarItem(icon: Icon(Icons.people_outline), activeIcon: Icon(Icons.people_rounded), label: 'Students'),
-        BottomNavigationBarItem(icon: Icon(Icons.badge_outlined), activeIcon: Icon(Icons.badge_rounded), label: 'Staff'),
-        BottomNavigationBarItem(icon: Icon(Icons.analytics_outlined), activeIcon: Icon(Icons.analytics_rounded), label: 'Analytics'),
-        BottomNavigationBarItem(icon: Icon(Icons.campaign_outlined), activeIcon: Icon(Icons.campaign_rounded), label: 'Comms'),
       ];
     }
     return const [
@@ -290,7 +298,17 @@ class _DashboardPageState extends State<DashboardPage> {
           activeTabIndex: _selectedIndex,
         );
       case 'School Admin':
-        return AdminHomeView(onSelectTab: selectTab, searchQuery: _searchQuery);
+        return AdminHomeView(
+          onSelectTab: selectTab,
+          searchQuery: _searchQuery,
+          activeTabIndex: _selectedIndex,
+        );
+      case 'Agent':
+        return AgentHomeView(
+          onSelectTab: selectTab,
+          searchQuery: _searchQuery,
+          activeTabIndex: _selectedIndex,
+        );
       case 'Tutor':
         return TutorHomeView(onSelectTab: selectTab, searchQuery: _searchQuery);
       default:

@@ -176,6 +176,27 @@ class UsersService {
 
   Future<Map<String, dynamic>> verifyCheckoutSession(String reference) =>
       _client.post('/api/v1/checkout/sessions/$reference/verify');
+
+  Future<Map<String, dynamic>> getAgentDashboard() =>
+      _client.get('/api/v1/agent/dashboard');
+
+  Future<Map<String, dynamic>> getAgentPortfolio(String agentId) =>
+      _client.get('/api/v1/agents/$agentId/portfolio');
+
+  Future<Map<String, dynamic>> getAgentCommissions(String agentId) =>
+      _client.get('/api/v1/agents/$agentId/commissions');
+
+  Future<Map<String, dynamic>> requestAgentPayout(
+    String agentId,
+    Map<String, dynamic> payload,
+  ) =>
+      _client.post('/api/v1/agents/$agentId/payout', body: payload);
+
+  Future<Map<String, dynamic>> updateAgentReferralSlug(String slug) =>
+      _client.put('/api/v1/agent/referral-code', body: {'referral_slug': slug});
+
+  Future<Map<String, dynamic>> onboardAgent(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/public/agents/onboard', body: payload);
 }
 
 class CampusService {

@@ -4,13 +4,14 @@ import '../../../../core/entitlements/entitlement_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../../core/widgets/framer_motion.dart';
 import '../../../auth/presentation/pages/join_school_page.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../auth/presentation/pages/school_onboarding_page.dart';
 import '../../../home/presentation/pages/dashboard_page.dart';
 import '../widgets/settings_modals.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class ProfilePage extends StatefulWidget {
   final String role;
 
@@ -71,22 +72,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.darkBlue, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Profile',
-          style: TextStyle(
-            color: AppColors.darkBlue,
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Profile',
         actions: [
           IconButton(
             icon: const Icon(Icons.logout_outlined, color: Colors.redAccent),
@@ -109,7 +96,7 @@ class _ProfilePageState extends State<ProfilePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // User Details
-            ScrollReveal(
+            MotionRise(
               child: Center(
                 child: Column(
                   children: [
@@ -168,7 +155,7 @@ class _ProfilePageState extends State<ProfilePage> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
             ),
             const SizedBox(height: 16),
-            ScrollReveal(
+            MotionRise(
               delay: const Duration(milliseconds: 200),
               child: _buildSchoolCard(),
             ),
@@ -192,7 +179,7 @@ class _ProfilePageState extends State<ProfilePage> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
             ),
             const SizedBox(height: 16),
-            ScrollReveal(
+            MotionRise(
               delay: const Duration(milliseconds: 300),
               child: Container(
                 decoration: BoxDecoration(
@@ -337,7 +324,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildSchoolCard() {
     final activeTenant = SessionContext.instance.tenantSlug.isNotEmpty
         ? SessionContext.instance.tenantSlug
-        : 'ScholarsNG Workspace';
+        : 'ResultsPro Workspace';
     final tenantMeta = SessionContext.instance.tenantId.isNotEmpty
         ? 'Tap to switch workspace or role'
         : 'Tap to switch active role';

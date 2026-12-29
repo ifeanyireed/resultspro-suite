@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import 'tutor_profile_page.dart';
 import 'tutor_sessions_page.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-401: TutorsPRO Discovery & Marketplace (`service_tutorspro`).
 class TutorMarketplacePage extends StatefulWidget {
   final bool isTab;
@@ -126,17 +127,9 @@ class _TutorMarketplacePageState extends State<TutorMarketplacePage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded ? null : AppBar(
-        automaticallyImplyLeading: !widget.isTab,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          'TutorsPRO Marketplace',
-          style: TextStyle(
-            color: AppColors.darkBlue,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'TutorsPRO Marketplace',
+        showBack: !widget.isTab,
         actions: [
           IconButton(
             tooltip: 'My Sessions',

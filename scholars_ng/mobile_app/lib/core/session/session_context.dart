@@ -8,7 +8,8 @@ enum SuiteRole {
   parent('Parent'),
   teacher('Teacher'),
   tutor('Tutor'),
-  schoolAdmin('School Admin');
+  schoolAdmin('School Admin'),
+  agent('Agent');
 
   final String label;
   const SuiteRole(this.label);
@@ -28,6 +29,11 @@ enum SuiteRole {
       case 'tenant_admin':
       case 'admin':
         return SuiteRole.schoolAdmin;
+      case 'agent':
+      case 'field_agent':
+      case 'sales_agent':
+      case 'partner':
+        return SuiteRole.agent;
       default:
         return SuiteRole.student;
     }

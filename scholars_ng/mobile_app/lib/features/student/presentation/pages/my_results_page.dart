@@ -1,9 +1,13 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../../core/widgets/framer_motion.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class MyResultsPage extends StatefulWidget {
   final bool embedded;
   const MyResultsPage({super.key, this.embedded = false});
@@ -14,17 +18,13 @@ class MyResultsPage extends StatefulWidget {
 
 class _MyResultsPageState extends State<MyResultsPage> {
   bool _loading = false;
-  String _termLabel = 'Term 2 Performance';
-  String _rank = '3rd';
-  String _rankTotal = 'out of 45';
-  String _average = '90%';
+  bool _exporting = false;
+  String _termLabel = 'Academic Performance';
+  String _rank = '--';
+  String _rankTotal = 'Current Term';
+  String _average = '--';
 
-  List<Map<String, dynamic>> _subjects = [
-    {'subject': 'Mathematics', 'grade': 'A', 'score': 95, 'improved': true},
-    {'subject': 'Science', 'grade': 'A-', 'score': 90, 'improved': true},
-    {'subject': 'Literature', 'grade': 'B+', 'score': 85, 'improved': false},
-    {'subject': 'History', 'grade': 'A', 'score': 92, 'improved': true},
-  ];
+  List<Map<String, dynamic>> _subjects = const [];
 
   @override
   void initState() {
@@ -71,24 +71,71 @@ class _MyResultsPageState extends State<MyResultsPage> {
     if (mounted) setState(() => _loading = false);
   }
 
+  Future<void> _exportPdfReportCard() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final doc = pw.Document();
+      final studentName = SessionContext.instance.fullName.isNotEmpty
+          ? SessionContext.instance.fullName
+          : 'Student';
+
+      doc.addPage(
+        pw.Page(
+          build: (pw.Context ctx) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                'ResultsPro — Terminal Report Card',
+                style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+              ),
+              pw.SizedBox(height: 6),
+              pw.Text('Student: $studentName'),
+              pw.Text('Term: $_termLabel'),
+              pw.Text('Average: $_average   |   Position: $_rank ($_rankTotal)'),
+              pw.SizedBox(height: 16),
+              if (_subjects.isEmpty)
+                pw.Text('No published subject scores for this term yet.')
+              else
+                pw.TableHelper.fromTextArray(
+                  headers: const ['Subject', 'Score', 'Grade'],
+                  data: _subjects
+                      .map((s) => [
+                            '${s['subject']}',
+                            '${s['score']}%',
+                            '${s['grade']}',
+                          ])
+                      .toList(),
+                ),
+            ],
+          ),
+        ),
+      );
+
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/scholars_report_card.pdf');
+      await file.writeAsBytes(await doc.save());
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF report saved to ${file.path}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to generate PDF: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded ? null : AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.darkBlue, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('My Results',
-            style: TextStyle(
-                color: AppColors.darkBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.w900)),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'My Results',
       ),
       body: Column(
         children: [
@@ -100,11 +147,26 @@ class _MyResultsPageState extends State<MyResultsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_termLabel,
-                      style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.darkBlue)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _termLabel,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.darkBlue,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _exporting ? null : _exportPdfReportCard,
+                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                        label: Text(_exporting ? 'Exporting...' : 'Download PDF'),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -124,7 +186,7 @@ class _MyResultsPageState extends State<MyResultsPage> {
                           fontWeight: FontWeight.w900,
                           color: AppColors.darkBlue)),
                   const SizedBox(height: 16),
-                  ScrollReveal(
+                  MotionRise(
                     child: Container(
                       height: 190,
                       width: double.infinity,
@@ -134,15 +196,25 @@ class _MyResultsPageState extends State<MyResultsPage> {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                              color: Colors.black.withOpacity(0.02),
+                              color: Colors.black.withValues(alpha: 0.02),
                               blurRadius: 15,
                               offset: const Offset(0, 5))
                         ],
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: _subjects.take(6).map((s) {
+                      child: _subjects.isEmpty
+                          ? Center(
+                              child: Text(
+                                'No results published for this term yet.',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.darkBlue.withValues(alpha: 0.55),
+                                ),
+                              ),
+                            )
+                          : Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: _subjects.take(6).map((s) {
                           final score = (s['score'] as int).clamp(0, 100);
                           final label = (s['subject'] as String);
                           final short = label.length > 5

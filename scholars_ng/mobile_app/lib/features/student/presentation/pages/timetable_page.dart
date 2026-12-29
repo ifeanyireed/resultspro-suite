@@ -3,6 +3,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-103: Timetable & Daily Schedule (`service_campuspro`).
 class TimetablePage extends StatefulWidget {
   final bool isTab;
@@ -84,16 +85,9 @@ class _TimetablePageState extends State<TimetablePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.isTab,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Daily Timetable',
-          style:
-              TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Daily Timetable',
+        showBack: !widget.isTab,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: AppColors.darkBlue),

@@ -1,0 +1,52 @@
+Running `(cd /Users/ifeanyifelix/.pub-cache/hosted/pub.dev/objective_c-9.5.0/; TMPDIR=/var/folders/2r/zjbtldyx5xg72n75b5qzjdqh0000gn/T/ PATH=/Users/ifeanyifelix/development/flutter/bin:/Users/ifeanyifelix/.gemini/antigravity-cli/bin:/Users/ifeanyifelix/.grok/bin:/Users/ifeanyifelix/.local/bin:/Users/ifeanyifelix/.antigravity-ide/antigravity-ide/bin:/Users/ifeanyifelix/miniconda3/bin:/Users/ifeanyifelix/.pyenv/shims:/Users/ifeanyifelix/.pyenv/bin:/Users/ifeanyifelix/.pyenv/bin:/usr/local/opt/openjdk@17/bin:/Users/ifeanyifelix/.bun/bin:/usr/local/share/flutter/bin:/Users/ifeanyifelix/.local/bin:/Users/ifeanyifelix/.nvm/versions/node/v24.17.0/bin:/usr/local/opt/openjdk@17/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/Users/ifeanyifelix/development/flutter/bin:/Users/ifeanyifelix/.grok/bin:/Users/ifeanyifelix/.local/bin:/Users/ifeanyifelix/.antigravity-ide/antigravity-ide/bin:/Users/ifeanyifelix/miniconda3/bin:/Users/ifeanyifelix/.pyenv/bin:/usr/local/opt/openjdk@17/bin:/Users/ifeanyifelix/.bun/bin:/usr/local/share/flutter/bin:/Users/ifeanyifelix/.nvm/versions/node/v24.17.0/bin:/Users/ifeanyifelix/.pub-cache/bin:/Users/ifeanyifelix/go/bin:/Users/ifeanyifelix/go/bin:/Users/ifeanyifelix/.pub-cache/bin HOME=/Users/ifeanyifelix /usr/local/share/flutter/bin/cache/dart-sdk/bin/dart --packages=/Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/package_config.json /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/objective_c/5f31b8d621/hook.dill --config=/Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/objective_c/5f31b8d621/input.json )`.
+INFO: 2026-12-09 05:55:14.995516: Using compiler /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang from BuildInput.cCompiler.cc.
+
+INFO: 2026-12-09 05:55:15.195639: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target x86_64-apple-darwin -mmacos-version-min=13 -c /Users/ifeanyifelix/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/include/dart_api_dl.c -fpic -gline-tables-only -I src -o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/include/dart_api_dl.c.o
+
+INFO: 2026-12-09 05:55:15.247959: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target x86_64-apple-darwin -mmacos-version-min=13 -c /Users/ifeanyifelix/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/objective_c.c -fpic -gline-tables-only -I src -o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/objective_c.c.o
+
+INFO: 2026-12-09 05:55:15.250146: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target x86_64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/ifeanyifelix/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/input_stream_adapter.m -fpic -gline-tables-only -I src -o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/input_stream_adapter.m.o
+
+INFO: 2026-12-09 05:55:15.262722: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target x86_64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/ifeanyifelix/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/objective_c.m -fpic -gline-tables-only -I src -o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/objective_c.m.o
+
+INFO: 2026-12-09 05:55:15.266648: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target x86_64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/ifeanyifelix/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/ns_number.m -fpic -gline-tables-only -I src -o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/ns_number.m.o
+
+INFO: 2026-12-09 05:55:15.279906: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target x86_64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/ifeanyifelix/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/protocol.m -fpic -gline-tables-only -I src -o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/protocol.m.o
+
+obj/src/objective_c_bindings_generated.m.o
+
+INFO: 2026-12-09 05:55:18.674494: 
+INFO: 2026-12-09 05:55:18.685556: Generated /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/objective_c.c.o
+
+INFO: 2026-12-09 05:55:18.719839: 
+INFO: 2026-12-09 05:55:18.720097: 
+INFO: 2026-12-09 05:55:18.720322: Generated /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/include/dart_api_dl.c.o
+
+INFO: 2026-12-09 05:55:18.870701: 
+INFO: 2026-12-09 05:55:18.870942: 
+INFO: 2026-12-09 05:55:18.871117: Generated /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/observer.m.o
+
+INFO: 2026-12-09 05:55:18.874956: 
+INFO: 2026-12-09 05:55:18.875193: 
+INFO: 2026-12-09 05:55:18.885831: Generated /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/protocol.m.o
+
+INFO: 2026-12-09 05:55:27.907431: 
+INFO: 2026-12-09 05:55:27.907808: 
+INFO: 2026-12-09 05:55:27.908014: Generated /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/ns_number.m.o
+
+INFO: 2026-12-09 05:55:28.360852: Generated /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/input_stream_adapter.m.o
+
+INFO: 2026-12-09 05:55:28.362796: 
+INFO: 2026-12-09 05:55:28.363028: 
+INFO: 2026-12-09 05:55:28.363195: Generated /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/objective_c.m.o
+
+INFO: 2026-12-09 05:55:29.613698: 
+INFO: 2026-12-09 05:55:29.613873: 
+INFO: 2026-12-09 05:55:29.614112: Generated /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/objective_c_bindings_generated.m.o
+
+INFO: 2026-12-09 05:55:29.627421: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -shared -Wl,-encryptable -undefined dynamic_lookup -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target x86_64-apple-darwin -mmacos-version-min=13 /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/include/dart_api_dl.c.o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/objective_c.c.o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/input_stream_adapter.m.o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/objective_c.m.o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/observer.m.o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/ns_number.m.o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/protocol.m.o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/obj/src/objective_c_bindings_generated.m.o -o /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/objective_c.dylib
+
+INFO: 2026-12-09 05:55:30.449086: 
+INFO: 2026-12-09 05:55:30.449671: 
+INFO: 2026-12-09 05:55:30.449813: Generated /Volumes/ReedBreedCC/resultspro-suite/scholars_ng/mobile_app/.dart_tool/hooks_runner/shared/objective_c/build/5f31b8d621/objective_c.dylib
+

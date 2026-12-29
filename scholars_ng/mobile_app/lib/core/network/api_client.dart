@@ -94,6 +94,20 @@ class ApiClient {
     );
   }
 
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    return _sendWithRefresh(
+      () => _http.put(
+        _uri(path),
+        headers: _headers,
+        body: body != null ? jsonEncode(body) : null,
+      ),
+      path: path,
+    );
+  }
+
   Future<Map<String, dynamic>> _sendWithRefresh(
     Future<http.Response> Function() requestFn, {
     required String path,

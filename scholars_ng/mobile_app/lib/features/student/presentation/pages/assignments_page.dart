@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../../core/widgets/framer_motion.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class AssignmentsPage extends StatefulWidget {
   final bool isTab;
   const AssignmentsPage({super.key, this.isTab = false});
@@ -104,23 +105,9 @@ class _AssignmentsPageState extends State<AssignmentsPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        automaticallyImplyLeading: !widget.isTab,
-        leading: widget.isTab
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.darkBlue, size: 20),
-                onPressed: () => Navigator.pop(context),
-              ),
-        title: const Text('Assignments',
-            style: TextStyle(
-                color: AppColors.darkBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.w900)),
+      appBar: ModernSubpageAppBar(
+        title: 'Assignments',
+        showBack: !widget.isTab,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Column(
@@ -194,7 +181,7 @@ class _AssignmentsPageState extends State<AssignmentsPage>
       children: children
           .map((child) => Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: ScrollReveal(child: child)))
+              child: MotionRise(child: child)))
           .toList(),
     );
   }

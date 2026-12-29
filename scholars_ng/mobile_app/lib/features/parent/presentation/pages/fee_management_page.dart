@@ -5,6 +5,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class FeeManagementPage extends StatefulWidget {
   final bool isTab;
   const FeeManagementPage({super.key, this.isTab = false});
@@ -18,29 +19,7 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
   bool _loading = false;
   bool _paying = false;
 
-  List<Map<String, dynamic>> _invoices = [
-    {
-      'title': 'Term 2 Tuition Fee',
-      'student': 'Sarah Smith',
-      'amount': 240000.0,
-      'status': 'Due in 5 days',
-      'pending': true,
-    },
-    {
-      'title': 'Bus Transportation',
-      'student': 'Tom Smith',
-      'amount': 65000.0,
-      'status': 'Due in 12 days',
-      'pending': true,
-    },
-    {
-      'title': 'Term 1 Tuition Fee',
-      'student': 'Sarah Smith',
-      'amount': 240000.0,
-      'status': 'Paid Oct 10, 2024',
-      'pending': false,
-    },
-  ];
+  List<Map<String, dynamic>> _invoices = const [];
 
   @override
   void initState() {
@@ -185,25 +164,9 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        automaticallyImplyLeading: !widget.isTab,
-        leading: widget.isTab
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.darkBlue, size: 20),
-                onPressed: () => Navigator.pop(context),
-              ),
-        title: const Text(
-          'Fee Management',
-          style: TextStyle(
-              color: AppColors.darkBlue,
-              fontSize: 18,
-              fontWeight: FontWeight.w900),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Fee Management',
+        showBack: !widget.isTab,
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16.0),

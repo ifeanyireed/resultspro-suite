@@ -3,6 +3,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-302: Scratch Card PIN Checker (`service_resultspro`).
 class ScratchCardPage extends StatefulWidget {
   final bool embedded;
@@ -72,15 +73,8 @@ class _ScratchCardPageState extends State<ScratchCardPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded ? null : AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Scratch Card Result Check',
-          style:
-              TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'Scratch Card Result Check',
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),

@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../home/presentation/widgets/dashboard_helpers.dart';
 
 class ChatPage extends StatefulWidget {
   final String contactName;
@@ -24,21 +27,60 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   final TextEditingController _msgController = TextEditingController();
   bool _sending = false;
-  final List<Map<String, dynamic>> _messages = [
-    {
-      'text': 'Hello! How is Sarah doing in class lately?',
-      'isMe': true,
-      'time': '09:00 AM',
-    },
-    {
-      'text': 'She is doing wonderfully. Sarah did great on her quiz today!',
-      'isMe': false,
-      'time': '10:30 AM',
-    },
-  ];
+  bool _loading = false;
+  Timer? _pollTimer;
+  List<Map<String, dynamic>> _messages = <Map<String, dynamic>>[];
+
+  @override
+  void initState() {
+    super.initState();
+    if (SessionContext.instance.isAuthenticated) {
+      _loadMessages();
+      final isTestBinding =
+          WidgetsBinding.instance.runtimeType.toString().contains('Test');
+      if (!isTestBinding) {
+        _pollTimer = Timer.periodic(
+          const Duration(seconds: 10),
+          (_) => _loadMessages(),
+        );
+      }
+    }
+  }
+
+  Future<void> _loadMessages() async {
+    if (!mounted) return;
+    if (_messages.isEmpty) setState(() => _loading = true);
+    try {
+      final resp = await SuiteServices.instance.campus.getMessages();
+      final raw = extractMapList(resp, ['messages', 'data']);
+      final myId = SessionContext.instance.userId;
+      final filtered = raw.where((m) {
+        if (widget.recipientId.isEmpty) return true;
+        final senderId = (m['sender_id'] ?? '').toString();
+        final recipientId = (m['recipient_id'] ?? '').toString();
+        return senderId == widget.recipientId || recipientId == widget.recipientId;
+      }).map((m) {
+        final senderId = (m['sender_id'] ?? '').toString();
+        return {
+          'text': (m['body'] ?? m['message'] ?? '').toString(),
+          'isMe': myId.isNotEmpty && senderId == myId,
+          'time': (m['created_at'] ?? m['time'] ?? 'Synced').toString(),
+        };
+      }).where((m) => (m['text'] as String).isNotEmpty).toList();
+
+      if (!mounted) return;
+      setState(() {
+        _messages = filtered;
+      });
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _msgController.dispose();
     super.dispose();
   }
@@ -104,21 +146,36 @@ class _ChatPageState extends State<ChatPage> {
       ),
       body: Column(
         children: [
+          if (_loading) const LinearProgressIndicator(),
           Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.all(24),
-              physics: const BouncingScrollPhysics(),
-              itemCount: _messages.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 16),
-              itemBuilder: (context, index) {
-                final m = _messages[index];
-                return _buildChatBubble(
-                  m['text'] as String,
-                  m['isMe'] == true,
-                  m['time'] as String,
-                );
-              },
-            ),
+            child: _messages.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'No messages with ${widget.contactName} yet. Start the conversation below.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.darkBlue.withValues(alpha: 0.55),
+                        ),
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(24),
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: _messages.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 16),
+                    itemBuilder: (context, index) {
+                      final m = _messages[index];
+                      return _buildChatBubble(
+                        m['text'] as String,
+                        m['isMe'] == true,
+                        m['time'] as String,
+                      );
+                    },
+                  ),
           ),
           _buildMessageInput(),
         ],

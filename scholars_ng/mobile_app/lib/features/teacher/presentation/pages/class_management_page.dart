@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../../core/widgets/framer_motion.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class ClassManagementPage extends StatefulWidget {
   final bool embedded;
   const ClassManagementPage({super.key, this.embedded = false});
@@ -68,20 +69,8 @@ class _ClassManagementPageState extends State<ClassManagementPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded ? null : AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.darkBlue, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Class Management',
-            style: TextStyle(
-                color: AppColors.darkBlue,
-                fontSize: 18,
-                fontWeight: FontWeight.w900)),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'Class Management',
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: AppColors.darkBlue),
@@ -135,7 +124,7 @@ class _ClassManagementPageState extends State<ClassManagementPage> {
 
   Widget _buildClassCard(
       String className, String subtitle, IconData icon, Color color) {
-    return ScrollReveal(
+    return MotionRise(
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(

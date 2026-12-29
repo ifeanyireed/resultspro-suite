@@ -5,6 +5,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-204: Formative Quizzes & CBT Practice (`service_classroompro`).
 class QuizzesPage extends StatefulWidget {
   final bool embedded;
@@ -134,15 +135,8 @@ class _QuizzesPageState extends State<QuizzesPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded ? null : AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Formative Quiz',
-          style:
-              TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'Formative Quiz',
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
