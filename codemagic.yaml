@@ -60,6 +60,12 @@ workflows:
       - name: Get Flutter packages & install CocoaPods
         script: |
           cd scholars_ng/mobile_app
+          # ios-testflight runs Flutter stable (>=3.32), which requires flutter_math_fork ^0.7.4
+          # (RenderObjectWithLayoutCallbackMixin), while local/Android builds use Flutter 3.27.4 (0.7.3).
+          cat <<'EOF' > pubspec_overrides.yaml
+          dependency_overrides:
+            flutter_math_fork: ^0.7.4
+          EOF
           flutter precache --ios
           flutter pub get
           flutter build ios --release --config-only --no-codesign
@@ -81,3 +87,40 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
+
+  android-play-store:
+    name: ResultsPro Android Play Store (.aab)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      android_signing:
+        - resultspro_upload
+      groups:
+        - google_play
+      flutter: 3.27.4
+      java: 17
+    scripts:
+      - name: Set up local.properties
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/scholars_ng/mobile_app/android/local.properties"
+      - name: Get Flutter packages
+        script: |
+          cd scholars_ng/mobile_app
+          flutter pub get
+      - name: Analyze Flutter app
+        script: |
+          cd scholars_ng/mobile_app
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build signed Android App Bundle (.aab)
+        script: |
+          cd scholars_ng/mobile_app
+          flutter build appbundle --release \
+            --build-number=$PROJECT_BUILD_NUMBER
+    artifacts:
+      - scholars_ng/mobile_app/build/app/outputs/bundle/release/*.aab
+      - scholars_ng/mobile_app/build/app/outputs/mapping/release/mapping.txt
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true
