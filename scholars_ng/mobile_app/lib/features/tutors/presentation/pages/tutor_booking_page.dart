@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -20,11 +21,19 @@ class _TutorBookingPageState extends State<TutorBookingPage> {
   Future<void> _confirmBooking() async {
     setState(() => _submitting = true);
     try {
-      await SuiteServices.instance.tutors.createBooking({
+      final resp = await SuiteServices.instance.tutors.createBooking({
         'tutor_id': widget.tutor['id'],
         'package': _selectedBlock,
         'slot': _selectedSlot,
       });
+      final authUrl =
+          (resp['authorization_url'] ?? resp['checkout_url'] ?? '').toString();
+      if (authUrl.isNotEmpty) {
+        final uri = Uri.tryParse(authUrl);
+        if (uri != null) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

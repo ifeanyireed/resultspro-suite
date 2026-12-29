@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -11,8 +14,12 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  static const String _remindersKey = 'scholars_ng_reminders_v1';
+
   bool _allRead = false;
   bool _loading = false;
+  List<Map<String, String>> _reminders = [];
 
   List<Map<String, dynamic>> _items = [
     {
@@ -56,9 +63,33 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   void initState() {
     super.initState();
+    _loadReminders();
     if (SessionContext.instance.isAuthenticated) {
       _loadNotifications();
     }
+  }
+
+  Future<void> _loadReminders() async {
+    try {
+      final raw = await _storage.read(key: _remindersKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List && mounted) {
+          setState(() {
+            _reminders = decoded
+                .whereType<Map>()
+                .map((e) => e.map((k, v) => MapEntry('$k', '$v')))
+                .toList();
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveReminders() async {
+    try {
+      await _storage.write(key: _remindersKey, value: jsonEncode(_reminders));
+    } catch (_) {}
   }
 
   Future<void> _loadNotifications() async {
@@ -85,6 +116,127 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (mounted) setState(() => _loading = false);
   }
 
+  Future<void> _triggerSosDialog() async {
+    final noteCtrl = TextEditingController();
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Emergency SOS Alert'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Send an immediate SOS alert to Campus Security and Administrators?',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: noteCtrl,
+              decoration: const InputDecoration(
+                hintText: 'Optional location or emergency note',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Send SOS'),
+          ),
+        ],
+      ),
+    );
+    final note = noteCtrl.text.trim();
+    noteCtrl.dispose();
+    if (confirm != true || !mounted) return;
+
+    try {
+      await SuiteServices.instance.campus.sendSosAlert({
+        'type': 'SOS',
+        'user_id': SessionContext.instance.userId,
+        'message': note.isEmpty ? 'Emergency SOS triggered from mobile app' : note,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Emergency SOS dispatched to campus security.')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not dispatch SOS: $e')),
+      );
+    }
+  }
+
+  Future<void> _addReminderDialog() async {
+    final titleCtrl = TextEditingController();
+    String category = 'Fee Payment';
+
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add Smart Reminder'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                value: category,
+                items: const [
+                  DropdownMenuItem(value: 'Fee Payment', child: Text('Fee Payment')),
+                  DropdownMenuItem(value: 'Class Session', child: Text('Class Session')),
+                  DropdownMenuItem(value: 'School Event', child: Text('School Event')),
+                  DropdownMenuItem(value: 'Custom', child: Text('Custom')),
+                ],
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => category = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(
+                  hintText: 'Reminder title (e.g. Pay Term 2 Tuition)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final title = titleCtrl.text.trim();
+    titleCtrl.dispose();
+    if (added == true && title.isNotEmpty && mounted) {
+      setState(() {
+        _reminders.insert(0, {'category': category, 'title': title});
+      });
+      await _saveReminders();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -107,6 +259,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Emergency SOS',
+            icon: const Icon(Icons.sos_rounded, color: Colors.redAccent),
+            onPressed: _triggerSosDialog,
+          ),
           TextButton(
             onPressed: () => setState(() => _allRead = true),
             child: const Text(
@@ -119,26 +276,68 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _addReminderDialog,
+        backgroundColor: AppColors.skyBlue,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.alarm_add_outlined),
+        label: const Text('Add Reminder'),
+      ),
       body: Column(
         children: [
           if (_loading) const LinearProgressIndicator(),
           Expanded(
-            child: ListView.separated(
+            child: ListView(
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              itemCount: _items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final item = _items[index];
-                return _buildNotificationItem(
-                  title: item['title'] as String,
-                  message: item['message'] as String,
-                  time: item['time'] as String,
-                  isUnread: !_allRead && (item['unread'] == true),
-                  icon: item['icon'] as IconData,
-                  iconColor: item['color'] as Color,
-                );
-              },
+              children: [
+                if (_reminders.isNotEmpty) ...[
+                  const Text(
+                    'Smart Reminders',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.darkBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ..._reminders.asMap().entries.map((entry) {
+                    final idx = entry.key;
+                    final r = entry.value;
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: ListTile(
+                        leading: const Icon(Icons.alarm, color: AppColors.skyBlue),
+                        title: Text(r['title'] ?? '',
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text(r['category'] ?? 'Reminder'),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 20),
+                          onPressed: () async {
+                            setState(() => _reminders.removeAt(idx));
+                            await _saveReminders();
+                          },
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                ],
+                ..._items.map((item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _buildNotificationItem(
+                        title: item['title'] as String,
+                        message: item['message'] as String,
+                        time: item['time'] as String,
+                        isUnread: !_allRead && (item['unread'] == true),
+                        icon: item['icon'] as IconData,
+                        iconColor: item['color'] as Color,
+                      ),
+                    )),
+              ],
             ),
           ),
         ],

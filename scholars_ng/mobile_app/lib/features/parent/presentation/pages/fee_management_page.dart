@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
@@ -131,6 +132,16 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Close'),
             ),
+            if (authUrl.isNotEmpty)
+              OutlinedButton(
+                onPressed: () async {
+                  final uri = Uri.tryParse(authUrl);
+                  if (uri != null) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                },
+                child: const Text('Open Paystack'),
+              ),
             if (reference.isNotEmpty)
               ElevatedButton(
                 onPressed: () async {

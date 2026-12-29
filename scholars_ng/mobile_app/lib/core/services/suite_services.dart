@@ -178,6 +178,12 @@ class CampusService {
   Future<Map<String, dynamic>> sendMessage(Map<String, dynamic> payload) =>
       _client.post('/api/v1/campus/messages', body: payload);
 
+  Future<Map<String, dynamic>> getNotices() =>
+      _client.get('/api/v1/campus/notices');
+
+  Future<Map<String, dynamic>> sendSosAlert(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/security', body: payload);
+
   Future<Map<String, dynamic>> submitStudentServiceRequest(
     String serviceType,
     Map<String, dynamic> payload,
@@ -247,6 +253,21 @@ class ResultsService {
   Future<Map<String, dynamic>> enterStudentMarks(
           Map<String, dynamic> payload) =>
       _client.post('/api/v1/results/scores', body: payload);
+
+  Future<Map<String, dynamic>> extractMarksheetOcr({
+    String? campusId,
+    String? className,
+    Map<String, dynamic>? payload,
+  }) =>
+      _client.post(
+        '/api/v1/results/ocr/extract',
+        query: {
+          if (campusId != null && campusId.isNotEmpty) 'campus_id': campusId,
+          if (className != null && className.isNotEmpty)
+            'class_name': className,
+        },
+        body: payload,
+      );
 
   Future<Map<String, dynamic>> getStudentResults({String? studentId}) async {
     final instancesResp = await getResultInstances();

@@ -25,6 +25,12 @@ import '../../../student/presentation/pages/flashcards_page.dart';
 import '../../../student/presentation/pages/quizzes_page.dart';
 import '../../../student/presentation/pages/topic_mastery_page.dart';
 import '../../../student/presentation/pages/scratch_card_page.dart';
+import '../../../student/presentation/pages/ai_lab_page.dart';
+import '../../../student/presentation/pages/coding_academy_page.dart';
+import '../../../student/presentation/pages/projects_portfolio_page.dart';
+import '../../../student/presentation/pages/competitions_page.dart';
+import '../../../student/presentation/pages/achievements_page.dart';
+import '../../../student/presentation/pages/leaderboards_page.dart';
 
 import '../../../tutors/presentation/pages/tutor_marketplace_page.dart';
 import '../../../tutors/presentation/pages/tutor_sessions_page.dart';
@@ -225,7 +231,20 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12),
+                    InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => CommunityPage(role: widget.role),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(24),
+                      child: _buildHeaderIconButton(Icons.forum_outlined),
+                    ),
+                    const SizedBox(width: 12),
                     InkWell(
                       onTap: () {
                         Navigator.push(
@@ -577,6 +596,29 @@ class _DashboardPageState extends State<DashboardPage> {
                               const SizedBox(width: 12),
                             ],
                             _buildQuickActionButton(context, 'Campus', Icons.apartment_outlined, Colors.blueGrey, const CampusServicesPage()),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      const Text('Future Skills & Enrichment', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        height: 100,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          children: [
+                            _buildQuickActionButton(context, 'AI Lab', Icons.psychology_outlined, Colors.deepPurple, const AiLabPage()),
+                            const SizedBox(width: 12),
+                            _buildQuickActionButton(context, 'Coding', Icons.code_rounded, Colors.indigo, const CodingAcademyPage()),
+                            const SizedBox(width: 12),
+                            _buildQuickActionButton(context, 'Portfolio', Icons.folder_special_outlined, Colors.teal, const ProjectsPortfolioPage()),
+                            const SizedBox(width: 12),
+                            _buildQuickActionButton(context, 'Contests', Icons.emoji_events_outlined, Colors.amber.shade800, const CompetitionsPage()),
+                            const SizedBox(width: 12),
+                            _buildQuickActionButton(context, 'Badges', Icons.military_tech_outlined, Colors.green, const AchievementsPage()),
+                            const SizedBox(width: 12),
+                            _buildQuickActionButton(context, 'Ranks', Icons.leaderboard_outlined, Colors.deepOrange, const LeaderboardsPage()),
                           ],
                         ),
                       ),

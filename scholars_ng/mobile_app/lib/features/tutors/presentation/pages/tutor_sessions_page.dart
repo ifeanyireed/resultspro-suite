@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -19,12 +20,14 @@ class _TutorSessionsPageState extends State<TutorSessionsPage> {
       'partner': 'Dr. Chinedu Okafor',
       'time': 'Today, 4:00 PM - 5:00 PM',
       'status': 'Upcoming',
+      'meeting_url': 'https://tutorspro.resultspro.ng/classroom',
     },
     {
       'subject': 'English — Essay Structure',
       'partner': 'Amina Bello',
       'time': 'Yesterday, 5:00 PM - 6:00 PM',
       'status': 'Completed',
+      'meeting_url': 'https://tutorspro.resultspro.ng/classroom',
     },
   ];
 
@@ -49,6 +52,10 @@ class _TutorSessionsPageState extends State<TutorSessionsPage> {
               'partner': (m['tutor_name'] ?? m['student_name'] ?? 'Partner').toString(),
               'time': (m['scheduled_at'] ?? '').toString(),
               'status': (m['status'] ?? 'Upcoming').toString(),
+              'meeting_url': (m['meeting_url'] ??
+                      m['room_url'] ??
+                      'https://tutorspro.resultspro.ng/classroom')
+                  .toString(),
             };
           }).toList();
         });
@@ -125,10 +132,14 @@ class _TutorSessionsPageState extends State<TutorSessionsPage> {
                         backgroundColor: AppColors.skyBlue,
                         foregroundColor: Colors.white,
                       ),
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Joining live session...')),
-                        );
+                      onPressed: () async {
+                        final url = s['meeting_url'] ??
+                            'https://tutorspro.resultspro.ng/classroom';
+                        final uri = Uri.tryParse(url);
+                        if (uri != null) {
+                          await launchUrl(uri,
+                              mode: LaunchMode.externalApplication);
+                        }
                       },
                       icon: const Icon(Icons.videocam_outlined, size: 18),
                       label: const Text('Join Session'),
