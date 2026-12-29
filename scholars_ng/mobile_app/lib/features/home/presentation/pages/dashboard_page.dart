@@ -4,6 +4,7 @@ import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/desktop_icons.dart';
 import '../../../../core/widgets/framer_motion.dart';
+import '../../../../core/widgets/user_avatar.dart';
 
 import '../../../notifications/presentation/pages/notifications_page.dart';
 import '../../../community/presentation/pages/community_page.dart';
@@ -271,6 +272,16 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
     ];
 
+    if (widget.role == 'Student' && session.hasModule('EXAMSPRO')) {
+      entries.add(const _NavEntry(
+        5,
+        BottomNavigationBarItem(
+          icon: Icon(Icons.quiz_outlined, size: 22),
+          activeIcon: Icon(Icons.quiz_rounded, size: 22),
+          label: 'Exams',
+        ),
+      ));
+    }
     if (session.hasModule('CLASSROOMPRO')) {
       entries.add(const _NavEntry(
         1,
@@ -304,16 +315,6 @@ class _DashboardPageState extends State<DashboardPage> {
         BottomNavigationBarItem(
           icon: DesktopIcon(DesktopIconName.chartPie, size: 22),
           label: 'Results',
-        ),
-      ));
-    }
-    if (widget.role == 'Student' && session.hasModule('EXAMSPRO')) {
-      entries.add(const _NavEntry(
-        5,
-        BottomNavigationBarItem(
-          icon: Icon(Icons.quiz_outlined, size: 22),
-          activeIcon: Icon(Icons.quiz_rounded, size: 22),
-          label: 'Exams',
         ),
       ));
     }
@@ -410,15 +411,19 @@ class _DashboardPageState extends State<DashboardPage> {
               MaterialPageRoute(builder: (_) => ProfilePage(role: widget.role)),
             ),
             borderRadius: BorderRadius.circular(20),
-            child: CircleAvatar(
-              radius: 20,
-              backgroundImage: AssetImage(
-                widget.role == 'Parent'
-                    ? 'assets/images/photo12.jpeg'
-                    : widget.role == 'Teacher'
-                        ? 'assets/images/photo09.jpeg'
-                        : 'assets/images/photo11.jpeg',
-              ),
+            child: ListenableBuilder(
+              listenable: SessionContext.instance,
+              builder: (context, _) {
+                return UserAvatar(
+                  avatarUrl: SessionContext.instance.avatarUrl,
+                  seed: SessionContext.instance.userId.isNotEmpty
+                      ? SessionContext.instance.userId
+                      : (SessionContext.instance.fullName.isNotEmpty
+                          ? SessionContext.instance.fullName
+                          : widget.role),
+                  radius: 20,
+                );
+              },
             ),
           ),
         ],

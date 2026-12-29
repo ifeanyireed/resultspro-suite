@@ -203,6 +203,49 @@ class UsersService {
 
   Future<Map<String, dynamic>> getAccountOverview() =>
       _client.get('/api/v1/account/overview');
+
+  Future<Map<String, dynamic>> updateAccountProfile(
+          Map<String, dynamic> payload) =>
+      _client.post('/api/v1/auth/update-profile', body: payload);
+
+  Future<Map<String, dynamic>> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  }) =>
+      _client.post('/api/v1/auth/change-password', body: {
+        'old_password': oldPassword,
+        'new_password': newPassword,
+      });
+
+  Future<Map<String, dynamic>> changeEmail(String newEmail) =>
+      _client.post('/api/v1/auth/change-email', body: {
+        'new_email': newEmail,
+      });
+
+  Future<Map<String, dynamic>> setupMfa() =>
+      _client.post('/api/v1/auth/mfa/setup');
+
+  Future<Map<String, dynamic>> verifyMfa(String code) =>
+      _client.post('/api/v1/auth/mfa/verify', body: {'code': code});
+
+  Future<Map<String, dynamic>> disableMfa(String code) =>
+      _client.post('/api/v1/auth/mfa/disable', body: {'code': code});
+
+  Future<Map<String, dynamic>> logoutAllDevices() =>
+      _client.post('/api/v1/auth/logout-all');
+
+  Future<Map<String, dynamic>> cancelAccountSubscription({
+    required String subscriptionId,
+    required String source,
+    String? password,
+    String? mfaCode,
+  }) =>
+      _client.post('/api/v1/account/subscriptions/cancel', body: {
+        'subscription_id': subscriptionId,
+        'source': source,
+        if (password != null && password.isNotEmpty) 'password': password,
+        if (mfaCode != null && mfaCode.isNotEmpty) 'mfa_code': mfaCode,
+      });
 }
 
 class CampusService {
@@ -466,6 +509,17 @@ class ExamsService {
   Future<Map<String, dynamic>> getSubjectTopics(String subjectId) =>
       _client.get('/api/exams/subjects/$subjectId/topics');
 
+  Future<Map<String, dynamic>> getAvailableQuestionTypes({
+    String? topicId,
+    String? subjectId,
+    int? year,
+  }) =>
+      _client.get('/api/quiz/available-types', query: {
+        if (topicId != null && topicId.isNotEmpty) 'topicId': topicId,
+        if (subjectId != null && subjectId.isNotEmpty) 'subjectId': subjectId,
+        if (year != null) 'year': '$year',
+      });
+
   Future<Map<String, dynamic>> getSubjectQuestions(
     String subjectId, {
     int? year,
@@ -473,7 +527,7 @@ class ExamsService {
     int limit = 20,
   }) =>
       _client.get('/api/exams/subjects/$subjectId/questions', query: {
-        'limit': '$limit',
+        'limit': limit <= 0 ? 'all' : '$limit',
         if (year != null) 'year': '$year',
         if (type != null && type.isNotEmpty) 'type': type,
       });
@@ -484,7 +538,7 @@ class ExamsService {
     int limit = 20,
   }) =>
       _client.get('/api/quiz/topics/$topicId/questions', query: {
-        'limit': '$limit',
+        'limit': limit <= 0 ? 'all' : '$limit',
         if (type != null && type.isNotEmpty) 'type': type,
       });
 
@@ -563,8 +617,14 @@ class ExamsService {
   Future<Map<String, dynamic>> getBattleHistory() =>
       _client.get('/api/battles/history');
 
+  Future<Map<String, dynamic>> listBattleReadyExams() =>
+      _client.get('/api/exams', query: {'battleReady': 'true'});
+
+  Future<Map<String, dynamic>> getBattleById(String battleIdOrCode) =>
+      _client.get('/api/battles/$battleIdOrCode');
+
   Future<Map<String, dynamic>> createBotBattle({
-    required String subjectId,
+    required int subjectId,
     int stake = 10,
   }) =>
       _client.post(
@@ -573,7 +633,7 @@ class ExamsService {
       );
 
   Future<Map<String, dynamic>> joinBattleQueue({
-    required String subjectId,
+    required int subjectId,
     int stake = 10,
   }) =>
       _client.post(
@@ -584,8 +644,24 @@ class ExamsService {
   Future<Map<String, dynamic>> createBattle(Map<String, dynamic> payload) =>
       _client.post('/api/battles/create', body: payload);
 
-  Future<Map<String, dynamic>> joinBattle(String battleId) =>
-      _client.post('/api/battles/join/$battleId');
+  Future<Map<String, dynamic>> joinBattle(String battleIdOrCode) =>
+      _client.post('/api/battles/join/$battleIdOrCode');
+
+  Future<Map<String, dynamic>> startBattle(String battleId) =>
+      _client.post('/api/battles/$battleId/start');
+
+  Future<Map<String, dynamic>> leaveBattle(String battleId) =>
+      _client.post('/api/battles/$battleId/leave');
+
+  Future<Map<String, dynamic>> submitBattleScore({
+    required String battleId,
+    required int score,
+    int botScore = 0,
+  }) =>
+      _client.post(
+        '/api/battles/submit-score',
+        body: {'battleId': battleId, 'score': score, 'botScore': botScore},
+      );
 
   Future<Map<String, dynamic>> getCurrentTournament() =>
       _client.get('/api/tournaments/current');

@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/offline/exams_offline_sync_engine.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/math_text.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 
 /// Real timed CBT runner backed by `service_examspro`:
@@ -17,6 +19,8 @@ class ExamsCbtRunnerPage extends StatefulWidget {
   final int? year;
   final int durationMinutes;
   final List<Map<String, dynamic>>? initialQuestions;
+  final ExamsOfflineSyncEngine? offlineEngine;
+  final ExamsService? examsService;
 
   const ExamsCbtRunnerPage({
     super.key,
@@ -27,20 +31,38 @@ class ExamsCbtRunnerPage extends StatefulWidget {
     this.year,
     this.durationMinutes = 20,
     this.initialQuestions,
+    this.offlineEngine,
+    this.examsService,
   });
 
   @override
   State<ExamsCbtRunnerPage> createState() => _ExamsCbtRunnerPageState();
 }
 
+enum _QuizStep { mode, type, count, duration, loading, active, completed }
+
 class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
-  bool _loading = true;
+  ExamsOfflineSyncEngine get _offline =>
+      widget.offlineEngine ?? ExamsOfflineSyncEngine.instance;
+  ExamsService get _exams => widget.examsService ?? SuiteServices.instance.exams;
+
+  _QuizStep _step = _QuizStep.mode;
+  String _quizMode = 'study'; // 'study' | 'exam'
+  String _questionType = 'mcq'; // 'mcq' | 'theory'
+  int _selectedLimit = 20; // 0 = all
+  int _perQuestionSeconds = 60;
+  bool _theoryAvailable = false;
+  bool _isOfflineMode = false;
+  int _queuedOfflineAnswers = 0;
+  final List<Map<String, dynamic>> _examResults = [];
+
+  bool _loading = false;
   String? _loadError;
   List<Map<String, dynamic>> _questions = const [];
   int _qIdx = 0;
 
   String _sessionId = '';
-  int _remainingSeconds = 0;
+  int _remainingSeconds = 60;
   Timer? _countdownTimer;
   DateTime _questionStartedAt = DateTime.now();
 
@@ -60,8 +82,35 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
   @override
   void initState() {
     super.initState();
-    _remainingSeconds = widget.durationMinutes * 60;
-    _initRunner();
+    _perQuestionSeconds = widget.durationMinutes * 60;
+    _remainingSeconds = _perQuestionSeconds;
+    if (widget.initialQuestions != null) {
+      _questions = widget.initialQuestions!
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      _step = _QuizStep.active;
+      _loading = false;
+      _startTimerSession();
+    } else {
+      _step = _QuizStep.mode;
+      _fetchAvailableTypes();
+    }
+  }
+
+  Future<void> _fetchAvailableTypes() async {
+    try {
+      final resp = await _exams.getAvailableQuestionTypes(
+        topicId: widget.topicId,
+        subjectId: widget.subjectId,
+        year: widget.year,
+      );
+      if (!mounted) return;
+      setState(() {
+        _theoryAvailable = resp['theory'] == true;
+      });
+    } catch (_) {
+      // Keep default mcq=true, theory=false
+    }
   }
 
   @override
@@ -76,6 +125,7 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
   Future<void> _initRunner() async {
     if (!mounted) return;
     setState(() {
+      _step = _QuizStep.loading;
       _loading = true;
       _loadError = null;
     });
@@ -85,6 +135,7 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
         _questions = widget.initialQuestions!
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
+        _step = _QuizStep.active;
         _loading = false;
         _questionStartedAt = DateTime.now();
       });
@@ -95,15 +146,17 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
     try {
       Map<String, dynamic> resp;
       if (widget.topicId != null && widget.topicId!.isNotEmpty) {
-        resp = await SuiteServices.instance.exams.getTopicQuestions(
+        resp = await _exams.getTopicQuestions(
           widget.topicId!,
-          limit: 20,
+          type: _questionType,
+          limit: _selectedLimit,
         );
       } else if (widget.subjectId != null && widget.subjectId!.isNotEmpty) {
-        resp = await SuiteServices.instance.exams.getSubjectQuestions(
+        resp = await _exams.getSubjectQuestions(
           widget.subjectId!,
           year: widget.year,
-          limit: 20,
+          type: _questionType,
+          limit: _selectedLimit,
         );
       } else {
         resp = const {'data': []};
@@ -117,50 +170,92 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
               .toList()
           : <Map<String, dynamic>>[];
 
+      if (parsed.isNotEmpty) {
+        unawaited(_offline.synchronizePendingAnswers().catchError((_) => <String, int>{}));
+        if (!mounted) return;
+        setState(() {
+          _questions = parsed;
+          _isOfflineMode = false;
+          _step = _QuizStep.active;
+          _loading = false;
+          _questionStartedAt = DateTime.now();
+        });
+        await _startTimerSession();
+        return;
+      }
+
+      // Live API returned empty — check local SQLite Offline Pack
+      final cached = await _offline.loadOfflineQuestions(
+        subjectId: widget.subjectId,
+        topicId: widget.topicId,
+        year: widget.year,
+        type: _questionType,
+        limit: _selectedLimit,
+      );
       if (!mounted) return;
       setState(() {
-        _questions = parsed;
+        _questions = cached;
+        _isOfflineMode = cached.isNotEmpty;
+        _step = _QuizStep.active;
         _loading = false;
         _questionStartedAt = DateTime.now();
       });
-      if (parsed.isNotEmpty) {
+      if (cached.isNotEmpty) {
         await _startTimerSession();
       }
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _loadError = e.message;
-      });
     } catch (e) {
+      final cached = await _offline
+          .loadOfflineQuestions(
+            subjectId: widget.subjectId,
+            topicId: widget.topicId,
+            year: widget.year,
+            type: _questionType,
+            limit: _selectedLimit,
+          )
+          .catchError((_) => const <Map<String, dynamic>>[]);
       if (!mounted) return;
+      if (cached.isNotEmpty) {
+        setState(() {
+          _questions = cached;
+          _isOfflineMode = true;
+          _loadError = null;
+          _step = _QuizStep.active;
+          _loading = false;
+          _questionStartedAt = DateTime.now();
+        });
+        await _startTimerSession();
+        return;
+      }
       setState(() {
+        _step = _QuizStep.active;
         _loading = false;
-        _loadError = 'Unable to load questions: $e';
+        _loadError = e is ApiException ? e.message : 'Unable to load questions: $e';
       });
     }
   }
 
   Future<void> _startTimerSession() async {
-    try {
-      final resp = await SuiteServices.instance.exams.startExamSession({
-        'examId': widget.examId,
-        if (widget.subjectId != null && widget.subjectId!.isNotEmpty)
-          'subjectId': widget.subjectId,
-        'durationMinutes': widget.durationMinutes,
-      });
-      final sid = (resp['sessionId'] ?? resp['session_id'] ?? resp['id'] ?? '')
-          .toString();
-      final rem = (resp['remainingSeconds'] as num?)?.toInt() ??
-          (widget.durationMinutes * 60);
-      if (mounted) {
-        setState(() {
-          if (sid.isNotEmpty) _sessionId = sid;
-          if (rem > 0) _remainingSeconds = rem;
+    if (!_isOfflineMode) {
+      try {
+        final resp = await _exams.startExamSession({
+          'examId': widget.examId,
+          if (widget.subjectId != null && widget.subjectId!.isNotEmpty)
+            'subjectId': widget.subjectId,
+          'durationMinutes': widget.durationMinutes,
         });
+        final sid = (resp['sessionId'] ?? resp['session_id'] ?? resp['id'] ?? '')
+            .toString();
+        final rem = (resp['remainingSeconds'] as num?)?.toInt() ??
+            (widget.durationMinutes * 60);
+        if (mounted) {
+          setState(() {
+            if (sid.isNotEmpty) _sessionId = sid;
+            if (rem > 0) _remainingSeconds = rem;
+          });
+        }
+      } catch (_) {
+        // Offline / local timer fallback
       }
-    } catch (_) {
-      // Offline / local timer fallback
     }
 
     final isTestBinding =
@@ -268,12 +363,72 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
 
     setState(() => _checking = true);
     final elapsedMs = DateTime.now().difference(_questionStartedAt).inMilliseconds;
-    try {
-      final resp = await SuiteServices.instance.exams.submitQuizAnswer(
+    final safeTimeMs = elapsedMs > 0 ? elapsedMs : 1000;
+    final effectiveSessionId =
+        _sessionId.isNotEmpty ? _sessionId : 'offline-local';
+
+    Future<void> queueOfflineAndRecord() async {
+      await _offline.enqueueQuizAnswer(
         questionId: qid,
         selectedOptionId: selectedOpt,
         textAnswer: textAns,
-        timeTakenMs: elapsedMs > 0 ? elapsedMs : 1000,
+        timeTakenMs: safeTimeMs,
+        sessionId: effectiveSessionId,
+      );
+      final opts = _sortedOptions(q);
+      String? localCorrectId;
+      for (final o in opts) {
+        if (o['isCorrect'] == true) {
+          localCorrectId = (o['id'] ?? '').toString();
+          break;
+        }
+      }
+      final localCorrect = localCorrectId != null &&
+          localCorrectId.isNotEmpty &&
+          localCorrectId == selectedOpt;
+      final explanation = (q['explanationStandard'] ??
+              'Answer saved offline. It will sync automatically when you reconnect.')
+          .toString();
+      if (!mounted) return;
+      setState(() {
+        _isOfflineMode = true;
+        _queuedOfflineAnswers += 1;
+        _checkedResultByQid[qid] = localCorrectId != null ? localCorrect : true;
+        if (localCorrectId != null && localCorrectId.isNotEmpty) {
+          _correctOptionByQid[qid] = localCorrectId;
+        }
+        _explanationByQid[qid] = explanation;
+      });
+      if (_quizMode == 'exam') {
+        _examResults.add({
+          'bodyText': (q['bodyText'] ?? q['questionText'] ?? '').toString(),
+          'isCorrect': localCorrectId != null ? localCorrect : true,
+          'explanation': explanation,
+        });
+        if (_qIdx + 1 < _questions.length) {
+          setState(() {
+            _qIdx += 1;
+            _remainingSeconds = _perQuestionSeconds;
+            _questionStartedAt = DateTime.now();
+          });
+        } else {
+          setState(() => _step = _QuizStep.completed);
+        }
+      }
+    }
+
+    if (_isOfflineMode) {
+      await queueOfflineAndRecord();
+      if (mounted) setState(() => _checking = false);
+      return;
+    }
+
+    try {
+      final resp = await _exams.submitQuizAnswer(
+        questionId: qid,
+        selectedOptionId: selectedOpt,
+        textAnswer: textAns,
+        timeTakenMs: safeTimeMs,
         sessionId: _sessionId.isNotEmpty ? _sessionId : 'practice-local',
       );
       if (!mounted) return;
@@ -289,14 +444,33 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
         if (explanation.isNotEmpty) _explanationByQid[qid] = explanation;
         _totalCoinsEarned += earned + bonus;
       });
+
+      if (_quizMode == 'exam') {
+        _examResults.add({
+          'bodyText': (q['bodyText'] ?? q['questionText'] ?? '').toString(),
+          'isCorrect': isCorrect,
+          'explanation': explanation,
+        });
+        if (_qIdx + 1 < _questions.length) {
+          setState(() {
+            _qIdx += 1;
+            _remainingSeconds = _perQuestionSeconds;
+            _questionStartedAt = DateTime.now();
+          });
+        } else {
+          setState(() => _step = _QuizStep.completed);
+        }
+      }
     } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Submission failed: $e')),
-      );
+      if (e.statusCode == 400 || e.statusCode == 403 || e.statusCode == 404) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      } else {
+        await queueOfflineAndRecord();
+      }
+    } catch (_) {
+      await queueOfflineAndRecord();
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -338,6 +512,16 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
             Text('Coins Earned: +$_totalCoinsEarned'),
             const SizedBox(height: 6),
             Text('Time Remaining: ${_formatCountdown(_remainingSeconds)}'),
+            if (_queuedOfflineAnswers > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Queued Offline Answers: $_queuedOfflineAnswers (will sync when online)',
+                style: const TextStyle(
+                  color: Color(0xFFB45309),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -360,72 +544,527 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
       appBar: ModernSubpageAppBar(
         title: widget.title,
         actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.timer_outlined, color: Colors.white, size: 15),
-                const SizedBox(width: 4),
-                Text(
-                  _formatCountdown(_remainingSeconds),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                  ),
+          if (_step == _QuizStep.active && _isOfflineMode)
+            Container(
+              margin: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.28),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Text(
+                'Offline Mode',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11,
                 ),
-              ],
+              ),
+            ),
+          if (_step == _QuizStep.active)
+            Container(
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.timer_outlined, color: Colors.white, size: 15),
+                  const SizedBox(width: 4),
+                  Text(
+                    _formatCountdown(_remainingSeconds),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+      body: _buildStepBody(),
+    );
+  }
+
+  Widget _buildStepBody() {
+    switch (_step) {
+      case _QuizStep.mode:
+        return _buildModeStep();
+      case _QuizStep.type:
+        return _buildTypeStep();
+      case _QuizStep.count:
+        return _buildCountStep();
+      case _QuizStep.duration:
+        return _buildDurationStep();
+      case _QuizStep.loading:
+        return const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 14),
+              Text(
+                'PREPARING YOUR SESSION...',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        );
+      case _QuizStep.completed:
+        return _buildExamCompletedView();
+      case _QuizStep.active:
+        if (_loading) return const Center(child: CircularProgressIndicator());
+        if (_loadError != null) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_loadError!, textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: _initRunner,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        if (_questions.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'No published questions found for this selection yet.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Back'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return _buildRunnerBody();
+    }
+  }
+
+  Widget _buildModeStep() {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const SizedBox(height: 12),
+        const Icon(Icons.psychology_rounded, size: 48, color: Color(0xFF146EF5)),
+        const SizedBox(height: 12),
+        const Text(
+          'Choose Your Mode',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Select how you want to practice today.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 22),
+        _wizardOptionCard(
+          icon: Icons.menu_book_rounded,
+          title: 'Study Mode',
+          subtitle: 'Immediate feedback and explanations after every question.',
+          onTap: () => setState(() {
+            _quizMode = 'study';
+            _step = _QuizStep.type;
+          }),
+        ),
+        const SizedBox(height: 12),
+        _wizardOptionCard(
+          icon: Icons.timer_outlined,
+          title: 'Exam Mode',
+          subtitle: 'Real-time simulation. See results only at the very end.',
+          onTap: () => setState(() {
+            _quizMode = 'exam';
+            _step = _QuizStep.type;
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTypeStep() {
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const SizedBox(height: 12),
+        const Icon(Icons.quiz_outlined, size: 48, color: Color(0xFFF59E0B)),
+        const SizedBox(height: 12),
+        const Text(
+          'Question Type',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Choose the format of questions you want.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 22),
+        _wizardOptionCard(
+          icon: Icons.check_circle_outline_rounded,
+          title: 'Multiple Choice',
+          subtitle: 'Select the correct option from given choices.',
+          onTap: () => setState(() {
+            _questionType = 'mcq';
+            _step = _QuizStep.count;
+          }),
+        ),
+        if (_theoryAvailable) ...[
+          const SizedBox(height: 12),
+          _wizardOptionCard(
+            icon: Icons.edit_note_rounded,
+            title: 'Theory (AI Check)',
+            subtitle: 'Type your answer and let AI evaluate your correctness.',
+            onTap: () => setState(() {
+              _questionType = 'theory';
+              _step = _QuizStep.count;
+            }),
+          ),
+        ],
+        const SizedBox(height: 16),
+        TextButton.icon(
+          onPressed: () => setState(() => _step = _QuizStep.mode),
+          icon: const Icon(Icons.arrow_back_rounded, size: 16),
+          label: const Text('Go Back'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCountStep() {
+    const counts = [10, 20, 30, 40, 50, 0];
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const SizedBox(height: 12),
+        const Icon(Icons.bolt_rounded, size: 48, color: Color(0xFF146EF5)),
+        const SizedBox(height: 12),
+        const Text(
+          'Select Length',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'How many questions would you like to answer?',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 22),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.5,
+          children: counts.map((c) {
+            return InkWell(
+              onTap: () => setState(() {
+                _selectedLimit = c;
+                _step = _QuizStep.duration;
+              }),
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.borderLight),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      c == 0 ? 'All' : '$c',
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.darkBlue,
+                      ),
+                    ),
+                    const Text(
+                      'QUESTIONS',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.9,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
+        TextButton.icon(
+          onPressed: () => setState(() => _step = _QuizStep.type),
+          icon: const Icon(Icons.arrow_back_rounded, size: 16),
+          label: const Text('Change Type'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDurationStep() {
+    const durations = [1, 2, 5, 10, 15, 20, 25, 30];
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const SizedBox(height: 12),
+        const Icon(Icons.timer_outlined, size: 48, color: Color(0xFF146EF5)),
+        const SizedBox(height: 12),
+        const Text(
+          'Time Per Question',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Set a time limit for each question.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 22),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.5,
+          children: durations.map((mins) {
+            return InkWell(
+              onTap: () {
+                setState(() {
+                  _perQuestionSeconds = mins * 60;
+                  _remainingSeconds = _perQuestionSeconds;
+                });
+                _initRunner();
+              },
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.borderLight),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '${mins}m',
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.darkBlue,
+                      ),
+                    ),
+                    Text(
+                      '${mins * 60} SECONDS',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.9,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 16),
+        TextButton.icon(
+          onPressed: () => setState(() => _step = _QuizStep.count),
+          icon: const Icon(Icons.arrow_back_rounded, size: 16),
+          label: const Text('Change Question Count'),
+        ),
+      ],
+    );
+  }
+
+  Widget _wizardOptionCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.borderLight),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF146EF5).withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: const Color(0xFF146EF5)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.darkBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExamCompletedView() {
+    final total = _examResults.length;
+    final score = _examResults.where((r) => r['isCorrect'] == true).length;
+    final pct = total > 0 ? ((score / total) * 100).round() : 0;
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Icon(Icons.emoji_events_rounded, size: 54, color: Color(0xFFF59E0B)),
+        const SizedBox(height: 10),
+        const Text(
+          'Exam Completed',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
+          ),
+        ),
+        if (_queuedOfflineAnswers > 0) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Queued Offline Answers: $_queuedOfflineAnswers (will sync when online)',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFB45309),
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _loadError != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_loadError!, textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        ElevatedButton(
-                          onPressed: _initRunner,
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : _questions.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(
-                              'No published questions found for this selection yet.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 12),
-                            ElevatedButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('Back'),
-                            ),
-                          ],
-                        ),
-                      ),
+        const SizedBox(height: 6),
+        Text(
+          'Score: $score / $total ($pct%) • +$_totalCoinsEarned Coins',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF146EF5),
+          ),
+        ),
+        const SizedBox(height: 18),
+        ..._examResults.asMap().entries.map((entry) {
+          final r = entry.value;
+          final ok = r['isCorrect'] == true;
+          return Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            child: ListTile(
+              leading: Icon(
+                ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                color: ok ? const Color(0xFF16A34A) : Colors.redAccent,
+              ),
+              title: MathText(
+                'Q${entry.key + 1}: ${r['bodyText'] ?? ''}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+              subtitle: (r['explanation'] ?? '').toString().isNotEmpty
+                  ? MathText(
+                      r['explanation'].toString(),
+                      style: const TextStyle(fontSize: 12),
                     )
-                  : _buildRunnerBody(),
+                  : null,
+            ),
+          );
+        }),
+        const SizedBox(height: 16),
+        ElevatedButton(
+          onPressed: () => Navigator.pop(context),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF146EF5),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+          child: const Text('Done'),
+        ),
+      ],
     );
   }
 
@@ -557,7 +1196,7 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      MathText(
                         (q['bodyText'] ?? '').toString(),
                         style: const TextStyle(
                           fontSize: 16,
@@ -655,7 +1294,7 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: Text(
+                                child: MathText(
                                   optText,
                                   style: TextStyle(
                                     fontSize: 14,
@@ -702,7 +1341,7 @@ class _ExamsCbtRunnerPageState extends State<ExamsCbtRunnerPage> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        MathText(
                           explanation,
                           style: const TextStyle(fontSize: 13, height: 1.4),
                         ),

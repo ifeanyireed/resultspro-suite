@@ -9,7 +9,7 @@ import '../../../../core/widgets/desktop_icons.dart';
 import '../../../../core/widgets/framer_motion.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 import '../../../exams/presentation/pages/exam_subject_browser_page.dart';
-import '../../../exams/presentation/pages/exams_arena_view.dart';
+import '../../../exams/presentation/pages/exams_battle_mode_view.dart';
 import '../../../home/presentation/widgets/pillar_tab_bar.dart';
 import '../../../home/presentation/widgets/specialist_hub_shell.dart';
 
@@ -31,7 +31,7 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
   bool _loading = false;
 
   // Practice & header state
-  int _coinBalance = 50;
+  int _coinBalance = 0;
   String? _catalogError;
   List<Map<String, dynamic>> _examCategories = const [];
 
@@ -46,7 +46,13 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
   bool _sendingAi = false;
 
   // Analytics & Coin History state
-  Map<String, dynamic> _analyticsStats = const {};
+  int _studyStreak = 0;
+  int _overallReadiness = 0;
+  int _referralWallet = 0;
+  int _coinsThisWeek = 0;
+  List<Map<String, dynamic>> _practicedSubjects = const [];
+  List<Map<String, dynamic>> _recentBattles = const [];
+  List<Map<String, dynamic>> _recentActivities = const [];
   List<Map<String, dynamic>> _coinHistory = const [];
 
   // Leaderboard & Rank state
@@ -109,6 +115,10 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
         exams.getRank().catchError((_) => <String, dynamic>{})
       else
         Future.value(<String, dynamic>{}),
+      if (isAuthed)
+        exams.getBattleHistory().catchError((_) => <String, dynamic>{})
+      else
+        Future.value(<String, dynamic>{}),
     ]);
 
     if (!mounted) return;
@@ -147,11 +157,31 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
           .toList();
     }
 
-    // 3. Coin Balance (authenticated)
+    // 3. Dashboard User Stats (authenticated)
     final dash = results[2];
     final user = dash['user'] is Map ? dash['user'] as Map : const {};
-    final bal = dash['coin_balance'] ?? dash['coins'] ?? user['coin_balance'];
+    final bal =
+        user['coins'] ?? dash['coin_balance'] ?? dash['coins'] ?? user['coin_balance'];
     if (bal is num) _coinBalance = bal.toInt();
+    if (user['streak'] is num) _studyStreak = (user['streak'] as num).toInt();
+    if (user['overallReadiness'] is num) {
+      _overallReadiness = (user['overallReadiness'] as num).toInt();
+    }
+    if (user['walletBalance'] is num) {
+      _referralWallet = (user['walletBalance'] as num).toInt();
+    }
+    if (dash['subjects'] is List) {
+      _practicedSubjects = (dash['subjects'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    if (dash['recentActivity'] is List) {
+      _recentActivities = (dash['recentActivity'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
 
     // 4. AI Study Assistant (authenticated)
     final studyDash = results[3];
@@ -173,8 +203,10 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
 
     // 5. Analytics & Coin History (authenticated)
     final analytics = results[4];
-    if (analytics['stats'] is Map) {
-      _analyticsStats = Map<String, dynamic>.from(analytics['stats'] as Map);
+    final analyticsStats =
+        analytics['stats'] is Map ? analytics['stats'] as Map : const {};
+    if (user['streak'] is! num && analyticsStats['streak'] is num) {
+      _studyStreak = (analyticsStats['streak'] as num).toInt();
     }
     final rawHistory = results[5]['data'] ?? results[5]['history'];
     if (rawHistory is List) {
@@ -182,10 +214,30 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
+      final cutoff = DateTime.now().subtract(const Duration(days: 7));
+      var weekly = 0;
+      for (final tx in _coinHistory) {
+        final amt = (tx['amount'] as num?)?.toInt() ?? 0;
+        if (amt <= 0) continue;
+        final dt = DateTime.tryParse(
+            (tx['createdAt'] ?? tx['created_at'] ?? '').toString());
+        if (dt == null || dt.isAfter(cutoff)) {
+          weekly += amt;
+        }
+      }
+      _coinsThisWeek = weekly;
     }
 
-    // 6. Rank (authenticated)
+    // 6. Rank & Recent Battles (authenticated)
     _myRank = results[6];
+    final rawBattles =
+        results[7]['data'] ?? results[7]['history'] ?? results[7]['battles'];
+    if (rawBattles is List) {
+      _recentBattles = rawBattles
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
 
     setState(() => _loading = false);
   }
@@ -336,21 +388,6 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
   Widget build(BuildContext context) {
     final subtabs = <SpecialistSubtab>[
       SpecialistSubtab(
-        id: 'practice',
-        label: 'Practice',
-        icon: Icons.assignment_outlined,
-        child: RefreshIndicator(
-          onRefresh: _loadAll,
-          child: _buildPracticeTab(),
-        ),
-      ),
-      SpecialistSubtab(
-        id: 'ai-tutor',
-        label: 'AI Tutor',
-        icon: Icons.auto_awesome_outlined,
-        child: _buildAiTutorTab(),
-      ),
-      SpecialistSubtab(
         id: 'analytics',
         label: 'Analytics',
         icon: Icons.insights_outlined,
@@ -360,23 +397,29 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
         ),
       ),
       SpecialistSubtab(
-        id: 'leaderboard',
-        label: 'Leaderboard',
-        icon: Icons.leaderboard_outlined,
+        id: 'practice',
+        label: 'Practice',
+        icon: Icons.assignment_outlined,
         child: RefreshIndicator(
           onRefresh: _loadAll,
-          child: _buildLeaderboardTab(),
+          child: _buildPracticeTab(),
         ),
       ),
       SpecialistSubtab(
-        id: 'arena',
-        label: 'Arena',
-        icon: Icons.bolt_rounded,
-        child: ExamsArenaView(
+        id: 'battle-mode',
+        label: 'Battle Mode',
+        icon: Icons.sports_kabaddi_rounded,
+        child: ExamsBattleModeView(
           coinBalance: _coinBalance,
           onBuyCoins: _openBuyCoins,
           onRefreshParent: _loadAll,
         ),
+      ),
+      SpecialistSubtab(
+        id: 'ai-tutor',
+        label: 'AI Tutor',
+        icon: Icons.auto_awesome_outlined,
+        child: _buildAiTutorTab(),
       ),
     ];
 
@@ -389,7 +432,7 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
               badge: 'ExamsPRO',
               title: 'ExamsPRO Hub',
               subtitle:
-                  'WAEC, JAMB, NECO & ICAN past questions, AI Study Tutor, Battle Arena & Rankings.',
+                  'WAEC, JAMB, NECO & ICAN past questions, AI Study Tutor, Battle Mode & Rankings.',
               desktopIcon: DesktopIconName.academicCap,
               iconData: Icons.quiz_outlined,
               accentColor: const Color(0xFF4F46E5),
@@ -882,10 +925,8 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
   }
 
   Widget _buildAnalyticsTab() {
-    final accuracy = (_analyticsStats['accuracy'] ?? '0%').toString();
-    final solved = (_analyticsStats['questionsSolved'] ?? '0').toString();
-    final streak = (_analyticsStats['streak'] ?? 0).toString();
-    final globalRank = (_analyticsStats['globalRank'] ?? '#-').toString();
+    final myRankNum = _myRank['rank']?.toString() ?? '-';
+    final nextGap = _myRank['nextRankGap']?.toString() ?? '0';
 
     return ListView(
       physics:
@@ -898,18 +939,251 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 1.55,
+          childAspectRatio: 1.32,
           children: [
-            _statTile('Accuracy', accuracy, Icons.track_changes_rounded,
-                const Color(0xFF10B981)),
-            _statTile('Solved', solved, Icons.check_circle_outline_rounded,
-                const Color(0xFF146EF5)),
-            _statTile('Study Streak', '$streak days',
-                Icons.local_fire_department_rounded, Colors.orange),
-            _statTile('Global Rank', globalRank, Icons.emoji_events_outlined,
-                const Color(0xFF8B5CF6)),
+            _statTile(
+              'Total Coins',
+              '$_coinBalance',
+              '+$_coinsThisWeek this week',
+              Icons.monetization_on_rounded,
+              const Color(0xFFF59E0B),
+            ),
+            _statTile(
+              'Study Streak',
+              '$_studyStreak Days',
+              '🔥 Keep it up!',
+              Icons.local_fire_department_rounded,
+              Colors.orange,
+            ),
+            _statTile(
+              'Overall Readiness',
+              '$_overallReadiness%',
+              'Based on practice',
+              Icons.track_changes_rounded,
+              const Color(0xFF10B981),
+            ),
+            _statTile(
+              'Referral Wallet',
+              '₦$_referralWallet',
+              'Available balance',
+              Icons.account_balance_wallet_outlined,
+              const Color(0xFF146EF5),
+            ),
           ],
         ),
+        const SizedBox(height: 22),
+        const Text(
+          'Your Subjects',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (_practicedSubjects.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Start practicing any exam subject to track your progress here.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        else
+          ..._practicedSubjects.map((sub) {
+            final subId = (sub['id'] ?? '').toString();
+            final examSlug = (sub['examSlug'] ?? 'waec').toString();
+            final name = (sub['name'] ?? 'Subject').toString();
+            final progress =
+                ((sub['progress'] as num?)?.toInt() ?? 0).clamp(0, 100);
+            final qCount = (sub['questions'] as num?)?.toInt() ?? 0;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+              child: ListTile(
+                title: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: AppColors.darkBlue,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$progress%',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5,
+                        color: Color(0xFF146EF5),
+                      ),
+                    ),
+                  ],
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: progress / 100.0,
+                        minHeight: 6,
+                        backgroundColor: const Color(0xFFE2E8F0),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFF146EF5)),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('$qCount questions',
+                        style: const TextStyle(fontSize: 11.5)),
+                  ],
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: subId.isEmpty
+                    ? null
+                    : () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ExamSubjectDetailPage(
+                              examId: examSlug,
+                              subjectId: subId,
+                              subjectName: name,
+                            ),
+                          ),
+                        );
+                      },
+              ),
+            );
+          }),
+        const SizedBox(height: 22),
+        const Text(
+          'Recent Battles',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (_recentBattles.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'No recent battles yet. Jump into Battle Mode to compete!',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        else
+          ..._recentBattles.take(5).map((b) {
+            final battle = b['battle'] is Map ? b['battle'] as Map : const {};
+            final subj = battle['subject'] is Map
+                ? (battle['subject']['name'] ?? 'Battle').toString()
+                : 'Battle';
+            final score = (b['score'] ?? 0).toString();
+            final status =
+                (b['status'] ?? battle['status'] ?? 'Completed').toString();
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFEFF6FF),
+                  child: Icon(Icons.sports_kabaddi_rounded,
+                      color: Color(0xFF146EF5), size: 18),
+                ),
+                title: Text(subj,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13.5)),
+                subtitle: Text('Score: $score'),
+                trailing: Text(
+                  status.toUpperCase(),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                    color: AppColors.darkBlue,
+                  ),
+                ),
+              ),
+            );
+          }),
+        const SizedBox(height: 22),
+        const Text(
+          'Recent Activities',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (_recentActivities.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'No recent study activities recorded yet.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        else
+          ..._recentActivities.take(6).map((act) {
+            final title = (act['title'] ?? 'Study Activity').toString();
+            final type = (act['type'] ?? 'study').toString();
+            final date = (act['timestamp'] ?? '')
+                .toString()
+                .split('T')
+                .first;
+            final reward = (act['reward'] as num?)?.toInt();
+            final amount = (act['amount'] as num?)?.toInt();
+            final status = (act['status'] ?? '').toString();
+            final icon = type == 'study'
+                ? Icons.menu_book_rounded
+                : type == 'plan'
+                    ? Icons.workspace_premium_rounded
+                    : Icons.monetization_on_outlined;
+            final trailingText = amount != null
+                ? '${amount >= 0 ? '+' : ''}$amount'
+                : (reward != null && reward > 0)
+                    ? '+$reward'
+                    : status;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: const Color(0xFFEFF6FF),
+                  child: Icon(icon, color: const Color(0xFF146EF5), size: 18),
+                ),
+                title: Text(title,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13.5)),
+                subtitle: Text(date.isNotEmpty ? date : 'Recent'),
+                trailing: trailingText.isNotEmpty
+                    ? Text(
+                        trailingText,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: Color(0xFF10B981),
+                        ),
+                      )
+                    : null,
+              ),
+            );
+          }),
         const SizedBox(height: 22),
         const Text(
           'Coin Ledger',
@@ -957,56 +1231,18 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
               ),
             );
           }),
-      ],
-    );
-  }
-
-  Widget _statTile(String label, String value, IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Icon(icon, color: color, size: 22),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.darkBlue,
-                ),
-              ),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+        const SizedBox(height: 24),
+        const Text(
+          'Leaderboard',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            color: AppColors.darkBlue,
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLeaderboardTab() {
-    final myRankNum = _myRank['rank']?.toString() ?? '-';
-    final nextGap = _myRank['nextRankGap']?.toString() ?? '0';
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        ),
+        const SizedBox(height: 8),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           child: Row(
             children: [
               for (final entry in const [
@@ -1025,8 +1261,8 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
             ],
           ),
         ),
+        const SizedBox(height: 8),
         Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: const Color(0xFF0A154A),
@@ -1053,53 +1289,124 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
             ],
           ),
         ),
-        Expanded(
-          child: _leaderboard.isEmpty
-              ? const Center(child: Text('No leaderboard entries yet.'))
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _leaderboard.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (_, idx) {
-                    final u = _leaderboard[idx];
-                    final name =
-                        (u['full_name'] ?? u['name'] ?? 'Scholar').toString();
-                    final metric = _leaderboardType == 'coins'
-                        ? '${u['coin_balance'] ?? 0} coins'
-                        : _leaderboardType == 'streak'
-                            ? '${u['streak_current'] ?? 0}d streak'
-                            : '${u['elo_rating'] ?? 1000} ELO';
-                    return Card(
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14)),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: const Color(0xFFEFF6FF),
-                          child: Text(
-                            '#${idx + 1}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                              color: Color(0xFF146EF5),
-                            ),
-                          ),
-                        ),
-                        title: Text(name,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w700)),
-                        trailing: Text(
-                          metric,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.darkBlue,
-                          ),
-                        ),
+        const SizedBox(height: 12),
+        if (_leaderboard.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('No leaderboard entries yet.',
+                  textAlign: TextAlign.center),
+            ),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _leaderboard.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (_, idx) {
+              final u = _leaderboard[idx];
+              final name =
+                  (u['full_name'] ?? u['name'] ?? 'Scholar').toString();
+              final metric = _leaderboardType == 'coins'
+                  ? '${u['coin_balance'] ?? 0} coins'
+                  : _leaderboardType == 'streak'
+                      ? '${u['streak_current'] ?? 0}d streak'
+                      : '${u['elo_rating'] ?? 1000} ELO';
+              return Card(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: const Color(0xFFEFF6FF),
+                    child: Text(
+                      '#${idx + 1}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        color: Color(0xFF146EF5),
                       ),
-                    );
-                  },
+                    ),
+                  ),
+                  title: Text(name,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  trailing: Text(
+                    metric,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.darkBlue,
+                    ),
+                  ),
                 ),
-        ),
+              );
+            },
+          ),
       ],
+    );
+  }
+
+  Widget _statTile(
+    String label,
+    String value,
+    String subtitle,
+    IconData icon,
+    Color color,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              Icon(icon, color: color, size: 18),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.darkBlue,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

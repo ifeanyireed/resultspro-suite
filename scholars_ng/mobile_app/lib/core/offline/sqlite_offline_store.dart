@@ -29,7 +29,7 @@ enum MobileSyncState {
 
 /// SQLite DDL Schema statements for the ClassroomPRO mobile application
 class ClassroomProSqliteSchema {
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
 
   static const List<String> createTableStatements = [
     '''
@@ -110,6 +110,46 @@ class ClassroomProSqliteSchema {
       payload_json TEXT NOT NULL,
       sync_state TEXT NOT NULL DEFAULT 'Pending synchronization',
       retry_count INTEGER NOT NULL DEFAULT 0
+    );
+    ''',
+    '''
+    CREATE TABLE IF NOT EXISTS exams_offline_packs (
+      subject_id TEXT PRIMARY KEY,
+      exam_id TEXT NOT NULL,
+      exam_name TEXT NOT NULL,
+      subject_name TEXT NOT NULL,
+      topics_count INTEGER NOT NULL DEFAULT 0,
+      questions_count INTEGER NOT NULL DEFAULT 0,
+      downloaded_at TEXT NOT NULL,
+      sync_state TEXT NOT NULL DEFAULT 'Downloaded'
+    );
+    ''',
+    '''
+    CREATE TABLE IF NOT EXISTS exams_offline_topics (
+      topic_id TEXT PRIMARY KEY,
+      subject_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      order_index INTEGER NOT NULL DEFAULT 0,
+      questions_count INTEGER NOT NULL DEFAULT 0,
+      difficulty TEXT,
+      mastery INTEGER NOT NULL DEFAULT 0,
+      syllabus_content TEXT,
+      ai_lesson_notes TEXT
+    );
+    ''',
+    '''
+    CREATE TABLE IF NOT EXISTS exams_offline_questions (
+      question_id TEXT PRIMARY KEY,
+      subject_id TEXT NOT NULL,
+      topic_id TEXT NOT NULL,
+      year INTEGER,
+      question_type TEXT NOT NULL DEFAULT 'mcq',
+      body_text TEXT NOT NULL,
+      body_image_url TEXT,
+      difficulty TEXT,
+      coin_reward INTEGER NOT NULL DEFAULT 1,
+      explanation_standard TEXT,
+      options_json TEXT NOT NULL DEFAULT '[]'
     );
     ''',
   ];
@@ -243,6 +283,9 @@ class SqliteOfflineStore {
   final Map<String, LocalLessonModel> _lessonsTable = {};
   final Map<String, String> _assetFilePaths = {};
   final Map<String, PendingSyncOpModel> _syncQueueTable = {};
+  final Map<String, Map<String, dynamic>> _examPacksTable = {};
+  final Map<String, Map<String, dynamic>> _examTopicsTable = {};
+  final Map<String, Map<String, dynamic>> _examQuestionsTable = {};
 
   SqliteOfflineStore({
     required this.appDocumentsDirectory,
@@ -264,6 +307,11 @@ class SqliteOfflineStore {
       dbPath,
       version: ClassroomProSqliteSchema.schemaVersion,
       onCreate: (db, version) async {
+        for (final stmt in ClassroomProSqliteSchema.createTableStatements) {
+          await db.execute(stmt);
+        }
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
         for (final stmt in ClassroomProSqliteSchema.createTableStatements) {
           await db.execute(stmt);
         }
@@ -524,5 +572,326 @@ class SqliteOfflineStore {
       _packagesTable.remove(packageId);
       _lessonsTable.removeWhere((_, lesson) => lesson.packageId == packageId);
     }
+  }
+
+  // ── ExamsPRO Offline Pack CRUD ──────────────────────────────────────────────
+
+  Future<void> saveExamsOfflinePack({
+    required String examId,
+    required String examName,
+    required String subjectId,
+    required String subjectName,
+    required List<Map<String, dynamic>> topics,
+    required List<Map<String, dynamic>> questions,
+  }) async {
+    final now = DateTime.now().toUtc().toIso8601String();
+    final packRow = <String, dynamic>{
+      'subject_id': subjectId,
+      'exam_id': examId,
+      'exam_name': examName,
+      'subject_name': subjectName,
+      'topics_count': topics.length,
+      'questions_count': questions.length,
+      'downloaded_at': now,
+      'sync_state': MobileSyncState.downloaded.label,
+    };
+
+    if (_db != null) {
+      await _db!.transaction((txn) async {
+        await txn.delete(
+          'exams_offline_topics',
+          where: 'subject_id = ?',
+          whereArgs: [subjectId],
+        );
+        await txn.delete(
+          'exams_offline_questions',
+          where: 'subject_id = ?',
+          whereArgs: [subjectId],
+        );
+        await txn.insert(
+          'exams_offline_packs',
+          packRow,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        for (final t in topics) {
+          final tid = (t['id'] ?? '').toString();
+          if (tid.isEmpty) continue;
+          await txn.insert(
+            'exams_offline_topics',
+            {
+              'topic_id': tid,
+              'subject_id': subjectId,
+              'name': (t['name'] ?? 'Topic').toString(),
+              'order_index': (t['orderIndex'] as num?)?.toInt() ?? 0,
+              'questions_count': (t['questions'] as num?)?.toInt() ?? 0,
+              'difficulty': (t['difficulty'] ?? 'medium').toString(),
+              'mastery': (t['mastery'] as num?)?.toInt() ?? 0,
+              'syllabus_content': t['syllabusContent']?.toString(),
+              'ai_lesson_notes': t['aiLessonNotes']?.toString(),
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+        for (final q in questions) {
+          final qid = (q['id'] ?? '').toString();
+          if (qid.isEmpty) continue;
+          final rawOpts = q['options'] is List ? q['options'] : const [];
+          await txn.insert(
+            'exams_offline_questions',
+            {
+              'question_id': qid,
+              'subject_id': subjectId,
+              'topic_id': (q['topicId'] ?? '').toString(),
+              'year': (q['year'] as num?)?.toInt(),
+              'question_type': (q['type'] ?? 'mcq').toString().toLowerCase(),
+              'body_text': (q['bodyText'] ?? q['questionText'] ?? '').toString(),
+              'body_image_url': q['bodyImageUrl']?.toString(),
+              'difficulty': q['difficulty']?.toString(),
+              'coin_reward': (q['coinReward'] as num?)?.toInt() ?? 1,
+              'explanation_standard': q['explanationStandard']?.toString(),
+              'options_json': jsonEncode(rawOpts),
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      });
+    } else {
+      _examPacksTable[subjectId] = packRow;
+      _examTopicsTable.removeWhere((_, v) => v['subject_id'] == subjectId);
+      _examQuestionsTable.removeWhere((_, v) => v['subject_id'] == subjectId);
+      for (final t in topics) {
+        final tid = (t['id'] ?? '').toString();
+        if (tid.isEmpty) continue;
+        _examTopicsTable[tid] = {
+          'topic_id': tid,
+          'subject_id': subjectId,
+          'name': (t['name'] ?? 'Topic').toString(),
+          'order_index': (t['orderIndex'] as num?)?.toInt() ?? 0,
+          'questions_count': (t['questions'] as num?)?.toInt() ?? 0,
+          'difficulty': (t['difficulty'] ?? 'medium').toString(),
+          'mastery': (t['mastery'] as num?)?.toInt() ?? 0,
+          'syllabus_content': t['syllabusContent']?.toString(),
+          'ai_lesson_notes': t['aiLessonNotes']?.toString(),
+        };
+      }
+      for (final q in questions) {
+        final qid = (q['id'] ?? '').toString();
+        if (qid.isEmpty) continue;
+        final rawOpts = q['options'] is List ? q['options'] : const [];
+        _examQuestionsTable[qid] = {
+          'question_id': qid,
+          'subject_id': subjectId,
+          'topic_id': (q['topicId'] ?? '').toString(),
+          'year': (q['year'] as num?)?.toInt(),
+          'question_type': (q['type'] ?? 'mcq').toString().toLowerCase(),
+          'body_text': (q['bodyText'] ?? q['questionText'] ?? '').toString(),
+          'body_image_url': q['bodyImageUrl']?.toString(),
+          'difficulty': q['difficulty']?.toString(),
+          'coin_reward': (q['coinReward'] as num?)?.toInt() ?? 1,
+          'explanation_standard': q['explanationStandard']?.toString(),
+          'options_json': jsonEncode(rawOpts),
+        };
+      }
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getExamsOfflinePacks() async {
+    if (_db != null) {
+      return _db!.query('exams_offline_packs', orderBy: 'downloaded_at DESC');
+    }
+    return _examPacksTable.values
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>?> getExamsOfflinePack(String subjectId) async {
+    if (_db != null) {
+      final rows = await _db!.query(
+        'exams_offline_packs',
+        where: 'subject_id = ?',
+        whereArgs: [subjectId],
+        limit: 1,
+      );
+      return rows.isEmpty ? null : rows.first;
+    }
+    final found = _examPacksTable[subjectId];
+    return found == null ? null : Map<String, dynamic>.from(found);
+  }
+
+  Future<List<Map<String, dynamic>>> getExamsOfflineTopics(
+    String subjectId,
+  ) async {
+    final List<Map<String, dynamic>> rows;
+    if (_db != null) {
+      rows = await _db!.query(
+        'exams_offline_topics',
+        where: 'subject_id = ?',
+        whereArgs: [subjectId],
+        orderBy: 'order_index ASC',
+      );
+    } else {
+      rows = _examTopicsTable.values
+          .where((e) => e['subject_id'] == subjectId)
+          .toList()
+        ..sort((a, b) => ((a['order_index'] as num?)?.toInt() ?? 0)
+            .compareTo((b['order_index'] as num?)?.toInt() ?? 0));
+    }
+
+    return rows
+        .map((r) => <String, dynamic>{
+              'id': r['topic_id'],
+              'subjectId': r['subject_id'],
+              'name': r['name'],
+              'orderIndex': r['order_index'],
+              'questions': r['questions_count'],
+              'difficulty': r['difficulty'],
+              'mastery': r['mastery'],
+              'syllabusContent': r['syllabus_content'],
+              'aiLessonNotes': r['ai_lesson_notes'],
+            })
+        .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getExamsOfflineYears(
+    String subjectId,
+  ) async {
+    final questions = await getExamsOfflineQuestions(subjectId: subjectId);
+    final countsByYear = <int, int>{};
+    for (final q in questions) {
+      final yr = (q['year'] as num?)?.toInt();
+      if (yr != null && yr > 0) {
+        countsByYear[yr] = (countsByYear[yr] ?? 0) + 1;
+      }
+    }
+    final years = countsByYear.keys.toList()..sort((a, b) => b.compareTo(a));
+    return years
+        .map((yr) => <String, dynamic>{
+              'year': yr,
+              'questions': countsByYear[yr] ?? 0,
+              'mastery': 0,
+            })
+        .toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getExamsOfflineQuestions({
+    String? subjectId,
+    String? topicId,
+    int? year,
+    String? type,
+    int limit = 0,
+  }) async {
+    final cleanType = (type ?? '').trim().toLowerCase();
+    final List<Map<String, dynamic>> rawRows;
+
+    if (_db != null) {
+      final whereParts = <String>[];
+      final whereArgs = <Object?>[];
+      if (subjectId != null && subjectId.isNotEmpty) {
+        whereParts.add('subject_id = ?');
+        whereArgs.add(subjectId);
+      }
+      if (topicId != null && topicId.isNotEmpty) {
+        whereParts.add('topic_id = ?');
+        whereArgs.add(topicId);
+      }
+      if (year != null) {
+        whereParts.add('year = ?');
+        whereArgs.add(year);
+      }
+      if (cleanType.isNotEmpty && cleanType != 'all') {
+        if (cleanType == 'mcq') {
+          whereParts.add("LOWER(question_type) IN ('mcq', 'mcqs')");
+        } else {
+          whereParts.add('LOWER(question_type) = ?');
+          whereArgs.add(cleanType);
+        }
+      }
+      rawRows = await _db!.query(
+        'exams_offline_questions',
+        where: whereParts.isEmpty ? null : whereParts.join(' AND '),
+        whereArgs: whereArgs.isEmpty ? null : whereArgs,
+        limit: limit > 0 ? limit : null,
+      );
+    } else {
+      Iterable<Map<String, dynamic>> filtered = _examQuestionsTable.values;
+      if (subjectId != null && subjectId.isNotEmpty) {
+        filtered = filtered.where((r) => r['subject_id'] == subjectId);
+      }
+      if (topicId != null && topicId.isNotEmpty) {
+        filtered = filtered.where((r) => r['topic_id'] == topicId);
+      }
+      if (year != null) {
+        filtered = filtered.where((r) => (r['year'] as num?)?.toInt() == year);
+      }
+      if (cleanType.isNotEmpty && cleanType != 'all') {
+        if (cleanType == 'mcq') {
+          filtered = filtered.where((r) {
+            final t = (r['question_type'] ?? '').toString().toLowerCase();
+            return t == 'mcq' || t == 'mcqs';
+          });
+        } else {
+          filtered = filtered.where(
+            (r) => (r['question_type'] ?? '').toString().toLowerCase() == cleanType,
+          );
+        }
+      }
+      rawRows = limit > 0 ? filtered.take(limit).toList() : filtered.toList();
+    }
+
+    return rawRows.map((r) {
+      List<dynamic> decodedOpts = const [];
+      final rawOpts = r['options_json'];
+      if (rawOpts is String && rawOpts.isNotEmpty) {
+        try {
+          final parsed = jsonDecode(rawOpts);
+          if (parsed is List) decodedOpts = parsed;
+        } catch (_) {}
+      }
+      return <String, dynamic>{
+        'id': r['question_id'],
+        'topicId': int.tryParse((r['topic_id'] ?? '').toString()) ?? r['topic_id'],
+        'type': r['question_type'],
+        'bodyText': r['body_text'],
+        'bodyImageUrl': r['body_image_url'],
+        'difficulty': r['difficulty'],
+        'year': r['year'],
+        'coinReward': r['coin_reward'],
+        'explanationStandard': r['explanation_standard'],
+        'options': decodedOpts,
+      };
+    }).toList();
+  }
+
+  Future<void> removeExamsOfflinePack(String subjectId) async {
+    if (_db != null) {
+      await _db!.transaction((txn) async {
+        await txn.delete(
+          'exams_offline_questions',
+          where: 'subject_id = ?',
+          whereArgs: [subjectId],
+        );
+        await txn.delete(
+          'exams_offline_topics',
+          where: 'subject_id = ?',
+          whereArgs: [subjectId],
+        );
+        await txn.delete(
+          'exams_offline_packs',
+          where: 'subject_id = ?',
+          whereArgs: [subjectId],
+        );
+      });
+    } else {
+      _examPacksTable.remove(subjectId);
+      _examTopicsTable.removeWhere((_, v) => v['subject_id'] == subjectId);
+      _examQuestionsTable.removeWhere((_, v) => v['subject_id'] == subjectId);
+    }
+  }
+
+  Future<List<PendingSyncOpModel>> getPendingSyncOperationsByType(
+    String operationType,
+  ) async {
+    final all = await getPendingSyncOperations();
+    return all.where((op) => op.operationType == operationType).toList();
   }
 }
