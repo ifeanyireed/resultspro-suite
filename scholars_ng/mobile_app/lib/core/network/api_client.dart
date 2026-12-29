@@ -151,7 +151,15 @@ class ApiClient {
 
   Map<String, dynamic> _decode(http.Response response) {
     final raw = response.body.isEmpty ? '{}' : response.body;
-    final decoded = jsonDecode(raw);
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } catch (_) {
+      throw ApiException(
+        response.statusCode,
+        'Unexpected server response (${response.statusCode})',
+      );
+    }
     final map =
         decoded is Map<String, dynamic> ? decoded : <String, dynamic>{'data': decoded};
     if (response.statusCode >= 200 && response.statusCode < 300) {

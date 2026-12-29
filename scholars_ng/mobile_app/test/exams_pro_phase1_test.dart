@@ -280,4 +280,15 @@ void main() {
     expect(find.text('Leaderboard'), findsOneWidget);
     expect(find.text('Arena'), findsOneWidget);
   });
+
+  test('SuiteEndpoints defaults point to deployed Render backends', () {
+    expect(
+      SuiteEndpoints.exams,
+      'https://resultspro-service-examspro.onrender.com',
+    );
+    expect(
+      SuiteEndpoints.users,
+      'https://resultspro-service-users.onrender.com',
+    );
+  });
 }

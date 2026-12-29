@@ -10,7 +10,6 @@ import '../../../../core/widgets/framer_motion.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 import '../../../exams/presentation/pages/exam_subject_browser_page.dart';
 import '../../../exams/presentation/pages/exams_arena_view.dart';
-import '../../../exams/presentation/pages/exams_cbt_runner_page.dart';
 import '../../../home/presentation/widgets/pillar_tab_bar.dart';
 import '../../../home/presentation/widgets/specialist_hub_shell.dart';
 
@@ -33,25 +32,8 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
 
   // Practice & header state
   int _coinBalance = 50;
-  List<Map<String, dynamic>> _examCategories = const [
-    {
-      'name': 'National Exams',
-      'exams': [
-        {
-          'id': 'waec',
-          'name': 'WAEC SSCE',
-          'subjects': 18,
-          'yearRange': '2010–2025',
-        },
-        {
-          'id': 'jamb',
-          'name': 'JAMB UTME',
-          'subjects': 16,
-          'yearRange': '2012–2025',
-        },
-      ],
-    },
-  ];
+  String? _catalogError;
+  List<Map<String, dynamic>> _examCategories = const [];
 
   // AI Study Assistant state
   int _aiQueryCost = 2;
@@ -75,9 +57,7 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
   @override
   void initState() {
     super.initState();
-    if (SessionContext.instance.isAuthenticated) {
-      _loadAll();
-    }
+    _loadAll();
   }
 
   @override
@@ -88,31 +68,53 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
 
   Future<void> _loadAll() async {
     if (!mounted) return;
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _catalogError = null;
+    });
     final exams = SuiteServices.instance.exams;
+    final isAuthed = SessionContext.instance.isAuthenticated;
+
+    String? catalogErr;
+    final examsFuture = exams.listExams().catchError((Object e) {
+      catalogErr = e is ApiException ? e.message : 'Unable to load exams ($e)';
+      return <String, dynamic>{};
+    });
+    final lbFuture = exams
+        .getLeaderboard(type: _leaderboardType)
+        .catchError((_) => <String, dynamic>{});
 
     final results = await Future.wait([
-      exams.getCoinBalance().catchError((_) => <String, dynamic>{}),
-      exams.listExams().catchError((_) => <String, dynamic>{}),
-      exams.getStudyAssistantDashboard().catchError((_) => <String, dynamic>{}),
-      exams.getAnalytics().catchError((_) => <String, dynamic>{}),
-      exams.getCoinHistory().catchError((_) => <String, dynamic>{}),
-      exams.getRank().catchError((_) => <String, dynamic>{}),
-      exams
-          .getLeaderboard(type: _leaderboardType)
-          .catchError((_) => <String, dynamic>{}),
+      examsFuture,
+      lbFuture,
+      if (isAuthed)
+        exams.getCoinBalance().catchError((_) => <String, dynamic>{})
+      else
+        Future.value(<String, dynamic>{}),
+      if (isAuthed)
+        exams
+            .getStudyAssistantDashboard()
+            .catchError((_) => <String, dynamic>{})
+      else
+        Future.value(<String, dynamic>{}),
+      if (isAuthed)
+        exams.getAnalytics().catchError((_) => <String, dynamic>{})
+      else
+        Future.value(<String, dynamic>{}),
+      if (isAuthed)
+        exams.getCoinHistory().catchError((_) => <String, dynamic>{})
+      else
+        Future.value(<String, dynamic>{}),
+      if (isAuthed)
+        exams.getRank().catchError((_) => <String, dynamic>{})
+      else
+        Future.value(<String, dynamic>{}),
     ]);
 
     if (!mounted) return;
 
-    // 1. Coin Balance
-    final dash = results[0];
-    final user = dash['user'] is Map ? dash['user'] as Map : const {};
-    final bal = dash['coin_balance'] ?? dash['coins'] ?? user['coin_balance'];
-    if (bal is num) _coinBalance = bal.toInt();
-
-    // 2. Exam Categories
-    final rawExams = results[1]['data'] ?? results[1]['exams'];
+    // 1. Exam Categories (public)
+    final rawExams = results[0]['data'] ?? results[0]['exams'];
     if (rawExams is List && rawExams.isNotEmpty) {
       final first = rawExams.first;
       if (first is Map && first['exams'] is List) {
@@ -131,10 +133,28 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
           }
         ];
       }
+      _catalogError = null;
+    } else if (catalogErr != null) {
+      _catalogError = catalogErr;
     }
 
-    // 3. AI Study Assistant
-    final studyDash = results[2];
+    // 2. Leaderboard (public)
+    final rawLb = results[1]['data'] ?? results[1]['users'];
+    if (rawLb is List) {
+      _leaderboard = rawLb
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+
+    // 3. Coin Balance (authenticated)
+    final dash = results[2];
+    final user = dash['user'] is Map ? dash['user'] as Map : const {};
+    final bal = dash['coin_balance'] ?? dash['coins'] ?? user['coin_balance'];
+    if (bal is num) _coinBalance = bal.toInt();
+
+    // 4. AI Study Assistant (authenticated)
+    final studyDash = results[3];
     if (studyDash['queryCost'] is num) {
       _aiQueryCost = (studyDash['queryCost'] as num).toInt();
     }
@@ -151,12 +171,12 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
           .toList();
     }
 
-    // 4. Analytics & Coin History
-    final analytics = results[3];
+    // 5. Analytics & Coin History (authenticated)
+    final analytics = results[4];
     if (analytics['stats'] is Map) {
       _analyticsStats = Map<String, dynamic>.from(analytics['stats'] as Map);
     }
-    final rawHistory = results[4]['data'] ?? results[4]['history'];
+    final rawHistory = results[5]['data'] ?? results[5]['history'];
     if (rawHistory is List) {
       _coinHistory = rawHistory
           .whereType<Map>()
@@ -164,15 +184,8 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
           .toList();
     }
 
-    // 5. Rank & Leaderboard
-    _myRank = results[5];
-    final rawLb = results[6]['data'] ?? results[6]['users'];
-    if (rawLb is List) {
-      _leaderboard = rawLb
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
-    }
+    // 6. Rank (authenticated)
+    _myRank = results[6];
 
     setState(() => _loading = false);
   }
@@ -278,14 +291,42 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
   }
 
   void _openQuickPractice() {
+    Map<String, dynamic>? targetExam;
+    for (final cat in _examCategories) {
+      final list = cat['exams'];
+      if (list is List) {
+        for (final item in list.whereType<Map>()) {
+          final m = Map<String, dynamic>.from(item);
+          if (m['isPopular'] == true) {
+            targetExam = m;
+            break;
+          }
+          targetExam ??= m;
+        }
+      }
+      if (targetExam != null && targetExam['isPopular'] == true) break;
+    }
+
+    if (targetExam == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Loading available exams...')),
+      );
+      _loadAll();
+      return;
+    }
+
+    final examId =
+        (targetExam['dbId'] ?? targetExam['id'] ?? '').toString().trim();
+    final examName =
+        (targetExam['name'] ?? targetExam['title'] ?? 'Exam').toString();
+    if (examId.isEmpty) return;
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const ExamsCbtRunnerPage(
-          title: 'Quick Practice CBT',
-          examId: 'waec',
-          subjectId: 'mathematics',
-          durationMinutes: 15,
+        builder: (_) => ExamSubjectBrowserPage(
+          examId: examId,
+          examName: examName,
         ),
       ),
     );
@@ -556,6 +597,59 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
             ),
           ),
           const SizedBox(height: 24),
+          if (_examCategories.isEmpty && _catalogError != null)
+            Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    const Icon(
+                      Icons.cloud_off_rounded,
+                      color: Color(0xFFDC2626),
+                      size: 32,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _catalogError!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: _loadAll,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (_examCategories.isEmpty && !_loading)
+            Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    const Text(
+                      'No exams loaded yet.',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _loadAll,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Refresh Exams'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ..._examCategories.map((cat) {
             final catName = (cat['name'] ?? 'Exams').toString();
             final examsList = cat['exams'] is List
@@ -578,7 +672,7 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
                 ),
                 const SizedBox(height: 10),
                 ...examsList.map((ex) {
-                  final id = (ex['id'] ?? ex['dbId'] ?? '').toString();
+                  final id = (ex['dbId'] ?? ex['id'] ?? '').toString().trim();
                   final name = (ex['name'] ?? ex['title'] ?? 'Exam').toString();
                   final subjCount = (ex['subjects'] as num?)?.toInt() ?? 0;
                   final years = (ex['yearRange'] ?? 'Past Papers').toString();
