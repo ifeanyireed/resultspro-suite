@@ -281,14 +281,14 @@ void main() {
     expect(find.text('Arena'), findsOneWidget);
   });
 
-  test('SuiteEndpoints defaults point to deployed Render backends', () {
+  test('SuiteEndpoints defaults point to deployed Vercel backends', () {
     expect(
       SuiteEndpoints.exams,
-      'https://resultspro-service-examspro.onrender.com',
+      'https://resultspro-service-examspro.vercel.app',
     );
     expect(
       SuiteEndpoints.users,
-      'https://resultspro-service-users.onrender.com',
+      'https://resultspro-service-users.vercel.app',
     );
   });
 }

@@ -6,27 +6,27 @@ class SuiteEndpoints {
 
   static const String users = String.fromEnvironment(
     'USERS_API_URL',
-    defaultValue: 'https://resultspro-service-users.onrender.com',
+    defaultValue: 'https://resultspro-service-users.vercel.app',
   );
   static const String campus = String.fromEnvironment(
     'CAMPUS_API_URL',
-    defaultValue: 'https://resultspro-service-campuspro.onrender.com',
+    defaultValue: 'https://resultspro-service-campuspro.vercel.app',
   );
   static const String classroom = String.fromEnvironment(
     'CLASSROOM_API_URL',
-    defaultValue: 'https://resultspro-service-classroompro.onrender.com',
+    defaultValue: 'https://resultspro-service-classroompro.vercel.app',
   );
   static const String results = String.fromEnvironment(
     'RESULTS_API_URL',
-    defaultValue: 'https://resultspro-service-resultspro.onrender.com',
+    defaultValue: 'https://resultspro-service-resultspro.vercel.app',
   );
   static const String tutors = String.fromEnvironment(
     'TUTORS_API_URL',
-    defaultValue: 'https://resultspro-service-tutorspro.onrender.com',
+    defaultValue: 'https://resultspro-service-tutorspro.vercel.app',
   );
   static const String exams = String.fromEnvironment(
     'EXAMS_API_URL',
-    defaultValue: 'https://resultspro-service-examspro.onrender.com',
+    defaultValue: 'https://resultspro-service-examspro.vercel.app',
   );
 }
 
