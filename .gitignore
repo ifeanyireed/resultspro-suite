@@ -56,6 +56,10 @@ control-plane
 .env*.local
 coursespro-s3-media_accessKeys (1).csv
 *_accessKeys*.csv
+*.p8
+AuthKey_*.p8
+*.p12
+*.mobileprovision
 
 # Database Files
 *.db
