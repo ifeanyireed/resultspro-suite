@@ -411,13 +411,19 @@ class _DashboardPageState extends State<DashboardPage> {
               MaterialPageRoute(builder: (_) => ProfilePage(role: widget.role)),
             ),
             borderRadius: BorderRadius.circular(20),
-            child: UserAvatar(
-              seed: SessionContext.instance.userId.isNotEmpty
-                  ? SessionContext.instance.userId
-                  : (SessionContext.instance.fullName.isNotEmpty
-                      ? SessionContext.instance.fullName
-                      : widget.role),
-              radius: 20,
+            child: ListenableBuilder(
+              listenable: SessionContext.instance,
+              builder: (context, _) {
+                return UserAvatar(
+                  avatarUrl: SessionContext.instance.avatarUrl,
+                  seed: SessionContext.instance.userId.isNotEmpty
+                      ? SessionContext.instance.userId
+                      : (SessionContext.instance.fullName.isNotEmpty
+                          ? SessionContext.instance.fullName
+                          : widget.role),
+                  radius: 20,
+                );
+              },
             ),
           ),
         ],

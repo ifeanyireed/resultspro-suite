@@ -203,6 +203,49 @@ class UsersService {
 
   Future<Map<String, dynamic>> getAccountOverview() =>
       _client.get('/api/v1/account/overview');
+
+  Future<Map<String, dynamic>> updateAccountProfile(
+          Map<String, dynamic> payload) =>
+      _client.post('/api/v1/auth/update-profile', body: payload);
+
+  Future<Map<String, dynamic>> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  }) =>
+      _client.post('/api/v1/auth/change-password', body: {
+        'old_password': oldPassword,
+        'new_password': newPassword,
+      });
+
+  Future<Map<String, dynamic>> changeEmail(String newEmail) =>
+      _client.post('/api/v1/auth/change-email', body: {
+        'new_email': newEmail,
+      });
+
+  Future<Map<String, dynamic>> setupMfa() =>
+      _client.post('/api/v1/auth/mfa/setup');
+
+  Future<Map<String, dynamic>> verifyMfa(String code) =>
+      _client.post('/api/v1/auth/mfa/verify', body: {'code': code});
+
+  Future<Map<String, dynamic>> disableMfa(String code) =>
+      _client.post('/api/v1/auth/mfa/disable', body: {'code': code});
+
+  Future<Map<String, dynamic>> logoutAllDevices() =>
+      _client.post('/api/v1/auth/logout-all');
+
+  Future<Map<String, dynamic>> cancelAccountSubscription({
+    required String subscriptionId,
+    required String source,
+    String? password,
+    String? mfaCode,
+  }) =>
+      _client.post('/api/v1/account/subscriptions/cancel', body: {
+        'subscription_id': subscriptionId,
+        'source': source,
+        if (password != null && password.isNotEmpty) 'password': password,
+        if (mfaCode != null && mfaCode.isNotEmpty) 'mfa_code': mfaCode,
+      });
 }
 
 class CampusService {
