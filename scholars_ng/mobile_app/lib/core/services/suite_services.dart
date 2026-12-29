@@ -101,6 +101,35 @@ class UsersService {
   Future<Map<String, dynamic>> signup(Map<String, dynamic> payload) =>
       _client.post('/api/v1/auth/signup', body: payload);
 
+  Future<Map<String, dynamic>> verifyEmail(String otp) =>
+      _client.post('/api/v1/auth/verify-email', body: {'otp': otp});
+
+  Future<Map<String, dynamic>> createTenant(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/tenants', body: payload);
+
+  Future<Map<String, dynamic>> assignTenantRole(
+    String tenantId, {
+    required String userId,
+    required String role,
+  }) =>
+      _client.post('/api/v1/tenants/$tenantId/roles', body: {
+        'user_id': userId,
+        'role': role,
+      });
+
+  Future<Map<String, dynamic>> linkFamilyWard({
+    required String parentUserId,
+    required String childUserId,
+    String relationshipType = 'guardian',
+    bool isEmergencyContact = true,
+  }) =>
+      _client.post('/api/v1/family/relationships', body: {
+        'parent_user_id': parentUserId,
+        'child_user_id': childUserId,
+        'relationship_type': relationshipType,
+        'is_emergency_contact': isEmergencyContact,
+      });
+
   Future<Map<String, dynamic>> forgotPassword(String email) =>
       _client.post('/api/v1/auth/forgot-password', body: {'email': email});
 

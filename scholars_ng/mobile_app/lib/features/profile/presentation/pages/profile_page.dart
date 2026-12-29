@@ -4,7 +4,9 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../auth/presentation/pages/join_school_page.dart';
 import '../../../auth/presentation/pages/login_page.dart';
+import '../../../auth/presentation/pages/school_onboarding_page.dart';
 import '../../../home/presentation/pages/dashboard_page.dart';
 import '../widgets/settings_modals.dart';
 import 'child_profile_page.dart';
@@ -363,6 +365,29 @@ class _ProfilePageState extends State<ProfilePage> {
                     },
                   ),
                 ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.add_business_outlined, color: AppColors.skyBlue),
+                title: const Text('Join Another School', style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const JoinSchoolPage()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.domain_add_outlined, color: AppColors.skyBlue),
+                title: const Text('Create a School Portal', style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SchoolOnboardingPage()),
+                  );
+                },
+              ),
             ],
           ),
         ),

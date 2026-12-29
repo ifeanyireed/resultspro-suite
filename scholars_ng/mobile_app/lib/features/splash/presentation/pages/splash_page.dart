@@ -5,7 +5,7 @@ import 'package:school_hub_flutter/core/session/session_context.dart';
 import 'package:school_hub_flutter/core/theme/app_colors.dart';
 import 'package:school_hub_flutter/core/widgets/scroll_reveal.dart';
 import 'package:school_hub_flutter/features/home/presentation/pages/dashboard_page.dart';
-import 'package:school_hub_flutter/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:school_hub_flutter/features/auth/presentation/pages/login_page.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -21,6 +21,62 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
   // Use a very large number for infinite-like scrolling
   static const int _virtualItemCount = 10000;
   late int _currentPage;
+  int _activeTipIndex = 0;
+
+  static const List<Map<String, String>> _tips = [
+    {
+      'title': 'Live School Bus Tracking',
+      'subtitle': 'Follow your child’s bus route, stops, and arrival ETAs in real time.',
+    },
+    {
+      'title': 'Instant Results & Scratch Cards',
+      'subtitle': 'Check term scores, broadsheets, and verify 12-digit PINs in seconds.',
+    },
+    {
+      'title': 'Offline NERDC Study Packs',
+      'subtitle': 'Download lessons and study anywhere — even with zero internet.',
+    },
+    {
+      'title': 'Smart SRS Flashcards & Quizzes',
+      'subtitle': 'Master tough topics faster with spaced repetition and instant feedback.',
+    },
+    {
+      'title': 'Book Verified TutorsPRO Mentors',
+      'subtitle': 'Get 1-on-1 help for weak subjects with flexible hourly blocks.',
+    },
+    {
+      'title': 'Seamless School Fee Payments',
+      'subtitle': 'View pending invoices and pay tuition securely via Paystack.',
+    },
+    {
+      'title': 'Direct Parent–Teacher Messaging',
+      'subtitle': 'Chat directly with teachers and school admins in one organized inbox.',
+    },
+    {
+      'title': 'Campus Community Feeds',
+      'subtitle': 'Stay updated on school news, events, achievements, and galleries.',
+    },
+    {
+      'title': 'WAEC, JAMB & NECO CBT Prep',
+      'subtitle': 'Practice timed mock exams, earn coins, and track your readiness.',
+    },
+    {
+      'title': 'One-Tap Attendance Rollcall',
+      'subtitle': 'Teachers mark class attendance and sync records straight to CampusPRO.',
+    },
+    {
+      'title': 'AI Marksheet OCR & Audit',
+      'subtitle': 'Snap paper marksheets, review extracted scores, and sync with confidence.',
+    },
+    {
+      'title': 'Student Campus Services',
+      'subtitle': 'Request hostel exeats, clinic visits, library books, and facility repairs.',
+    },
+    {
+      'title': 'Smart Reminders & Emergency SOS',
+      'subtitle': 'Never miss a fee due date or event, with one-tap campus SOS alerts.',
+    },
+  ];
 
   final List<String> _photos = [
     'assets/images/photo01.jpeg',
@@ -54,6 +110,7 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
     
     // Auto-scroll timer
     _timer = Timer.periodic(const Duration(seconds: 3), (Timer timer) {
+      if (!mounted) return;
       _currentPage++;
 
       if (_pageController.hasClients) {
@@ -122,40 +179,81 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                         child: Image.asset('assets/images/logo.png'),
                       ),
                     ),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // School Name - Rebranded
-                    const ScrollReveal(
-                      delay: Duration(milliseconds: 200),
-                      child: Text(
-                        'ScholarsNG',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 72, 
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          letterSpacing: -4,
-                          height: 0.9,
-                        ),
-                      ),
-                    ),
-                    
-                    const ScrollReveal(
-                      delay: Duration(milliseconds: 400),
-                      child: Text(
-                        'BY RESULTSPRO',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white70,
-                          letterSpacing: 4,
+
+                    const SizedBox(height: 28),
+
+                    // Sliding App Tips synchronized with carousel
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 28),
+                      child: SizedBox(
+                        height: 84,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 550),
+                          transitionBuilder: (child, animation) {
+                            final slideAnimation = Tween<Offset>(
+                              begin: const Offset(0.35, 0),
+                              end: Offset.zero,
+                            ).animate(CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutCubic,
+                            ));
+                            return FadeTransition(
+                              opacity: animation,
+                              child: SlideTransition(
+                                position: slideAnimation,
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: Column(
+                            key: ValueKey<int>(_activeTipIndex),
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                _tips[_activeTipIndex]['title']!,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black26,
+                                      blurRadius: 8,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _tips[_activeTipIndex]['subtitle']!,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                  height: 1.35,
+                                  shadows: const [
+                                    Shadow(
+                                      color: Colors.black26,
+                                      blurRadius: 6,
+                                      offset: Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
 
-                    const SizedBox(height: 60),
+                    const SizedBox(height: 20),
 
                     // Auto-Scrolling Photo Gallery (Infinite Loop)
                     ScrollReveal(
@@ -166,7 +264,10 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                           controller: _pageController,
                           itemCount: _virtualItemCount,
                           onPageChanged: (index) {
-                            _currentPage = index;
+                            setState(() {
+                              _currentPage = index;
+                              _activeTipIndex = index % _tips.length;
+                            });
                           },
                           itemBuilder: (context, index) {
                             final photoIndex = index % _photos.length;
@@ -246,7 +347,7 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => const OnboardingPage(),
+                                  builder: (context) => const LoginPage(),
                                 ),
                               );
                             },

@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 import 'forgot_password_page.dart';
 import 'sign_up_page.dart';
+import 'verify_email_page.dart';
 import '../../../home/presentation/pages/dashboard_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -189,8 +190,28 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       await _completeAuthenticatedNavigation(resp);
     } on ApiException catch (e) {
       if (!mounted) return;
+      final isUnverified = e.statusCode == 403 &&
+          e.message.toLowerCase().contains('verify');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
+        SnackBar(
+          content: Text(e.message),
+          action: isUnverified
+              ? SnackBarAction(
+                  label: 'Verify',
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => VerifyEmailPage(
+                          email: email,
+                          password: password,
+                        ),
+                      ),
+                    );
+                  },
+                )
+              : null,
+        ),
       );
     } catch (e) {
       if (!mounted) return;
