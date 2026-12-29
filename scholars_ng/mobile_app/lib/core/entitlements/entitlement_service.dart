@@ -21,6 +21,115 @@ class EntitlementService {
   final UsersService _users;
   final SessionContext _session;
 
+  /// Middleware resolver: looks up active tenant modules, tenant subscription,
+  /// and user account subscriptions before loading the dashboard.
+  Future<Set<String>> resolveSubscribedModules() async {
+    if (!_session.isAuthenticated) {
+      return _session.enabledModules;
+    }
+    try {
+      final tenantFuture = _session.tenantId.isNotEmpty
+          ? _users
+              .getTenant(_session.tenantId)
+              .catchError((_) => <String, dynamic>{})
+          : Future.value(<String, dynamic>{});
+      final subFuture = _session.tenantId.isNotEmpty
+          ? _users
+              .getTenantSubscription(_session.tenantId)
+              .catchError((_) => <String, dynamic>{})
+          : Future.value(<String, dynamic>{});
+      final accountFuture = _users
+          .getAccountOverview()
+          .catchError((_) => <String, dynamic>{});
+
+      final results =
+          await Future.wait([tenantFuture, subFuture, accountFuture]);
+      final tenantResp = results[0];
+      final subResp = results[1];
+      final accountResp = results[2];
+
+      final resolved = <String>{};
+
+      // 1. Tenant enabled_modules
+      final tenantData = tenantResp['data'] is Map<String, dynamic>
+          ? tenantResp['data'] as Map<String, dynamic>
+          : tenantResp;
+      final tenantModules = SessionContext.parseEnabledModules(
+        tenantData['enabled_modules'] ?? tenantResp['enabled_modules'],
+      );
+      if (tenantModules != null) {
+        resolved.addAll(tenantModules);
+      }
+
+      // 2. Tenant active subscription modules
+      final subData = subResp['data'] is Map<String, dynamic>
+          ? subResp['data'] as Map<String, dynamic>
+          : subResp;
+      final subStatus =
+          (subData['status'] ?? subResp['status'] ?? '').toString().toUpperCase();
+      final subActive = subStatus.isEmpty ||
+          subStatus == 'ACTIVE' ||
+          subStatus == 'TRIAL' ||
+          subStatus == 'TRIALING';
+      if (subActive) {
+        final subModules = SessionContext.parseEnabledModules(
+          subData['enabled_modules'] ??
+              subData['modules'] ??
+              subData['active_modules'] ??
+              subResp['modules'],
+        );
+        if (subModules != null) {
+          resolved.addAll(subModules);
+        }
+      }
+
+      // 3. Individual / account-level subscriptions (e.g. EXAMSPRO, TUTORSPRO)
+      final accData = accountResp['data'] is Map<String, dynamic>
+          ? accountResp['data'] as Map<String, dynamic>
+          : accountResp;
+      final accModules = SessionContext.parseEnabledModules(
+        accData['enabled_modules'] ??
+            accData['active_modules'] ??
+            accData['modules'],
+      );
+      if (accModules != null) {
+        resolved.addAll(accModules);
+      }
+      final subsList = accData['subscriptions'] ?? accData['entitlements'];
+      if (subsList is List) {
+        for (final item in subsList) {
+          if (item is Map) {
+            final status =
+                (item['status'] ?? 'ACTIVE').toString().toUpperCase();
+            if (status == 'ACTIVE' ||
+                status == 'TRIAL' ||
+                status == 'TRIALING') {
+              final mod =
+                  (item['app_module'] ?? item['module'] ?? item['suite'] ?? '')
+                      .toString()
+                      .trim()
+                      .toUpperCase();
+              if (mod.isNotEmpty) resolved.add(mod);
+            }
+          }
+        }
+      }
+
+      if (resolved.isNotEmpty) {
+        _session.updateSession(
+          enabledModules: resolved,
+          entitlementsHydrated: true,
+        );
+        await _session.persistToStorage();
+      } else {
+        _session.updateSession(entitlementsHydrated: true);
+      }
+    } catch (_) {
+      // Keep cached/default modules when offline
+    }
+    return _session.enabledModules;
+  }
+
   /// Refreshes `tenants.enabled_modules` for the active tenant and persists it.
   Future<Set<String>> refreshTenantModules() async {
     if (!_session.isAuthenticated || _session.tenantId.isEmpty) {

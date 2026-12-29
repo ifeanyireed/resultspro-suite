@@ -131,7 +131,8 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
   Future<void> _bootstrapSession() async {
     final restored = await SessionContext.instance.restoreFromStorage();
     if (!restored || !mounted) return;
-    unawaited(EntitlementService.instance.refreshTenantModules());
+    await EntitlementService.instance.resolveSubscribedModules();
+    if (!mounted) return;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(

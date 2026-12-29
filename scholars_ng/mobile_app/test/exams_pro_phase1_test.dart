@@ -8,6 +8,7 @@ import 'package:school_hub_flutter/core/network/api_client.dart';
 import 'package:school_hub_flutter/core/services/suite_services.dart';
 import 'package:school_hub_flutter/core/session/session_context.dart';
 import 'package:school_hub_flutter/features/exams/presentation/pages/exams_cbt_runner_page.dart';
+import 'package:school_hub_flutter/features/home/presentation/pages/dashboard_page.dart';
 import 'package:school_hub_flutter/features/student/presentation/pages/exam_center_page.dart';
 
 void main() {
@@ -128,5 +129,116 @@ void main() {
     await tester.tap(find.text('4'));
     await tester.pump();
     expect(find.text('Check Answer'), findsOneWidget);
+  });
+
+  test('ExamsService Phase 2 Arena & UsersService SSO routes match contracts', () async {
+    final paths = <String>[];
+    final session = SessionContext.forTest()..updateSession(accessToken: 'jwt');
+    final mockHttp = MockClient((req) async {
+      paths.add('${req.method} ${req.url.path}');
+      return http.Response(jsonEncode({'ok': true}), 200);
+    });
+
+    final client = ApiClient(baseUrl: 'https://exams.test', httpClient: mockHttp, session: session);
+    final exams = ExamsService(client);
+    final users = UsersService(client);
+
+    await exams.getActiveBattles();
+    await exams.getBattleHistory();
+    await exams.createBotBattle(subjectId: 'mathematics', stake: 10);
+    await exams.joinBattleQueue(subjectId: 'english', stake: 25);
+    await exams.createBattle({'subjectId': 'physics', 'stake': 10});
+    await exams.joinBattle('b-1');
+    await exams.getCurrentTournament();
+    await exams.registerForTournament('t-1');
+    await exams.getTournamentRankings('t-1');
+    await exams.getActiveLiveRooms();
+    await exams.joinLiveRoom('r-1');
+    await users.createSsoCode();
+    await users.getAccountOverview();
+
+    expect(paths, [
+      'GET /api/battles/active',
+      'GET /api/battles/history',
+      'POST /api/battles/create-bot',
+      'POST /api/battles/queue',
+      'POST /api/battles/create',
+      'POST /api/battles/join/b-1',
+      'GET /api/tournaments/current',
+      'POST /api/battles/tournament/register/t-1',
+      'GET /api/tournaments/t-1/rankings',
+      'GET /api/live/active',
+      'POST /api/live/join/r-1',
+      'POST /api/v1/auth/sso-code',
+      'GET /api/v1/account/overview',
+    ]);
+  });
+
+  testWidgets('ExamCenterPage shows Arena subtab and Buy Coins action', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ExamCenterPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buy Coins'), findsOneWidget);
+    await tester.tap(find.text('Arena'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1v1 Battle Arena'), findsOneWidget);
+    expect(find.text('Battle AI Bot'), findsOneWidget);
+    expect(find.text('1v1 Queue'), findsOneWidget);
+    expect(find.text('Live Quiz Rooms'), findsOneWidget);
+  });
+
+  testWidgets('Student DashboardPage gates bottom nav by subscribed modules including Exams', (tester) async {
+    const allModules = {
+      'CAMPUSPRO',
+      'CLASSROOMPRO',
+      'RESULTSPRO',
+      'TUTORSPRO',
+      'PUZZLEPRO',
+      'EXAMSPRO',
+    };
+    addTearDown(() {
+      SessionContext.instance.updateSession(
+        enabledModules: allModules,
+        entitlementsHydrated: false,
+      );
+    });
+
+    // 1. Default modules include EXAMSPRO -> Exams tab visible
+    SessionContext.instance.updateSession(
+      enabledModules: allModules,
+      entitlementsHydrated: true,
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: DashboardPage(role: 'Student'),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Exams'), findsOneWidget);
+    expect(find.text('Classroom'), findsOneWidget);
+
+    // 2. Restrict to CAMPUSPRO + EXAMSPRO -> Classroom/Results hidden, Exams visible
+    SessionContext.instance.updateSession(
+      enabledModules: {'CAMPUSPRO', 'EXAMSPRO'},
+      entitlementsHydrated: true,
+    );
+    await tester.pump();
+    expect(find.text('Exams'), findsOneWidget);
+    expect(find.text('Classroom'), findsNothing);
+    expect(find.text('Results'), findsNothing);
+
+    // 3. Restrict to CAMPUSPRO + CLASSROOMPRO -> Exams hidden
+    SessionContext.instance.updateSession(
+      enabledModules: {'CAMPUSPRO', 'CLASSROOMPRO'},
+      entitlementsHydrated: true,
+    );
+    await tester.pump();
+    expect(find.text('Exams'), findsNothing);
+    expect(find.text('Classroom'), findsOneWidget);
   });
 }

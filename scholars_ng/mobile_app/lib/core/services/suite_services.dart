@@ -197,6 +197,12 @@ class UsersService {
 
   Future<Map<String, dynamic>> onboardAgent(Map<String, dynamic> payload) =>
       _client.post('/api/v1/public/agents/onboard', body: payload);
+
+  Future<Map<String, dynamic>> createSsoCode() =>
+      _client.post('/api/v1/auth/sso-code');
+
+  Future<Map<String, dynamic>> getAccountOverview() =>
+      _client.get('/api/v1/account/overview');
 }
 
 class CampusService {
@@ -549,4 +555,50 @@ class ExamsService {
 
   Future<Map<String, dynamic>> getCoinHistory() =>
       _client.get('/api/user/coin-history');
+
+  // ── Phase 2: Battle Arena, Tournaments & Live Quiz Rooms ────────────────────
+  Future<Map<String, dynamic>> getActiveBattles() =>
+      _client.get('/api/battles/active');
+
+  Future<Map<String, dynamic>> getBattleHistory() =>
+      _client.get('/api/battles/history');
+
+  Future<Map<String, dynamic>> createBotBattle({
+    required String subjectId,
+    int stake = 10,
+  }) =>
+      _client.post(
+        '/api/battles/create-bot',
+        body: {'subjectId': subjectId, 'stake': stake},
+      );
+
+  Future<Map<String, dynamic>> joinBattleQueue({
+    required String subjectId,
+    int stake = 10,
+  }) =>
+      _client.post(
+        '/api/battles/queue',
+        body: {'subjectId': subjectId, 'stake': stake},
+      );
+
+  Future<Map<String, dynamic>> createBattle(Map<String, dynamic> payload) =>
+      _client.post('/api/battles/create', body: payload);
+
+  Future<Map<String, dynamic>> joinBattle(String battleId) =>
+      _client.post('/api/battles/join/$battleId');
+
+  Future<Map<String, dynamic>> getCurrentTournament() =>
+      _client.get('/api/tournaments/current');
+
+  Future<Map<String, dynamic>> registerForTournament(String tournamentId) =>
+      _client.post('/api/battles/tournament/register/$tournamentId');
+
+  Future<Map<String, dynamic>> getTournamentRankings(String tournamentId) =>
+      _client.get('/api/tournaments/$tournamentId/rankings');
+
+  Future<Map<String, dynamic>> getActiveLiveRooms() =>
+      _client.get('/api/live/active');
+
+  Future<Map<String, dynamic>> joinLiveRoom(String roomId) =>
+      _client.post('/api/live/join/$roomId');
 }

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
@@ -6,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/framer_motion.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 import '../../../exams/presentation/pages/exam_subject_browser_page.dart';
+import '../../../exams/presentation/pages/exams_arena_view.dart';
 import '../../../exams/presentation/pages/exams_cbt_runner_page.dart';
 
 class ExamCenterPage extends StatefulWidget {
@@ -241,6 +244,31 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
     }
   }
 
+  Future<void> _openBuyCoins() async {
+    String url = 'https://exams.resultspro.ng/shop';
+    if (SessionContext.instance.isAuthenticated) {
+      try {
+        final sso = await SuiteServices.instance.users.createSsoCode();
+        final code = (sso['code'] ?? sso['sso_code'] ?? '').toString();
+        if (code.isNotEmpty) {
+          url = '$url?sso_code=${Uri.encodeComponent(code)}';
+        }
+      } catch (_) {
+        // Fallback to direct shop URL
+      }
+    }
+    if (!mounted) return;
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Redirecting to ExamsPRO Web Shop to buy coins...'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
+
   void _openQuickPractice() {
     Navigator.push(
       context,
@@ -267,8 +295,14 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
               actions: [
                 Padding(
                   padding: const EdgeInsets.only(right: 14),
-                  child: Chip(
+                  child: ActionChip(
+                    onPressed: _openBuyCoins,
                     backgroundColor: Colors.white.withValues(alpha: 0.18),
+                    avatar: const Icon(
+                      Icons.add_circle_outline_rounded,
+                      color: Color(0xFFFDE68A),
+                      size: 16,
+                    ),
                     label: Text(
                       '$_coinBalance Coins',
                       style: const TextStyle(
@@ -295,6 +329,11 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
                   _buildAiTutorTab(),
                   _buildAnalyticsTab(),
                   _buildLeaderboardTab(),
+                  ExamsArenaView(
+                    coinBalance: _coinBalance,
+                    onBuyCoins: _openBuyCoins,
+                    onRefreshParent: _loadAll,
+                  ),
                 ],
               ),
             ),
@@ -305,7 +344,7 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
   }
 
   Widget _buildSubtabBar() {
-    const tabs = ['Practice', 'AI Tutor', 'Analytics', 'Leaderboard'];
+    const tabs = ['Practice', 'AI Tutor', 'Analytics', 'Leaderboard', 'Arena'];
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -374,12 +413,40 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
                           ),
                         ),
                       ),
-                      Text(
-                        '$_coinBalance Coins',
-                        style: const TextStyle(
-                          color: Color(0xFFFDE68A),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
+                      InkWell(
+                        onTap: _openBuyCoins,
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$_coinBalance Coins',
+                                style: const TextStyle(
+                                  color: Color(0xFFFDE68A),
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Buy Coins',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: Colors.white70,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],

@@ -820,6 +820,10 @@ class _StudentHomeViewState extends State<StudentHomeView> {
       );
     }
 
+    if (tabIndex == 5) {
+      return const ExamCenterPage(embedded: true);
+    }
+
     final gpa = asDouble(metrics['average_gpa']).toStringAsFixed(2);
     final best = (results['best_subject'] ?? 'Published term broadsheets').toString();
     return SpecialistHubShell(
