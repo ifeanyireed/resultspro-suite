@@ -1,8 +1,8 @@
 # Scholars.ng / ResultsPRO Suite — Interactive Frontend Test Report (Phase Four)
 
-**Last Updated:** 2026-12-11  
-**Target Environment:** Production (`*.scholars.ng`, `app.resultspro.ng`, `classroom.resultspro.ng`, `tutors.resultspro.ng`, `games.resultspro.ng`)  
-**Status:** `IN PROGRESS` — `FT-001`–`FT-007` `PASSED`; `FT-008` (`puzzlepro`) & `FT-009` (`admin`) pending developer run
+**Last Updated:** 2026-12-29  
+**Target Environment:** Production (`*.scholars.ng`, `app.resultspro.ng`, `classroom.resultspro.ng`, `tutors.resultspro.ng`, `games.resultspro.ng`, `exams.resultspro.ng`, Flutter Mobile)  
+**Status:** `IN PROGRESS` — `FT-001`–`FT-007` `PASSED`; `FT-008`–`FT-011` pending developer run (incl. paired Desktop + Mobile batches)
 
 ---
 
@@ -19,6 +19,8 @@
 | `FT-007` | `tutorspro` | Public Directory, Auth & Support/Legal Footer Pages | `PASSED` | Verified by developer in browser (`/tutors`, `/login`, `/support`, `/terms`, `/privacy`). Note: `BUG-015` & `BUG-016` remain open for `/parent/login` and slow-network cookie race. |
 | `FT-008` | `puzzlepro` | Landing Page, Code Studio (`/studio`), Auth & Legal Pages | `PENDING` | Verifies `/`, `/studio`, `/about`, `/codes`, `/schools`, `/families`, `/contact`, `/privacy`, `/terms` |
 | `FT-009` | `admin` | Super-Admin Login, Auth & Overview Telemetry | `PENDING` | Verifies `/login` (`ResultsPRO Edu Suite`) and `/overview` |
+| `FT-010` | `scholars_ng/web_app, scholars_ng/mobile_app` | Side-by-Side Subscription Middleware & Modular Bottom Nav (`Exams` Tab) | `PENDING` | Verify `EntitlementService.resolveSubscribedModules()` hides unsubscribed suites on both Desktop and Mobile and shows Student `Exams` tab only when `EXAMSPRO` is subscribed |
+| `FT-011` | `examspro, scholars_ng/mobile_app` | Side-by-Side Student ExamsPRO Hub, Battle Arena & iOS Buy Coins Web Redirect | `PENDING` | Verify 5-tab mobile `ExamCenterPage` (`Practice`, `AI Tutor`, `Analytics`, `Leaderboard`, `Arena`) parity with `exams.resultspro.ng`, coin/rank sync, and iOS `Buy Coins` SSO redirect to `https://exams.resultspro.ng/shop` |
 
 ---
 
@@ -43,3 +45,10 @@
 - **FT-007 (`PASSED`):** `tutorspro` (`https://tutors.resultspro.ng` or `:4004`) — Public directory (`/tutors`), `/login`, `/support`, `/terms`, `/privacy`.
 - **FT-008 (`PENDING`):** `puzzlepro` (`https://games.resultspro.ng` or `:4005`) — Public landing (`/`), Code Studio (`/studio`), `/codes`, `/schools`, `/families`, `/about`, `/contact`, `/privacy`, `/terms`.
 - **FT-009 (`PENDING`):** `admin` (`:4006`) — Login (`/login`) with `ResultsPRO Edu Suite` branding and `/overview` dashboard telemetry load.
+
+---
+
+## Batch 4 — Side-by-Side Desktop + Mobile Parity (`PENDING`)
+
+- **FT-010 (`PENDING`):** `scholars_ng/web_app` + `scholars_ng/mobile_app` — Sign into the same tenant/student account on Desktop and Mobile; confirm `EntitlementService.resolveSubscribedModules()` gates unsubscribed modular suites before `DashboardPage` renders and exposes the Student `Exams` bottom nav tab only when `EXAMSPRO` is subscribed.
+- **FT-011 (`PENDING`):** `examspro` (`https://exams.resultspro.ng`) + `scholars_ng/mobile_app` — Verify all 5 `ExamCenterPage` tabs (`Practice`, `AI Tutor`, `Analytics`, `Leaderboard`, `Arena`), coin/rank sync, and iOS App Store 3.1.1 **Buy Coins** SSO redirect to `https://exams.resultspro.ng/shop`.

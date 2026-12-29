@@ -112,3 +112,10 @@
 | `puzzlepro` | **PASS** (`EXIT:0`) | Present (`2112` bytes) | **PASS** |
 | `coursespro` | **PASS** (`EXIT:0`) | Present (`2178` bytes) | **PASS** |
 | `examspro` | **PASS** (`EXIT:0`) | Present (`2132` bytes) | **PASS** |
+
+### 7.3 Flutter Mobile App (`scholars_ng/mobile_app`, `dev` HEAD `1b112d60`, 2026-12-29)
+
+| Check / Suite | Command | Result | Details / Evidence |
+| :--- | :--- | :--- | :--- |
+| Static Analysis | `flutter analyze --no-fatal-infos --no-fatal-warnings ...` | **PASS** (`0` errors) | Verified `suite_services.dart`, `session_context.dart`, `entitlement_service.dart`, `splash_page.dart`, `features/exams/`, `exam_center_page.dart`, `dashboard_page.dart`, `student_home_view.dart`, `exams_pro_phase1_test.dart`. |
+| Core, Wiring, ExamsPRO & Dashboard Tests | `flutter test test/core_phase1_test.dart test/phase2_wiring_test.dart test/exams_pro_phase1_test.dart test/dashboard_rework_test.dart` | **PASS (`34/34`)** | Covers ExamsPRO Phase 1 & 2 routes, `ExamsArenaView`, iOS Buy Coins web redirect, `EntitlementService.resolveSubscribedModules()`, subscription-gated `DashboardPage` bottom nav with Student `Exams` tab, and all 6 role dashboards (`BUG-008` resolved). |

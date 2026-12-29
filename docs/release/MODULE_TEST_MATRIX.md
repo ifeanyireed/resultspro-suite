@@ -1,6 +1,6 @@
 # Scholars.ng / ResultsPRO Suite — Module & Task Progress Tracker
 
-**Last Updated:** 2026-12-27  
+**Last Updated:** 2026-12-29  
 **Scope:** All in-scope web apps, `service_voiceai`, `scholars_ng/mobile_app`, and standalone `coursespro` (`examspro` and `coursespro` remain excluded from the CampusPRO integration matrix per developer directive).  
 **Playbooks:** See `.agents/skills/qa-orchestrator/references/*.md` for exhaustive sub-tab, modal, and API test steps per module.  
 **Status Legend:** `PASSED` | `FAILED` | `BLOCKED` | `PENDING`
@@ -20,7 +20,7 @@
 | 7. `puzzlepro` | 6 | 0 | 0 | 6 |
 | 8. `service_voiceai` | 3 | 0 | 0 | 3 |
 | 9. `admin` | 8 | 0 | 0 | 8 |
-| 10. `scholars_ng/mobile_app` | 7 | 0 | 7 | 0 |
+| 10. `scholars_ng/mobile_app` | 8 | 0 | 0 | 8 |
 | 11. `coursespro` | 5 | 0 | 0 | 5 |
 
 ---
@@ -163,17 +163,18 @@
 
 ---
 
-## 10. `scholars_ng/mobile_app` (Flutter — 50 Screens)
+## 10. `scholars_ng/mobile_app` (Flutter — Side-by-Side with Desktop Web)
 
 | Task ID | Module / Area | Screens (`lib/features/*/presentation/pages/*`) | Performable Tasks to Verify | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `MB-01` | Splash, Onboarding & Auth (`MOD-00`) | `splash_page`, `onboarding_page`, `school_selection_page`, `login_page`, `sign_up_page`, `forgot_password_page` | Blocked on `BUG-008` (`flutter analyze` / `flutter test` verification outside sandbox) | `BLOCKED` |
-| `MB-02` | Home, Profile, Community & Notifications (`MOD-00`, `MOD-05`) | `dashboard_page`, `profile_page`, `child_profile_page`, `community_page`, `notifications_page` | Blocked on `BUG-008` (5-tab role-adaptive shell & `hasModule` gating) | `BLOCKED` |
-| `MB-03` | Student Modules (`MOD-01`–`MOD-03`, `MOD-06`) | `my_learning_page`, `offline_packs_page`, `flashcards_page`, `quizzes_page`, `topic_mastery_page`, `timetable_page`, `campus_services_page`, `my_results_page`, `scratch_card_page`, `assignments_page`, `exam_center_page`, `ai_lab_page`, `coding_academy_page`, `projects_portfolio_page`, `competitions_page`, `achievements_page`, `leaderboards_page` | Blocked on `BUG-008` (incl. `SCR-103`, `SCR-108` 4 modals, `SCR-202`–`SCR-207`, `SCR-302`, `SCR-601`) | `BLOCKED` |
-| `MB-04` | Teacher Modules (`MOD-01`–`MOD-03`) | `class_management_page`, `attendance_register_page`, `assignment_manager_page`, `assessment_manager_page`, `results_manager_page`, `ai_marksheet_ocr_page`, `resource_library_page` | Blocked on `BUG-008` (incl. `SCR-304` AI Marksheet OCR -> `RESULTSPRO_OCR_MARKSHEET` sync) | `BLOCKED` |
-| `MB-05` | Parent & Admin Modules (`MOD-01`, `MOD-03`) | Parent: `academic_progress_page`, `assessments_page`, `classroom_activity_page`, `fee_management_page`, `transport_tracking_page`, `future_skills_page`, `parent_messaging_page`, `chat_page`, `new_chat_page`; Admin: `student_management_page`, `staff_management_page`, `events_management_page`, `communication_center_page`, `reports_analytics_page`, `subscription_billing_page`, `school_settings_page` | Blocked on `BUG-008` | `BLOCKED` |
-| `MB-06` | Mobile TutorsPRO Suite (`MOD-04`) | `tutor_marketplace_page`, `tutor_profile_page`, `tutor_booking_page`, `tutor_sessions_page`, `tutor_availability_page`, `tutor_earnings_page`, `tutor_onboarding_page`, `school_tutor_roster_page` | Blocked on `BUG-008` (`SCR-401`–`SCR-408` marketplace, booking, calendar, earnings & school roster) | `BLOCKED` |
-| `MB-07` | Offline SQLite Store & Sync Engine | `SqliteOfflineStore`, `MobileSyncEngine`, `api_client.dart` | Blocked on `BUG-008` (6-table SQLite schema, disk `.webp` assets, idempotent `POST /api/sync/push` & `revoked_pack_ids` purge) | `BLOCKED` |
+| `MB-01` | Splash, Onboarding & Auth (`MOD-00`) | `splash_page`, `onboarding_page`, `school_selection_page`, `login_page`, `sign_up_page`, `forgot_password_page` | Side-by-side with Desktop auth: verify `SplashPage` session restore, TOTP MFA challenge, Termii SMS OTP, `EntitlementService.resolveSubscribedModules()` pre-dashboard middleware (`BUG-008` fixed) | `PENDING` |
+| `MB-02` | Home, Profile, Community & Notifications (`MOD-00`, `MOD-05`) | `dashboard_page`, `profile_page`, `child_profile_page`, `community_page`, `notifications_page` | Side-by-side with Desktop portals: verify subscription-gated modular bottom nav (incl. Student `Exams` tab only when `EXAMSPRO` is active), workspace/role switching, `agent@scholars.ng` & `tutor@scholars.ng`, SOS & live notices | `PENDING` |
+| `MB-03` | Student Modules (`MOD-01`–`MOD-03`) | `my_learning_page`, `offline_packs_page`, `flashcards_page`, `quizzes_page`, `topic_mastery_page`, `timetable_page`, `campus_services_page`, `my_results_page`, `scratch_card_page`, `assignments_page`, `ai_lab_page`, `coding_academy_page`, `projects_portfolio_page`, `competitions_page`, `achievements_page`, `leaderboards_page` | Side-by-side with Student web portal: verify `SCR-103`, `SCR-108` 4 modals, `SCR-202`–`SCR-207`, `SCR-302` scratch card, and enrichment quick-access strip | `PENDING` |
+| `MB-04` | Teacher Modules (`MOD-01`–`MOD-03`) | `class_management_page`, `attendance_register_page`, `assignment_manager_page`, `assessment_manager_page`, `results_manager_page`, `ai_marksheet_ocr_page`, `resource_library_page` | Side-by-side with Teacher web portal: verify roll-call, results entry, and `SCR-304` AI Marksheet OCR -> `RESULTSPRO_OCR_MARKSHEET` sync | `PENDING` |
+| `MB-05` | Parent & Admin Modules (`MOD-01`, `MOD-03`) | Parent: `academic_progress_page`, `assessments_page`, `classroom_activity_page`, `fee_management_page`, `transport_tracking_page`, `future_skills_page`, `parent_messaging_page`, `chat_page`, `new_chat_page`; Admin: `student_management_page`, `staff_management_page`, `events_management_page`, `communication_center_page`, `reports_analytics_page`, `subscription_billing_page`, `school_settings_page` | Side-by-side with Parent/Admin web portals: verify Paystack fee checkout, transport map, messaging, Principal Pulse & Bursary gauge, and live module billing status | `PENDING` |
+| `MB-06` | Mobile TutorsPRO Suite (`MOD-04`) | `tutor_marketplace_page`, `tutor_profile_page`, `tutor_booking_page`, `tutor_sessions_page`, `tutor_availability_page`, `tutor_earnings_page`, `tutor_onboarding_page`, `school_tutor_roster_page` | Side-by-side with `tutors.resultspro.ng`: verify `SCR-401`–`SCR-408` marketplace, booking, calendar, earnings, `tutor@scholars.ng`, and school roster | `PENDING` |
+| `MB-07` | Offline SQLite Store & Sync Engine | `SqliteOfflineStore`, `MobileSyncEngine`, `api_client.dart` | Verify 6-table SQLite schema, disk `.webp` assets, idempotent `POST /api/sync/push` & `revoked_pack_ids` purge reflected on Desktop ClassroomPRO | `PENDING` |
+| `MB-08` | Student ExamsPRO Hub, Battle Arena & iOS Buy Coins Redirect (`MOD-06`) | `exam_center_page`, `exam_subject_browser_page`, `exams_cbt_runner_page`, `exams_arena_view` | Side-by-side with `exams.resultspro.ng`: verify 5 tabs (`Practice`, `AI Tutor`, `Analytics`, `Leaderboard`, `Arena`), past questions CBT runner + `-3` coin hint, Bot/1v1 Queue, Tournaments, Live Quiz Rooms, and iOS App Store 3.1.1 Buy Coins SSO redirect to `https://exams.resultspro.ng/shop` | `PENDING` |
 
 ---
 
