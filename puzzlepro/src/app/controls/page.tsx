@@ -19,7 +19,7 @@ import {
   sendForgotPasswordCode,
   resetPasswordWithCode,
 } from '@/services/api';
-import { authenticateUser } from '@/services/rbac';
+import { authenticateUser, completeMfaLogin } from '@/services/rbac';
 import { clearClientSession } from '@/lib/auth/clientSession';
 import { clearWorkspaceOrgIds } from '@/lib/workspaceOrg';
 import {
@@ -54,6 +54,9 @@ import {
   IconMapPin,
   IconEye,
   IconEyeOff,
+  IconLock,
+  IconArrowRight,
+  IconSparkles,
 } from '@tabler/icons-react';
 import { getCharacterAvatarUrl, getCdnUrl } from '@/utils/cdn';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
@@ -129,6 +132,8 @@ export default function AdminControlsPage() {
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
+  const [mfaPendingUserId, setMfaPendingUserId] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState<string>('');
 
   // Active Module State & Loading Transitions
   const [activeTab, setActiveTab] = useState<'organisations' | 'users' | 'subscriptions'>('organisations');
@@ -318,7 +323,37 @@ export default function AdminControlsPage() {
       setIsLoggingIn(false);
       return;
     }
+    if ('mfaRequired' in res) {
+      setMfaPendingUserId(res.userId);
+      setIsLoggingIn(false);
+      return;
+    }
 
+    if (res.redirectUrl && res.redirectUrl !== '/controls') {
+      router.push(res.redirectUrl);
+    } else {
+      setIsAuthenticated(true);
+      localStorage.setItem('puzzlepro_admin_session', 'authenticated');
+      await loadControlsDBData();
+    }
+    setIsLoggingIn(false);
+  };
+
+  const handleMfaVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaPendingUserId) return;
+    setIsLoggingIn(true);
+    setAuthError('');
+
+    const res = await completeMfaLogin(mfaPendingUserId, mfaCode, loginEmail);
+    if ('error' in res) {
+      setAuthError(res.error);
+      setIsLoggingIn(false);
+      return;
+    }
+
+    setMfaPendingUserId(null);
+    setMfaCode('');
     if (res.redirectUrl && res.redirectUrl !== '/controls') {
       router.push(res.redirectUrl);
     } else {
@@ -504,161 +539,206 @@ export default function AdminControlsPage() {
   const modalGroups = modalSelectedOrg?.groups || ['Default Group A'];
 
   // ==========================================
-  // UNAUTHENTICATED LOGIN SCREEN
+  // UNAUTHENTICATED LOGIN SCREEN (Shared Login UI)
   // ==========================================
   if (!isAuthenticated) {
     return (
-      <div className="dashboard-page min-h-screen font-sans flex items-center justify-end p-6 sm:p-12 md:p-20 relative overflow-y-auto overflow-x-hidden">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster={getCdnUrl('/images/login_bg_poster.jpg')}
-          aria-hidden="true"
-          tabIndex={-1}
-          onError={(e) => {
-            ;(e.target as HTMLElement).style.display = 'none'
-          }}
-          className="absolute inset-0 w-full h-full object-cover filter brightness-85 contrast-105 z-0"
-        >
-          <source src={getCdnUrl('/login_bg.mp4')} type="video/mp4" />
-          <source src={getCdnUrl('/login_bg.mov')} type="video/quicktime" />
-        </video>
+      <div className="min-h-screen w-full flex">
+        {/* Left Panel - Branding & Aesthetic */}
+        <div className="hidden lg:flex w-[55%] relative overflow-hidden bg-[#0B1021]">
+          <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-600/20 blur-[120px]" />
+          <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-600/20 blur-[150px]" />
 
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-blue-950/85 to-slate-950/65 z-0" />
+          <div className="relative z-10 w-full h-full flex flex-col justify-between p-16">
+            <div className="flex items-center space-x-3">
+              <Image src="/logo.png" alt="PuzzlePRO" width={64} height={64} className="object-contain" priority />
+              <div>
+                <h1 className="font-bold text-white text-3xl tracking-tight">PuzzlePRO</h1>
+                <p className="text-blue-400 font-semibold text-xs uppercase tracking-widest">EDU SUITE</p>
+              </div>
+            </div>
 
-        <MotionRise className="hidden md:flex absolute left-12 lg:left-20 top-1/2 -translate-y-1/2 z-10 max-w-lg flex-col gap-6 text-white">
-          <div className="flex items-center gap-3">
-            <Image src="/logo.png" alt="PuzzlePRO Logo" width={56} height={56} className="object-contain drop-shadow-md shrink-0 transition-transform hover:scale-105" />
-            <span className="font-normal text-xs tracking-widest uppercase text-amber-300">
-              PuzzlePro Controls
-            </span>
+            <div className="max-w-xl">
+              <div className="inline-flex items-center space-x-2 bg-blue-500/10 border border-blue-500/20 text-blue-300 px-4 py-1.5 rounded-full text-sm font-medium mb-6">
+                <IconSparkles className="w-4 h-4" />
+                <span>Version 2.0 Released</span>
+              </div>
+              <h2 className="text-5xl font-bold text-white leading-[1.1] tracking-tight mb-6">
+                The Engine Powering Modern Coding Education.
+              </h2>
+              <p className="text-slate-400 text-lg leading-relaxed mb-10">
+                Manage schools, families, 8-digit student access codes, and gamified coding worlds from one centralized command center.
+              </p>
+
+              <div className="flex space-x-8">
+                <div className="flex items-center space-x-3">
+                  <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                    <IconBuildingSkyscraper className="w-6 h-6 text-blue-400" />
+                  </div>
+                  <div>
+                    <h4 className="text-white font-semibold text-xl">140+</h4>
+                    <p className="text-slate-400 text-sm">Active Schools</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                    <IconUsers className="w-6 h-6 text-purple-400" />
+                  </div>
+                  <div>
+                    <h4 className="text-white font-semibold text-xl">4.8k+</h4>
+                    <p className="text-slate-400 text-sm">Total Users</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-2 text-slate-500 text-sm font-medium">
+              <IconShieldCheck className="w-5 h-5 text-emerald-500" />
+              <span>End-to-end encrypted infrastructure</span>
+            </div>
           </div>
-          <div>
-            <h1 className="text-4xl lg:text-5xl font-medium text-white leading-tight tracking-tight">
-              Empowering Talent, <br />
-              <span className="text-amber-400 font-medium">Driving Platform Growth.</span>
-            </h1>
-            <p className="text-xs text-slate-200/90 mt-3 leading-relaxed font-normal">
-              PuzzlePro is the ultimate gamified coding platform for schools, educators, and families.
-            </p>
-          </div>
+        </div>
 
-          {/* Key App Features Highlights */}
-          <MotionStagger className="grid grid-cols-2 gap-3 text-xs">
-            <MotionRise className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15">
-              <span className="text-amber-300 font-medium block mb-1">636 Coding Quests</span>
-              <span className="text-[11px] text-slate-200/80">Interactive Scratch blocks, HTML, CSS, JS & Python.</span>
-            </MotionRise>
-            <MotionRise delay={0.05} className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15">
-              <span className="text-amber-300 font-medium block mb-1">8-Digit Access Codes</span>
-              <span className="text-[11px] text-slate-200/80">Instant passwordless student logins & tracking.</span>
-            </MotionRise>
-            <MotionRise delay={0.1} className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15">
-              <span className="text-amber-300 font-medium block mb-1">5 Gamified Worlds</span>
-              <span className="text-[11px] text-slate-200/80">Custom world assignments per school or child.</span>
-            </MotionRise>
-            <MotionRise delay={0.15} className="bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/15">
-              <span className="text-amber-300 font-medium block mb-1">Google Ads & Embeds</span>
-              <span className="text-[11px] text-slate-200/80">Toggle ad monetization & iFrame LMS embeds.</span>
-            </MotionRise>
-          </MotionStagger>
-
-          <div className="text-[10px] text-slate-400 font-normal uppercase tracking-wider mt-2">
-            © 2026 PuzzlePro Controls Dashboard. All rights reserved.
-          </div>
-        </MotionRise>
-
-        <MotionRise delay={0.1} className="relative z-10 w-full max-w-[380px] bg-slate-900/80 md:bg-white/90 p-7 rounded-[28px] border border-white/20 md:border-white/60 shadow-2xl backdrop-blur-xl flex flex-col gap-4">
-          <div className="text-center md:text-left flex flex-col items-center md:items-start">
-            <Image src="/logo.png" alt="PuzzlePRO Logo" width={48} height={48} className="object-contain mb-2 drop-shadow-md shrink-0 transition-transform hover:scale-105" />
-            <h2 className="text-xl font-medium text-white md:text-slate-900 tracking-tight">Controls Dashboard</h2>
-            <p className="text-[10px] text-slate-400 md:text-slate-500 font-normal uppercase tracking-wide mt-0.5">
-              Sign in to platform dashboard
-            </p>
+        {/* Right Panel - Login Form */}
+        <div className="w-full lg:w-[45%] bg-white flex items-center justify-center p-8 sm:p-16 relative">
+          <div className="absolute top-8 left-8 lg:hidden flex items-center space-x-2">
+            <Image src="/logo.png" alt="PuzzlePRO" width={48} height={48} className="object-contain" priority />
+            <span className="font-bold text-slate-900">PuzzlePRO</span>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-3.5">
+          <div className="w-full max-w-md">
+            <div className="mb-10 text-center lg:text-left">
+              <h2 className="text-3xl font-bold text-slate-900 tracking-tight mb-2">Welcome Back</h2>
+              <p className="text-slate-500 font-medium">Enter your credentials or 8-digit student code to continue.</p>
+            </div>
+
             {authError && (
-              <div className="bg-red-500/10 md:bg-red-50 text-red-400 md:text-red-700 text-[11px] font-normal p-3 rounded-xl border border-red-500/20 md:border-red-200 flex items-center gap-2 animate-fade-in-up">
+              <div className="mb-6 bg-red-50 text-red-700 text-xs font-medium p-3.5 rounded-2xl border border-red-200 flex items-center gap-2">
                 <IconAlertCircle className="w-4 h-4 shrink-0" />
                 <span>{authError}</span>
               </div>
             )}
 
-            <div>
-              <label className="block text-[9px] font-normal text-slate-300 md:text-slate-600 uppercase mb-1 tracking-wider">
-                Email or 8-Digit Student Code
-              </label>
-              <input
-                type="text"
-                placeholder="name@school.edu or 84920193"
-                value={loginEmail}
-                onChange={(e) => {
-                  setLoginEmail(e.target.value);
-                  setAuthError('');
-                }}
-                className="w-full px-3.5 py-2.5 bg-slate-950/50 md:bg-white border border-white/10 md:border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 shadow-sm text-xs font-normal text-white md:text-slate-900 transition-all duration-200"
-              />
+            {mfaPendingUserId ? (
+              <form onSubmit={handleMfaVerify} className="space-y-6">
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-semibold text-slate-700">6-Digit Authenticator Code</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
+                    className="block w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-full text-slate-900 font-mono text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder="123456"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isLoggingIn}
+                  className="w-full flex justify-center items-center py-3.5 px-4 border border-transparent rounded-full shadow-sm text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all disabled:opacity-70"
+                >
+                  {isLoggingIn ? <IconLoader2 className="w-5 h-5 animate-spin" /> : 'Verify & Sign In'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleLogin} className="space-y-6">
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-semibold text-slate-700">Email or 8-Digit Student Code</label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                      <IconMail className="h-5 w-5 text-slate-400" />
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={loginEmail}
+                      onChange={(e) => {
+                        setLoginEmail(e.target.value);
+                        setAuthError('');
+                      }}
+                      className="block w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-full text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
+                      placeholder="name@school.edu or 84920193"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-sm font-semibold text-slate-700">Password</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetEmail(loginEmail);
+                        setResetStep(1);
+                        setResetMsg(null);
+                        setShowForgotModal(true);
+                      }}
+                      className="text-sm font-semibold text-blue-600 hover:text-blue-700"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                      <IconLock className="h-5 w-5 text-slate-400" />
+                    </div>
+                    <input
+                      type={showLoginPassword ? 'text' : 'password'}
+                      value={loginPassword}
+                      onChange={(e) => {
+                        setLoginPassword(e.target.value);
+                        setAuthError('');
+                      }}
+                      className="block w-full pl-11 pr-12 py-3 bg-slate-50 border border-slate-200 rounded-full text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword((prev) => !prev)}
+                      aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                      className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                    >
+                      {showLoginPassword ? <IconEyeOff className="h-5 w-5" /> : <IconEye className="h-5 w-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoggingIn}
+                  className="w-full flex justify-center items-center py-3.5 px-4 border border-transparent rounded-full shadow-sm text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-600 transition-all disabled:opacity-70 disabled:cursor-not-allowed group"
+                >
+                  {isLoggingIn ? (
+                    <IconLoader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <>
+                      Sign in to Dashboard
+                      <IconArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+
+            <div className="mt-6 text-center">
+              <p className="text-sm font-medium text-slate-600">
+                Don&apos;t have an account?{' '}
+                <a href="https://www.resultspro.ng/onboard" className="text-blue-600 hover:text-blue-700 font-bold hover:underline">
+                  Sign up
+                </a>
+              </p>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-[9px] font-normal text-slate-300 md:text-slate-600 uppercase tracking-wider">
-                  Password (or 8-digit code for email login)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setResetEmail(loginEmail);
-                    setResetStep(1);
-                    setResetMsg(null);
-                    setShowForgotModal(true);
-                  }}
-                  className="text-[10px] text-amber-400 md:text-amber-600 hover:underline"
-                >
-                  Forgot Password?
-                </button>
-              </div>
-              <div className="relative">
-                <input
-                  type={showLoginPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
-                  value={loginPassword}
-                  onChange={(e) => {
-                    setLoginPassword(e.target.value);
-                    setAuthError('');
-                  }}
-                  className="w-full px-3.5 py-2.5 pr-10 bg-slate-950/50 md:bg-white border border-white/10 md:border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 shadow-sm text-xs font-normal text-white md:text-slate-900 transition-all duration-200"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowLoginPassword((prev) => !prev)}
-                  aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-200 md:text-slate-500 md:hover:text-slate-700 transition-colors"
-                >
-                  {showLoginPassword ? <IconEyeOff className="w-4 h-4" /> : <IconEye className="w-4 h-4" />}
-                </button>
-              </div>
+            <div className="mt-8 text-center">
+              <p className="text-xs text-slate-400 font-medium">
+                Protected by reCAPTCHA and subject to the ResultsPRO{' '}
+                <a href="https://www.resultspro.ng/privacy" className="text-slate-600 hover:underline">Privacy Policy</a> and{' '}
+                <a href="https://www.resultspro.ng/terms" className="text-slate-600 hover:underline">Terms of Service</a>.
+              </p>
             </div>
-
-            <button
-              type="submit"
-              disabled={isLoggingIn}
-              className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-normal rounded-xl shadow-md transition-all duration-200 hover:scale-[1.01] active:scale-98 text-xs cursor-pointer border border-amber-500 flex items-center justify-center space-x-2 disabled:opacity-75"
-            >
-              {isLoggingIn ? (
-                <>
-                  <IconLoader2 className="w-4 h-4 animate-spin" />
-                  <span>Signing In...</span>
-                </>
-              ) : (
-                <span>Sign In to Controls Dashboard</span>
-              )}
-            </button>
-          </form>
-        </MotionRise>
+          </div>
+        </div>
 
         {/* FORGOT PASSWORD MODAL */}
         {showForgotModal && (
@@ -673,7 +753,7 @@ export default function AdminControlsPage() {
               </button>
 
               <div className="flex items-center space-x-3 mb-4">
-                <div className="p-3 bg-amber-100 text-amber-700 rounded-xl">
+                <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
                   <IconShieldCheck className="w-6 h-6" />
                 </div>
                 <div>
@@ -703,7 +783,7 @@ export default function AdminControlsPage() {
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
                     />
                   </div>
                   <div className="flex space-x-3 pt-2">
@@ -717,7 +797,7 @@ export default function AdminControlsPage() {
                     <button
                       type="submit"
                       disabled={resetLoading}
-                      className="flex-1 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold rounded-xl text-xs border border-amber-500 shadow-sm transition flex items-center justify-center space-x-1.5"
+                      className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs shadow-sm transition flex items-center justify-center space-x-1.5"
                     >
                       {resetLoading ? <span>Sending...</span> : <span>Send Reset Code</span>}
                     </button>
@@ -740,7 +820,7 @@ export default function AdminControlsPage() {
                       value={resetCode}
                       onChange={(e) => setResetCode(e.target.value)}
                       required
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-mono tracking-widest text-slate-900 outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-center text-base font-mono tracking-widest text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
                     />
                   </div>
                   <div>
@@ -752,7 +832,7 @@ export default function AdminControlsPage() {
                         value={newResetPassword}
                         onChange={(e) => setNewResetPassword(e.target.value)}
                         required
-                        className="w-full px-3.5 py-2.5 pr-10 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-amber-500"
+                        className="w-full px-3.5 py-2.5 pr-10 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900 outline-none focus:ring-2 focus:ring-blue-600"
                       />
                       <button
                         type="button"
@@ -775,7 +855,7 @@ export default function AdminControlsPage() {
                     <button
                       type="submit"
                       disabled={resetLoading}
-                      className="flex-1 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold rounded-xl text-xs border border-amber-500 shadow-sm transition flex items-center justify-center space-x-1.5"
+                      className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs shadow-sm transition flex items-center justify-center space-x-1.5"
                     >
                       {resetLoading ? <span>Resetting...</span> : <span>Update Password</span>}
                     </button>

@@ -11,6 +11,119 @@ export interface RBACSession {
   redirectUrl: string;
 }
 
+export type AuthOutcome = RBACSession | { mfaRequired: true; userId: string } | { error: string };
+
+async function finalizeCentralLoginSession(data: any, cleanId: string): Promise<RBACSession | null> {
+  const token = data?.access_token || data?.token;
+  if (!token) return null;
+
+  await persistClientSession(token, data?.refresh_token);
+  const roles: string[] = Array.isArray(data?.roles)
+    ? data.roles
+    : Array.isArray(data?.user?.roles)
+    ? data.user.roles
+    : [data?.user?.role].filter(Boolean);
+  const lowerRoles = roles.map((r) => String(r).toLowerCase());
+  const orgId = data?.tenant_id || data?.user?.tenant_id || '';
+
+  if (lowerRoles.some((r) => ['platform-admin', 'superadmin', 'super-admin', 'admin'].includes(r))) {
+    if (orgId) {
+      sessionStorage.setItem('puzzlepro_active_org_id', orgId);
+      localStorage.setItem('puzzlepro_active_org_id', orgId);
+    }
+    localStorage.setItem('puzzlepro_admin_session', 'authenticated');
+    return { isAuthenticated: true, role: 'admin', orgId, user: data.user, redirectUrl: '/controls' };
+  }
+  if (lowerRoles.includes('parent')) {
+    const fam = await fetchMyFamilyWorkspace(token);
+    const famOrgId = fam.orgId || '';
+    if (famOrgId) storeWorkspaceOrgId('family', famOrgId);
+    localStorage.setItem('puzzlepro_family_session', 'authenticated');
+    return {
+      isAuthenticated: true,
+      role: 'family',
+      orgId: famOrgId,
+      user: data.user,
+      redirectUrl: famOrgId ? `/families?orgId=${famOrgId}` : '/families',
+    };
+  }
+  if (lowerRoles.includes('student')) {
+    let matchedStudent: any = null;
+    try {
+      const orgUsers = await fetchUsers(orgId || undefined);
+      matchedStudent = orgUsers.find(
+        (u) =>
+          (u.email && u.email.toLowerCase() === cleanId.toLowerCase()) ||
+          u.name.toLowerCase() === String(data?.user?.name || data?.user?.username || '').toLowerCase()
+      );
+    } catch {}
+
+    const numericId = matchedStudent
+      ? parseInt(String(matchedStudent.id).replace('usr_', ''), 10) || 0
+      : parseInt(String(data?.user?.id || '').replace('usr_', ''), 10) || 0;
+
+    const studentPayload = {
+      id: numericId,
+      username: matchedStudent?.name || data?.user?.name || data?.user?.username || cleanId.split('@')[0],
+      email: matchedStudent?.email || cleanId,
+      role: 'student',
+      organisation_id: matchedStudent?.organisationId || orgId,
+      group_id: 0,
+      group_name: matchedStudent?.groupName || '',
+      avatar: matchedStudent?.avatar || '/images/character1.jpg',
+      assigned_world_id: matchedStudent?.assignedWorldId || 1,
+      total_xp: matchedStudent?.totalXP || 0,
+      studentCode: matchedStudent?.studentCode || '',
+    };
+    const serialized = JSON.stringify(studentPayload);
+    sessionStorage.setItem('puzzlepro_student_user', serialized);
+    localStorage.setItem('puzzlepro_student_user', serialized);
+
+    return {
+      isAuthenticated: true,
+      role: 'student',
+      orgId: studentPayload.organisation_id || orgId,
+      user: studentPayload,
+      redirectUrl: (studentPayload.organisation_id || orgId) ? `/studio?orgId=${studentPayload.organisation_id || orgId}` : '/studio',
+    };
+  }
+
+  if (orgId) storeWorkspaceOrgId('school', orgId);
+  localStorage.setItem('puzzlepro_school_session', 'authenticated');
+  return {
+    isAuthenticated: true,
+    role: 'school',
+    orgId,
+    user: data.user,
+    redirectUrl: orgId ? `/schools?orgId=${orgId}` : '/schools',
+  };
+}
+
+export async function completeMfaLogin(
+  userId: string,
+  code: string,
+  email: string = ''
+): Promise<RBACSession | { error: string }> {
+  try {
+    const usersApi = getUsersApiBase();
+    const res = await fetch(`${usersApi}/api/v1/auth/mfa/challenge`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: userId, code: code.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { error: data?.error || data?.message || 'Invalid MFA code.' };
+    }
+    const session = await finalizeCentralLoginSession(data, email.trim());
+    if (session) return session;
+    return { error: 'Failed to establish session after MFA verification.' };
+  } catch {
+    return { error: 'Unable to verify MFA code. Please try again.' };
+  }
+}
+
 /**
  * Universal RBAC Authenticator:
  * Authenticates email/password against central service_users JWT auth first,
@@ -19,7 +132,7 @@ export interface RBACSession {
 export async function authenticateUser(
   identifier: string,
   password?: string
-): Promise<RBACSession | { error: string }> {
+): Promise<AuthOutcome> {
   const cleanId = identifier.trim();
   const cleanPass = (password || '').trim();
 
@@ -43,88 +156,11 @@ export async function authenticateUser(
       });
       if (res.ok) {
         const data = await res.json();
-        const token = data?.access_token || data?.token;
-        if (token) {
-          await persistClientSession(token, data?.refresh_token);
-          const roles: string[] = Array.isArray(data?.roles)
-            ? data.roles
-            : Array.isArray(data?.user?.roles)
-            ? data.user.roles
-            : [data?.user?.role].filter(Boolean);
-          const lowerRoles = roles.map((r) => String(r).toLowerCase());
-          const orgId = data?.tenant_id || data?.user?.tenant_id || '';
-
-          if (lowerRoles.some((r) => ['platform-admin', 'superadmin', 'super-admin', 'admin'].includes(r))) {
-            if (orgId) {
-              sessionStorage.setItem('puzzlepro_active_org_id', orgId);
-              localStorage.setItem('puzzlepro_active_org_id', orgId);
-            }
-            localStorage.setItem('puzzlepro_admin_session', 'authenticated');
-            return { isAuthenticated: true, role: 'admin', orgId, user: data.user, redirectUrl: '/controls' };
-          }
-          if (lowerRoles.includes('parent')) {
-            const fam = await fetchMyFamilyWorkspace(token);
-            const famOrgId = fam.orgId || '';
-            if (famOrgId) storeWorkspaceOrgId('family', famOrgId);
-            localStorage.setItem('puzzlepro_family_session', 'authenticated');
-            return {
-              isAuthenticated: true,
-              role: 'family',
-              orgId: famOrgId,
-              user: data.user,
-              redirectUrl: famOrgId ? `/families?orgId=${famOrgId}` : '/families',
-            };
-          }
-          if (lowerRoles.includes('student')) {
-            let matchedStudent: any = null;
-            try {
-              const orgUsers = await fetchUsers(orgId || undefined);
-              matchedStudent = orgUsers.find(
-                (u) =>
-                  (u.email && u.email.toLowerCase() === cleanId.toLowerCase()) ||
-                  u.name.toLowerCase() === String(data?.user?.name || data?.user?.username || '').toLowerCase()
-              );
-            } catch {}
-
-            const numericId = matchedStudent
-              ? parseInt(String(matchedStudent.id).replace('usr_', ''), 10) || 0
-              : parseInt(String(data?.user?.id || '').replace('usr_', ''), 10) || 0;
-
-            const studentPayload = {
-              id: numericId,
-              username: matchedStudent?.name || data?.user?.name || data?.user?.username || cleanId.split('@')[0],
-              email: matchedStudent?.email || cleanId,
-              role: 'student',
-              organisation_id: matchedStudent?.organisationId || orgId,
-              group_id: 0,
-              group_name: matchedStudent?.groupName || '',
-              avatar: matchedStudent?.avatar || '/images/character1.jpg',
-              assigned_world_id: matchedStudent?.assignedWorldId || 1,
-              total_xp: matchedStudent?.totalXP || 0,
-              studentCode: matchedStudent?.studentCode || '',
-            };
-            const serialized = JSON.stringify(studentPayload);
-            sessionStorage.setItem('puzzlepro_student_user', serialized);
-            localStorage.setItem('puzzlepro_student_user', serialized);
-
-            return {
-              isAuthenticated: true,
-              role: 'student',
-              orgId: studentPayload.organisation_id || orgId,
-              user: studentPayload,
-              redirectUrl: (studentPayload.organisation_id || orgId) ? `/studio?orgId=${studentPayload.organisation_id || orgId}` : '/studio',
-            };
-          }
-          if (orgId) storeWorkspaceOrgId('school', orgId);
-          localStorage.setItem('puzzlepro_school_session', 'authenticated');
-          return {
-            isAuthenticated: true,
-            role: 'school',
-            orgId,
-            user: data.user,
-            redirectUrl: orgId ? `/schools?orgId=${orgId}` : '/schools',
-          };
+        if (data?.mfa_required && data?.user_id) {
+          return { mfaRequired: true, userId: String(data.user_id) };
         }
+        const session = await finalizeCentralLoginSession(data, cleanId);
+        if (session) return session;
       }
     } catch {
       // Fall through to demo/legacy checks if gated
