@@ -1,6 +1,6 @@
 workflows:
   android-apk-dev:
-    name: Scholars.ng Android APK (Dev)
+    name: ResultsPro Android APK
     instance_type: mac_mini_m2
     max_build_duration: 30
     environment:
@@ -43,33 +43,39 @@ workflows:
       - scholars_ng/mobile_app/build/app/outputs/flutter-apk/scholars-ng-dev.apk
       - scholars_ng/mobile_app/build/app/outputs/flutter-apk/app-release.apk
 
-  # Optional: Uncomment after adding your Apple Developer / App Store Connect integration in Codemagic
-  # and updating ios/Runner.xcodeproj/project.pbxproj PRODUCT_BUNDLE_IDENTIFIER from com.example.schoolHubFlutter.
-  # ios-testflight:
-  #   name: Scholars.ng iOS TestFlight
-  #   instance_type: mac_mini_m2
-  #   max_build_duration: 45
-  #   integrations:
-  #     app_store_connect: <your-codemagic-asc-integration-name>
-  #   environment:
-  #     flutter: 3.27.4
-  #     xcode: latest
-  #     cocoapods: default
-  #     ios_signing:
-  #       distribution_type: app_store
-  #       bundle_identifier: ng.scholars.app
-  #   scripts:
-  #     - name: Set up iOS code signing
-  #       script: |
-  #         xcode-project use-profiles
-  #     - name: Build iOS IPA
-  #       script: |
-  #         cd scholars_ng/mobile_app
-  #         flutter pub get
-  #         flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
-  #   artifacts:
-  #     - scholars_ng/mobile_app/build/ios/ipa/*.ipa
-  #   publishing:
-  #     app_store_connect:
-  #       auth: integration
-  #       submit_to_testflight: true
+  ios-testflight:
+    name: ResultsPro iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: App
+    environment:
+      flutter: 3.27.4
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: ng.scholars.app
+    scripts:
+      - name: Get Flutter packages & install CocoaPods
+        script: |
+          cd scholars_ng/mobile_app
+          flutter pub get
+          cd ios
+          pod install
+      - name: Set up iOS code signing
+        script: |
+          xcode-project use-profiles --project "scholars_ng/mobile_app/ios/Runner.xcodeproj"
+      - name: Build iOS IPA
+        script: |
+          cd scholars_ng/mobile_app
+          flutter build ipa --release \
+            --build-number=$PROJECT_BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - scholars_ng/mobile_app/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

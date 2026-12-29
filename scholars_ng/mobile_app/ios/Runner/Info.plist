@@ -49,6 +49,14 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>ResultsPro uses the camera to scan marksheets and upload profile or assignment photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ResultsPro accesses your photo library to attach assignment files, marksheets, and profile images.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ResultsPro uses location services to display live school bus tracking on the map.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
