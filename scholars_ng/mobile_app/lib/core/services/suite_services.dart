@@ -237,6 +237,12 @@ class CampusService {
   Future<Map<String, dynamic>> getNotices() =>
       _client.get('/api/v1/campus/notices');
 
+  Future<Map<String, dynamic>> createNotice(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/notices', body: payload);
+
+  Future<Map<String, dynamic>> getTutors() =>
+      _client.get('/api/v1/campus/tutors');
+
   Future<Map<String, dynamic>> sendSosAlert(Map<String, dynamic> payload) =>
       _client.post('/api/v1/campus/security', body: payload);
 
@@ -400,10 +406,10 @@ class TutorsService {
       });
 
   Future<Map<String, dynamic>> submitOnboarding(Map<String, dynamic> payload) =>
-      _client.post('/api/v1/tutor/onboarding', body: payload);
+      _client.post('/api/tutor/onboarding', body: payload);
 
   Future<Map<String, dynamic>> createBooking(Map<String, dynamic> payload) =>
-      _client.post('/api/student/bookings', body: payload);
+      _client.post('/api/bookings', body: payload);
 
   Future<Map<String, dynamic>> getTutorSessions() =>
       _client.get('/api/tutor/sessions');
@@ -411,14 +417,25 @@ class TutorsService {
   Future<Map<String, dynamic>> getTutorEarnings() =>
       _client.get('/api/tutor/earnings');
 
-  Future<Map<String, dynamic>> updateAvailability(Map<String, bool> slots) =>
+  Future<Map<String, dynamic>> getAvailability() =>
+      _client.get('/api/tutor/availability');
+
+  Future<Map<String, dynamic>> updateAvailability(
+          List<Map<String, dynamic>> slots) =>
       _client.post('/api/tutor/availability', body: {'slots': slots});
 
-  Future<Map<String, dynamic>> requestPayout(int amount) =>
-      _client.post('/api/tutor/payouts', body: {'amount': amount});
-
-  Future<Map<String, dynamic>> getSchoolTutors() =>
-      _client.get('/api/school/tutors');
+  Future<Map<String, dynamic>> requestPayout({
+    required double amount,
+    required String bankName,
+    required String accountNumber,
+    required String accountName,
+  }) =>
+      _client.post('/api/tutor/payouts', body: {
+        'amount': amount,
+        'bank_name': bankName,
+        'account_number': accountNumber,
+        'account_name': accountName,
+      });
 }
 
 class ExamsService {

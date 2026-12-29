@@ -60,7 +60,6 @@ class _AdminHomeViewState extends State<AdminHomeView> {
     setState(() => _loading = true);
 
     final campus = SuiteServices.instance.campus;
-    final tutors = SuiteServices.instance.tutors;
     final resultsSvc = SuiteServices.instance.results;
     final classroom = SuiteServices.instance.classroom;
 
@@ -70,7 +69,7 @@ class _AdminHomeViewState extends State<AdminHomeView> {
       campus.getNotices().catchError((_) => <String, dynamic>{}),
       campus.getClasses().catchError((_) => <String, dynamic>{}),
       campus.getStudents().catchError((_) => <String, dynamic>{}),
-      tutors.getSchoolTutors().catchError((_) => <String, dynamic>{}),
+      campus.getTutors().catchError((_) => <String, dynamic>{}),
       resultsSvc.getResultInstances().catchError((_) => <String, dynamic>{}),
       classroom.getDashboardSubjects().catchError((_) => <String, dynamic>{}),
     ]);

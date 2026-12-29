@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
 import '../../../../core/widgets/modern_page_chrome.dart';
@@ -19,13 +20,62 @@ class _TutorBookingPageState extends State<TutorBookingPage> {
   String _selectedSlot = 'Tue, 4:00 PM - 5:00 PM';
   bool _submitting = false;
 
+  double _hoursForBlock(String block) {
+    if (block.startsWith('5-Hour')) return 5.0;
+    if (block.startsWith('20-Hour')) return 20.0;
+    if (block.startsWith('100-Hour')) return 100.0;
+    return 1.0;
+  }
+
+  Map<String, dynamic> _slotSchedule(String slot) {
+    final now = DateTime.now().toUtc();
+    int targetWeekday = DateTime.tuesday;
+    String startTime = '16:00';
+    String endTime = '17:00';
+
+    if (slot.startsWith('Thu')) {
+      targetWeekday = DateTime.thursday;
+    } else if (slot.startsWith('Sat, 10:00')) {
+      targetWeekday = DateTime.saturday;
+      startTime = '10:00';
+      endTime = '11:00';
+    } else if (slot.startsWith('Sat, 2:00')) {
+      targetWeekday = DateTime.saturday;
+      startTime = '14:00';
+      endTime = '15:00';
+    }
+
+    var daysAhead = (targetWeekday - now.weekday + 7) % 7;
+    if (daysAhead == 0) daysAhead = 7;
+    final scheduled = DateTime.utc(
+      now.year,
+      now.month,
+      now.day + daysAhead,
+    );
+
+    return {
+      'scheduled_date': scheduled.toIso8601String(),
+      'start_time': startTime,
+      'end_time': endTime,
+    };
+  }
+
   Future<void> _confirmBooking() async {
     setState(() => _submitting = true);
     try {
+      final schedule = _slotSchedule(_selectedSlot);
+      final studentId = SessionContext.instance.userId.isNotEmpty
+          ? SessionContext.instance.userId
+          : 'student-guest';
       final resp = await SuiteServices.instance.tutors.createBooking({
-        'tutor_id': widget.tutor['id'],
-        'package': _selectedBlock,
-        'slot': _selectedSlot,
+        'tutor_id': (widget.tutor['id'] ?? '').toString(),
+        'student_id': studentId,
+        'subject': (widget.tutor['subject'] ?? 'General').toString(),
+        'scheduled_date': schedule['scheduled_date'],
+        'start_time': schedule['start_time'],
+        'end_time': schedule['end_time'],
+        'hours': _hoursForBlock(_selectedBlock),
+        'notes': '$_selectedBlock • $_selectedSlot',
       });
       final authUrl =
           (resp['authorization_url'] ?? resp['checkout_url'] ?? '').toString();

@@ -117,26 +117,17 @@ class _EventsManagementPageState extends State<EventsManagementPage> {
                           if (title.isEmpty) return;
                           setModalState(() => saving = true);
                           try {
-                            await SuiteServices.instance.campus.sendMessage({
+                            await SuiteServices.instance.campus.createNotice({
                               'title': title,
                               'category': category,
                               'event_date': dateCtrl.text.trim(),
+                              'content': title,
+                              'audience': 'ALL',
                             });
                           } catch (_) {}
                           if (!ctx.mounted) return;
                           Navigator.pop(ctx);
-                          setState(() {
-                            _events = [
-                              {
-                                'title': title,
-                                'category': category,
-                                'event_date': dateCtrl.text.trim().isNotEmpty
-                                    ? dateCtrl.text.trim()
-                                    : 'Upcoming',
-                              },
-                              ..._events,
-                            ];
-                          });
+                          await _loadEvents();
                         },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF146EF5),

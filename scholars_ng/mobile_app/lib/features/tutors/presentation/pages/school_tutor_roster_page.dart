@@ -28,16 +28,21 @@ class _SchoolTutorRosterPageState extends State<SchoolTutorRosterPage> {
 
   Future<void> _loadRoster() async {
     try {
-      final resp = await SuiteServices.instance.tutors.getSchoolTutors();
+      final resp = await SuiteServices.instance.campus.getTutors();
       final raw = resp['tutors'] ?? resp['data'];
-      if (raw is List && raw.isNotEmpty && mounted) {
+      if (raw is List && mounted) {
         setState(() {
-          _roster = raw.map((e) {
-            final m = e as Map<String, dynamic>;
+          _roster = raw.whereType<Map>().map((e) {
+            final m = Map<String, dynamic>.from(e);
+            final subjectsRaw = m['subjects_taught'];
+            final subjectsStr = subjectsRaw is List && subjectsRaw.isNotEmpty
+                ? subjectsRaw.join(', ')
+                : (m['subject'] ?? m['department'] ?? 'General').toString();
             return {
-              'name': (m['full_name'] ?? m['name'] ?? 'Tutor').toString(),
-              'subject': (m['subject'] ?? 'General').toString(),
-              'status': (m['status'] ?? 'Active').toString(),
+              'name': (m['display_name'] ?? m['full_name'] ?? m['name'] ?? 'Tutor')
+                  .toString(),
+              'subject': subjectsStr,
+              'status': (m['workload_status'] ?? m['status'] ?? 'Active').toString(),
             };
           }).toList();
         });

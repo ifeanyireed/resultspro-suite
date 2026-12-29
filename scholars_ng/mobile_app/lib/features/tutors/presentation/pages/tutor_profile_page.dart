@@ -33,7 +33,9 @@ class TutorProfilePage extends StatelessWidget {
                       radius: 32,
                       backgroundColor: AppColors.skyBlue.withOpacity(0.12),
                       child: Text(
-                        (tutor['name'] as String).substring(0, 1),
+                        (tutor['name'] ?? 'T').toString().isNotEmpty
+                            ? (tutor['name'] ?? 'T').toString().substring(0, 1)
+                            : 'T',
                         style: const TextStyle(
                           color: AppColors.skyBlue,
                           fontWeight: FontWeight.w900,
@@ -47,7 +49,7 @@ class TutorProfilePage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            tutor['name'] as String,
+                            (tutor['name'] ?? 'Verified Tutor').toString(),
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w900,
@@ -56,7 +58,7 @@ class TutorProfilePage extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${tutor['subject']} • ${tutor['curriculum']}',
+                            '${tutor['subject'] ?? 'General'} • ${tutor['curriculum'] ?? 'Online'}',
                             style: TextStyle(
                               color: AppColors.darkBlue.withOpacity(0.65),
                               fontWeight: FontWeight.w600,
@@ -68,7 +70,7 @@ class TutorProfilePage extends StatelessWidget {
                               const Icon(Icons.star, color: Colors.amber, size: 16),
                               const SizedBox(width: 4),
                               Text(
-                                '${tutor['rating']} (${tutor['reviews']} reviews)',
+                                '${tutor['rating'] ?? 5.0} (${tutor['reviews'] ?? 0} reviews)',
                                 style: const TextStyle(fontWeight: FontWeight.bold),
                               ),
                             ],
@@ -80,8 +82,9 @@ class TutorProfilePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  tutor['bio'] as String? ??
-                      'Verified TutorsPRO educator available for 1-on-1 live sessions.',
+                  (tutor['bio'] ??
+                          'Verified TutorsPRO educator available for 1-on-1 live sessions.')
+                      .toString(),
                   style: TextStyle(
                     color: AppColors.darkBlue.withOpacity(0.8),
                     height: 1.45,
@@ -96,7 +99,7 @@ class TutorProfilePage extends StatelessWidget {
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      tutor['rate'] as String,
+                      (tutor['rate'] ?? '₦5,000/hr').toString(),
                       style: const TextStyle(
                         color: AppColors.skyBlue,
                         fontWeight: FontWeight.w900,

@@ -103,7 +103,10 @@ class _TutorMarketplacePageState extends State<TutorMarketplacePage> {
       final raw = resp['tutors'] ?? resp['data'];
       if (raw is List && raw.isNotEmpty && mounted) {
         setState(() {
-          _tutors = raw.map((e) => e as Map<String, dynamic>).toList();
+          _tutors = raw
+              .whereType<Map>()
+              .map((item) => _normalizeTutor(Map<String, dynamic>.from(item)))
+              .toList();
         });
       }
     } catch (_) {
@@ -113,15 +116,53 @@ class _TutorMarketplacePageState extends State<TutorMarketplacePage> {
     }
   }
 
+  Map<String, dynamic> _normalizeTutor(Map<String, dynamic> raw) {
+    final rawSubjects = raw['subjects'];
+    final subjectsList = rawSubjects is List
+        ? rawSubjects.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        : <String>[];
+    final primarySubject = (raw['subject'] ??
+            (subjectsList.isNotEmpty ? subjectsList.first : 'General'))
+        .toString();
+    final hourlyRateNum =
+        (raw['hourlyRate'] as num?) ?? (raw['hourly_rate'] as num?) ?? 5000;
+    final formattedRate = raw['rate']?.toString().isNotEmpty == true
+        ? raw['rate'].toString()
+        : '₦${hourlyRateNum.toInt()}/hr';
+    return {
+      'id': (raw['id'] ?? '').toString(),
+      'name': (raw['name'] ?? 'Verified Tutor').toString(),
+      'subject': primarySubject,
+      'subjects': subjectsList.isNotEmpty ? subjectsList : [primarySubject],
+      'rating': (raw['rating'] as num?)?.toDouble() ?? 5.0,
+      'reviews': (raw['reviewCount'] as num?)?.toInt() ??
+          (raw['reviews'] as num?)?.toInt() ??
+          0,
+      'hourly_rate': hourlyRateNum.toDouble(),
+      'rate': formattedRate,
+      'curriculum': (raw['curriculum'] ?? raw['location'] ?? 'Online').toString(),
+      'verified': raw['isVerified'] == true || raw['verified'] == true,
+      'bio': (raw['bio'] ??
+              'Verified TutorsPRO educator available for 1-on-1 live sessions.')
+          .toString(),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final filtered = _tutors.where((t) {
-      final matchesSubject =
-          _selectedSubject == 'All' || t['subject'] == _selectedSubject;
+      final tSubject = (t['subject'] ?? '').toString();
+      final tSubjects = t['subjects'] is List
+          ? (t['subjects'] as List).map((e) => e.toString()).toList()
+          : <String>[tSubject];
+      final matchesSubject = _selectedSubject == 'All' ||
+          tSubject.toLowerCase() == _selectedSubject.toLowerCase() ||
+          tSubjects.any(
+              (s) => s.toLowerCase().contains(_selectedSubject.toLowerCase()));
       final q = _searchQuery.trim().toLowerCase();
       final matchesQuery = q.isEmpty ||
-          (t['name'] as String).toLowerCase().contains(q) ||
-          (t['subject'] as String).toLowerCase().contains(q);
+          (t['name'] ?? '').toString().toLowerCase().contains(q) ||
+          tSubjects.any((s) => s.toLowerCase().contains(q));
       return matchesSubject && matchesQuery;
     }).toList();
 

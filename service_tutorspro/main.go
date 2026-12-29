@@ -47,6 +47,13 @@ func main() {
 	{
 		// Tutor Onboarding & Profile
 		protected.POST("/tutor/onboarding", h.TutorOnboarding)
+		protected.POST("/v1/tutor/onboarding", h.TutorOnboarding)
+
+		// Tutor Sessions, Earnings & Availability
+		protected.GET("/tutor/sessions", h.GetBookings)
+		protected.GET("/tutor/earnings", h.GetTutorEarnings)
+		protected.GET("/tutor/availability", h.GetTutorAvailability)
+		protected.POST("/tutor/availability", h.UpdateTutorAvailability)
 
 		// Bookings
 		protected.POST("/bookings", h.CreateBooking)

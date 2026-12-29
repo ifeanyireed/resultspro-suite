@@ -13,6 +13,10 @@ class TutorOnboardingPage extends StatefulWidget {
 }
 
 class _TutorOnboardingPageState extends State<TutorOnboardingPage> {
+  final _headlineController =
+      TextEditingController(text: 'Independent STEM & Exam Prep Tutor');
+  final _subjectsController =
+      TextEditingController(text: 'Mathematics, Physics');
   final _rateController = TextEditingController(text: '5000');
   final _bioController = TextEditingController();
   String _tutorType = 'INDEPENDENT_TUTOR';
@@ -21,10 +25,21 @@ class _TutorOnboardingPageState extends State<TutorOnboardingPage> {
   Future<void> _submitOnboarding() async {
     setState(() => _submitting = true);
     try {
+      final subjects = _subjectsController.text
+          .split(',')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
       await SuiteServices.instance.tutors.submitOnboarding({
+        'headline': _headlineController.text.trim().isNotEmpty
+            ? _headlineController.text.trim()
+            : 'Verified ResultsPro Tutor',
+        'subjects': subjects.isNotEmpty ? subjects : ['General Studies'],
         'tutor_type': _tutorType,
-        'hourly_rate': int.tryParse(_rateController.text.trim()) ?? 5000,
-        'bio': _bioController.text.trim(),
+        'hourly_rate': double.tryParse(_rateController.text.trim()) ?? 5000,
+        'bio': _bioController.text.trim().isNotEmpty
+            ? _bioController.text.trim()
+            : 'Experienced tutor available for 1-on-1 live sessions.',
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -44,6 +59,8 @@ class _TutorOnboardingPageState extends State<TutorOnboardingPage> {
 
   @override
   void dispose() {
+    _headlineController.dispose();
+    _subjectsController.dispose();
     _rateController.dispose();
     _bioController.dispose();
     super.dispose();
@@ -81,6 +98,24 @@ class _TutorOnboardingPageState extends State<TutorOnboardingPage> {
               ),
             ],
             onChanged: (v) => setState(() => _tutorType = v!),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _headlineController,
+            decoration: const InputDecoration(
+              labelText: 'Headline',
+              filled: true,
+              fillColor: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _subjectsController,
+            decoration: const InputDecoration(
+              labelText: 'Subjects (comma-separated)',
+              filled: true,
+              fillColor: Colors.white,
+            ),
           ),
           const SizedBox(height: 16),
           TextField(

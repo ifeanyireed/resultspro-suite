@@ -141,7 +141,10 @@ class _AgentHomeViewState extends State<AgentHomeView> {
                           try {
                             await SuiteServices.instance.users.requestAgentPayout(
                               SessionContext.instance.userId,
-                              {'amount': amount},
+                              {
+                                'agent_id': SessionContext.instance.userId,
+                                'amount': amount,
+                              },
                             );
                             if (!ctx.mounted) return;
                             final messenger = ScaffoldMessenger.of(ctx);

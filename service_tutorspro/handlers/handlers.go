@@ -106,13 +106,22 @@ func (h *Handler) GetPublicTutors(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"tutors": tutors})
 }
 
+func resolveTutorProfileID(userID string) string {
+	var profile models.TutorProfile
+	if err := db.DB.Select("id").Where("user_id = ?", userID).First(&profile).Error; err == nil {
+		return profile.ID
+	}
+	return ""
+}
+
 // Tutor Onboarding
 func (h *Handler) TutorOnboarding(c *gin.Context) {
 	var input struct {
-		Headline      string   `json:"headline" binding:"required"`
+		Headline      string   `json:"headline"`
 		Bio           string   `json:"bio" binding:"required"`
-		Subjects      []string `json:"subjects" binding:"required"`
+		Subjects      []string `json:"subjects"`
 		HourlyRate    float64  `json:"hourly_rate" binding:"required"`
+		TutorType     string   `json:"tutor_type"`
 		VideoIntroURL string   `json:"video_intro_url"`
 	}
 
@@ -121,13 +130,48 @@ func (h *Handler) TutorOnboarding(c *gin.Context) {
 		return
 	}
 
+	headline := strings.TrimSpace(input.Headline)
+	if headline == "" {
+		if strings.TrimSpace(input.TutorType) == "SCHOOL_STAFF" {
+			headline = "School Staff Tutor"
+		} else {
+			headline = "Verified ResultsPro Tutor"
+		}
+	}
+	subjects := input.Subjects
+	if len(subjects) == 0 {
+		subjects = []string{"General Studies"}
+	}
+
 	userID, _ := c.Get("user_id")
-	subjJSON, _ := json.Marshal(input.Subjects)
+	userIDStr := userID.(string)
+	subjJSON, _ := json.Marshal(subjects)
+
+	var existing models.TutorProfile
+	if err := db.WithTenant(c).Where("user_id = ?", userIDStr).First(&existing).Error; err == nil && existing.ID != "" {
+		existing.Headline = headline
+		existing.Bio = input.Bio
+		existing.Subjects = string(subjJSON)
+		existing.HourlyRate = input.HourlyRate
+		if input.VideoIntroURL != "" {
+			existing.VideoIntroURL = input.VideoIntroURL
+		}
+		existing.IsVerified = true
+		existing.IsAvailable = true
+		existing.UpdatedAt = time.Now()
+		if err := db.WithTenant(c).Save(&existing).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update tutor profile"})
+			return
+		}
+		_ = db.Delete(c.Request.Context(), db.BuildKey("tutors", "global", "directory:v2", "all"))
+		c.JSON(http.StatusOK, gin.H{"profile": existing})
+		return
+	}
 
 	tutor := models.TutorProfile{
 		ID:            uuid.New().String(),
-		UserID:        userID.(string),
-		Headline:      input.Headline,
+		UserID:        userIDStr,
+		Headline:      headline,
 		Bio:           input.Bio,
 		Subjects:      string(subjJSON),
 		HourlyRate:    input.HourlyRate,
@@ -260,12 +304,152 @@ func (h *Handler) CreateBooking(c *gin.Context) {
 // List Bookings
 func (h *Handler) GetBookings(c *gin.Context) {
 	userID, _ := c.Get("user_id")
+	userIDStr := userID.(string)
+	profileID := resolveTutorProfileID(userIDStr)
 	var bookings []models.Booking
 
-	db.WithTenant(c).Where("tutor_id = ? OR student_id = ? OR parent_id = ?", userID.(string), userID.(string), userID.(string)).
-		Order("scheduled_date DESC").Find(&bookings)
+	if profileID != "" {
+		db.WithTenant(c).Where(
+			"tutor_id = ? OR tutor_id = ? OR student_id = ? OR parent_id = ?",
+			userIDStr, profileID, userIDStr, userIDStr,
+		).Order("scheduled_date DESC").Find(&bookings)
+	} else {
+		db.WithTenant(c).Where(
+			"tutor_id = ? OR student_id = ? OR parent_id = ?",
+			userIDStr, userIDStr, userIDStr,
+		).Order("scheduled_date DESC").Find(&bookings)
+	}
 
-	c.JSON(http.StatusOK, gin.H{"bookings": bookings})
+	c.JSON(http.StatusOK, gin.H{
+		"bookings": bookings,
+		"sessions": bookings,
+	})
+}
+
+// GetTutorEarnings returns aggregated tutor earnings, pending balance, and payout history.
+func (h *Handler) GetTutorEarnings(c *gin.Context) {
+	userID, _ := c.Get("user_id")
+	userIDStr := userID.(string)
+	profileID := resolveTutorProfileID(userIDStr)
+
+	tutorIDs := []string{userIDStr}
+	if profileID != "" && profileID != userIDStr {
+		tutorIDs = append(tutorIDs, profileID)
+	}
+
+	var bookings []models.Booking
+	db.WithTenant(c).Where("tutor_id IN ?", tutorIDs).Find(&bookings)
+
+	var totalEarnings, pendingBalance float64
+	completedHours := 0
+	for _, b := range bookings {
+		status := strings.ToUpper(strings.TrimSpace(b.Status))
+		switch status {
+		case "COMPLETED":
+			totalEarnings += b.TotalAmount
+			completedHours++
+		case "PENDING", "CONFIRMED":
+			pendingBalance += b.TotalAmount
+		}
+	}
+
+	var payouts []models.TutorPayoutRequest
+	db.WithTenant(c).Where("tutor_id IN ?", tutorIDs).Order("created_at DESC").Find(&payouts)
+
+	var reservedPayouts float64
+	for _, p := range payouts {
+		status := strings.ToUpper(strings.TrimSpace(p.Status))
+		if status == "PENDING" || status == "APPROVED" || status == "PAID" {
+			reservedPayouts += p.Amount
+		}
+	}
+
+	available := totalEarnings - reservedPayouts
+	if available < 0 {
+		available = 0
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"available_balance": available,
+		"total_earnings":    totalEarnings,
+		"pending_balance":   pendingBalance,
+		"completed_hours":   completedHours,
+		"currency":          "NGN",
+		"payouts":           payouts,
+	})
+}
+
+// GetTutorAvailability returns the tutor's weekly availability slots.
+func (h *Handler) GetTutorAvailability(c *gin.Context) {
+	userID, _ := c.Get("user_id")
+	userIDStr := userID.(string)
+	tutorKey := resolveTutorProfileID(userIDStr)
+	if tutorKey == "" {
+		tutorKey = userIDStr
+	}
+
+	var slots []models.AvailabilitySlot
+	db.WithTenant(c).Where("tutor_id = ?", tutorKey).
+		Order("day_of_week ASC, start_time ASC").
+		Find(&slots)
+
+	c.JSON(http.StatusOK, gin.H{"slots": slots})
+}
+
+// UpdateTutorAvailability replaces the tutor's weekly availability slots.
+func (h *Handler) UpdateTutorAvailability(c *gin.Context) {
+	var input struct {
+		Slots []struct {
+			DayOfWeek int    `json:"day_of_week"`
+			StartTime string `json:"start_time"`
+			EndTime   string `json:"end_time"`
+			IsActive  bool   `json:"is_active"`
+		} `json:"slots" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	userID, _ := c.Get("user_id")
+	userIDStr := userID.(string)
+	tutorKey := resolveTutorProfileID(userIDStr)
+	if tutorKey == "" {
+		tutorKey = userIDStr
+	}
+
+	tenantIDStr := ""
+	if tenantID, exists := c.Get("tenant_id"); exists && tenantID != nil {
+		tenantIDStr = tenantID.(string)
+	}
+
+	if err := db.WithTenant(c).Where("tutor_id = ?", tutorKey).Delete(&models.AvailabilitySlot{}).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update availability slots"})
+		return
+	}
+
+	now := time.Now()
+	saved := make([]models.AvailabilitySlot, 0, len(input.Slots))
+	for _, s := range input.Slots {
+		if strings.TrimSpace(s.StartTime) == "" || strings.TrimSpace(s.EndTime) == "" {
+			continue
+		}
+		slot := models.AvailabilitySlot{
+			TenantID:  tenantIDStr,
+			ID:        uuid.New().String(),
+			TutorID:   tutorKey,
+			DayOfWeek: s.DayOfWeek,
+			StartTime: strings.TrimSpace(s.StartTime),
+			EndTime:   strings.TrimSpace(s.EndTime),
+			IsActive:  s.IsActive,
+			CreatedAt: now,
+		}
+		if err := db.WithTenant(c).Create(&slot).Error; err == nil {
+			saved = append(saved, slot)
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{"slots": saved})
 }
 
 // Reviews

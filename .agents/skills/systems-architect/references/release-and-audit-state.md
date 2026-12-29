@@ -2,7 +2,7 @@
 
 Distilled from `docs/release/{PROJECT_INVENTORY,ARCHITECTURE_AUDIT,APPLICATION_READINESS,AUTOMATED_TEST_REPORT,BUG_REGISTER,FRONTEND_TEST_REPORT,MODULE_TEST_MATRIX,RELEASE_STATUS,SESSION_LOG}.md`, `TESTING_GUIDE.md`, `COURSESPRO_TESTING_GUIDE.md`, and `last_cli_memory.md`.
 
-*(Snapshot as of 2026-12-11 — verify against current code before acting.)*
+*(Snapshot as of 2026-12-29, `dev` `1d149ae5` — verify against current code before acting.)*
 
 ---
 
@@ -15,8 +15,8 @@ Distilled from `docs/release/{PROJECT_INVENTORY,ARCHITECTURE_AUDIT,APPLICATION_R
    - Does not call `service_users` `/api/v1/subscriptions/ai-credits/consume` or `/api/v1/subscriptions/limits`.
 3. **Unwired Entitlements (`service_puzzlepro`)**: `service_puzzlepro` does not yet call `service_users` `/api/v1/subscriptions/entitlements/check` (`service_classroompro/handlers/study_packs.go` and `service_tutorspro/handlers/entitlements.go` are wired).
 4. **Hardcoded Tenant Alias in `service_campuspro`**: `service_campuspro/middleware/tenant.go` flagged for hardcoded `"greenwoodhigh"` / `"tenant-1"` -> `"tenant-greenwoodhigh"` fallback.
-5. **Test & CI Gaps**: `service_campuspro` and `service_resultspro` have 0 handler/DB CRUD tests; `service_campuspro` lacks local `.env`/`.env.example`; all 11 frontends lack automated unit/E2E suites; no `.github/workflows` exist.
-6. **Mobile App Wiring & Verification**: `scholars_ng/mobile_app` now includes `http`/`flutter_secure_storage`/`sqflite`/`path_provider`, `SuiteServices`, `SessionContext`, primary `MOD-00`–`MOD-06` wiring, and iOS Xcode/CocoaPods scaffold (`ios/`); `flutter analyze` / `flutter test` (`operation not permitted: flutter` in sandbox) and `MB-01`–`MB-05` simulator/device verification remain pending on a Flutter SDK host.
+5. **Test & CI Gaps**: `service_campuspro` and `service_resultspro` have 0 handler/DB CRUD tests; `service_campuspro` lacks local `.env`/`.env.example`; all 11 frontends lack automated unit/E2E suites. Mobile CI is now configured via `.github/workflows/mobile-apk.yml` (Android APK) and `codemagic.yaml` (`android-apk-dev` + `ios-testflight` for `ng.scholars.app`), and `service_users/handlers/agent_referral_test.go` covers referral resolution.
+6. **Mobile App Wiring & Verification**: `scholars_ng/mobile_app` is rebranded to **ResultsPro** with `http`/`flutter_secure_storage`/`sqflite`/`path_provider`/`google_maps_flutter`, `SuiteServices`, `SessionContext` (all 6 roles incl. Field Agent Hub), `MOD-00`–`MOD-06`, Gaussian-blurred `FloatingAmbientOrbs`, gradient bokeh iOS/Android adaptive icons, and passing `flutter analyze` + `test/dashboard_rework_test.dart` (18 tests on Flutter host; sandbox blocks `flutter` binary). Real device / TestFlight interactive QA (`MB-01`–`MB-07`) remains pending.
 7. **Repo Clutter & Excluded Service CORS**: Compiled Go binaries and backup `.zip` files exist in repo; `service_examspro/main.go` lacks `X-Tenant-*` CORS headers.
 
 ---
@@ -26,7 +26,9 @@ Distilled from `docs/release/{PROJECT_INVENTORY,ARCHITECTURE_AUDIT,APPLICATION_R
 ### Open
 - **`BUG-005` (`P1`, `service_users`)**: `go build ./...`, `go vet ./...`, `go test ./...` fail due to multiple `func main()` files in `scripts/` and `seed/` (`go build .`, `go vet .`, `go test ./handlers/... ./services/... ./utils/...` pass).
 - **`BUG-006` (`P2`, 4 Core Frontends)**: `npm run lint` fails across `scholars_ng/web_app`, `admin` (`next lint` removed in Next 16), `resultspro` (lints `.next/dev/`), and `classroompro` (missing ESLint 9 flat config). `tutorspro` now passes (`0 errors, 270 warnings` via `tutorspro/eslint.config.mjs`).
-- **`BUG-008` (`P1`, `scholars_ng/mobile_app`)**: `http: ^1.2.2`, `flutter_secure_storage`, `sqflite`, `path_provider`, and `ios/` scaffold added; `flutter analyze` / `flutter test` blocked in sandbox (`operation not permitted: flutter`) and require re-verification on a Flutter SDK host.
+- **`BUG-008` (`P1`, `scholars_ng/mobile_app`)**: Resolved locally/CI — `flutter analyze` (`No issues found!` on `framer_motion.dart`) and `test/dashboard_rework_test.dart` (18/18 passed) pass on Flutter SDK host; only sandboxed `flutter` execution is restricted (`operation not permitted: flutter`).
+- **`BUG-017` (`P3`, `service_users`)**: `go vet ./utils/...` flags `utils/email.go:86:22` (`"%s:%s"` IPv6 host-port warning).
+- **Seed Coverage**: All 6 `@scholars.ng` roles (`student`, `parent`, `teacher`, `admin`, `agent`, and independent `tutor`) are seeded in Neon Postgres (`Password123!`).
 - **`BUG-015` (`P1`, `tutorspro`)**: Login session cookie race in `tutorspro/src/store/useAuthStore.ts` (`void persistClientSession` not awaited before `router.push` in `SharedLoginPage.tsx`), racing `middleware.ts`.
 - **`BUG-016` (`P1`, `tutorspro`)**: `tutorspro/src/app/parent/login/page.tsx` posts to `/auth/login` on `service_tutorspro` instead of `${USERS_API}/api/v1/auth/login` on `service_users` and links Forgot Password to `/contact` instead of `/forgot-password`.
 - **Minor `P3` (`BUG-010`)**: `admin/classroompro/page.tsx:68` placeholder text; `scholars_ng/landing_page/Footer.tsx:133` `href="#"`.
@@ -39,5 +41,5 @@ Distilled from `docs/release/{PROJECT_INVENTORY,ARCHITECTURE_AUDIT,APPLICATION_R
 ## 3. Release Readiness (`RELEASE_STATUS.md`, `MODULE_TEST_MATRIX.md`)
 
 - **Overall Status**: `NOT READY`
-- **Phases**: Discovery (`PASSED`), Architecture Audit (`PASSED`), App Readiness (`PASSED`), Level 1 Automated (`PASSED` locally: `tsc` + `next build` on 7 Next.js apps; Go unit tests re-verified 2026-12-10/11 across `service_tutorspro` incl. `lesson_assessment_test.go`, `service_users` incl. `sms_test.go`, and `tutorspro` `tsc` + `eslint` `0 errors`), Level 2 Browser (`IN PROGRESS`: `FT-001`–`FT-007` passed; `FT-008` (`puzzlepro`) & `FT-009` (`admin`) pending), Level 3 Cross-App E2E / Security / Deployment (`NOT STARTED`).
+- **Phases**: Discovery (`PASSED`), Architecture Audit (`PASSED`), App Readiness (`PASSED`), Level 1 Automated (`PASSED` locally: Batch 5 on `2026-12-29` re-verified all 9 Go backend services + all 10 Next.js frontends `tsc` + `/llms.txt` + `service_users` `agent_referral_test.go` + `scholars_ng/mobile_app` `dashboard_rework_test.dart` 18/18), Level 2 Browser (`IN PROGRESS`: `FT-001`–`FT-007` passed; `FT-008` (`puzzlepro`) & `FT-009` (`admin`) pending), Level 3 Cross-App E2E / Security / Deployment (`NOT STARTED`).
 - **Module Matrix (36 groups)**: 3 `PASSED` (`NG-01`, `NG-02`, `RP-01`), 28 `PENDING`, 5 `BLOCKED` (`MB-01`–`MB-05` mobile app on `BUG-008`).
