@@ -336,6 +336,15 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
   Widget build(BuildContext context) {
     final subtabs = <SpecialistSubtab>[
       SpecialistSubtab(
+        id: 'analytics',
+        label: 'Analytics',
+        icon: Icons.insights_outlined,
+        child: RefreshIndicator(
+          onRefresh: _loadAll,
+          child: _buildAnalyticsTab(),
+        ),
+      ),
+      SpecialistSubtab(
         id: 'practice',
         label: 'Practice',
         icon: Icons.assignment_outlined,
@@ -359,15 +368,6 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
         label: 'AI Tutor',
         icon: Icons.auto_awesome_outlined,
         child: _buildAiTutorTab(),
-      ),
-      SpecialistSubtab(
-        id: 'analytics',
-        label: 'Analytics',
-        icon: Icons.insights_outlined,
-        child: RefreshIndicator(
-          onRefresh: _loadAll,
-          child: _buildAnalyticsTab(),
-        ),
       ),
       SpecialistSubtab(
         id: 'leaderboard',

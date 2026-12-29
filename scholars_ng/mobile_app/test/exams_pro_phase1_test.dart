@@ -85,16 +85,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('ExamsPRO'), findsOneWidget);
+    expect(find.text('Accuracy'), findsOneWidget);
+    expect(find.text('Global Rank'), findsOneWidget);
+
+    await tester.tap(find.text('Practice'));
+    await tester.pumpAndSettle();
     expect(find.text('WAEC, JAMB, NECO & ICAN CBT'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('AI Tutor'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('AI Tutor'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ask your ExamsPRO AI Study Assistant'), findsOneWidget);
-
-    await tester.tap(find.text('Analytics'));
-    await tester.pumpAndSettle();
-    expect(find.text('Accuracy'), findsOneWidget);
-    expect(find.text('Global Rank'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Leaderboard'));
     await tester.pumpAndSettle();
@@ -196,6 +198,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Practice'));
+    await tester.pumpAndSettle();
     expect(find.text('Buy Coins'), findsOneWidget);
     expect(find.text('Arena'), findsNothing);
     expect(find.text('Battle Mode'), findsOneWidget);
