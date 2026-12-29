@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../../../core/entitlements/entitlement_service.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
@@ -21,13 +22,24 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   late TabController _tabController;
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _otpController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _otpSent = false;
+  bool _otpBusy = false;
+  bool _phoneVerified = false;
+  int _activeTab = 0;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging && _activeTab != _tabController.index) {
+        setState(() => _activeTab = _tabController.index);
+      }
+    });
   }
 
   @override
@@ -35,7 +47,117 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
     _tabController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _phoneController.dispose();
+    _otpController.dispose();
     super.dispose();
+  }
+
+  Future<void> _completeAuthenticatedNavigation(Map<String, dynamic> resp) async {
+    SessionContext.instance.hydrateFromAuthResponse(
+      resp,
+      fallbackRole: SuiteRole.fromString(widget.role ?? 'Student'),
+    );
+    await EntitlementService.instance.refreshTenantModules();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            DashboardPage(role: SessionContext.instance.role.label),
+      ),
+      (route) => false,
+    );
+  }
+
+  Future<void> _showMfaChallengeDialog({
+    required String userId,
+    required String mfaToken,
+  }) async {
+    final codeController = TextEditingController();
+    String? inlineError;
+    bool verifying = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Two-Factor Verification'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Enter the 6-digit code from your authenticator app.',
+                style: TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: codeController,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                decoration: InputDecoration(
+                  hintText: '000000',
+                  border: const OutlineInputBorder(),
+                  errorText: inlineError,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: verifying ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: verifying
+                  ? null
+                  : () async {
+                      final code = codeController.text.trim();
+                      if (code.length < 6) {
+                        setDialogState(
+                          () => inlineError = 'Enter a 6-digit TOTP code.',
+                        );
+                        return;
+                      }
+                      setDialogState(() {
+                        verifying = true;
+                        inlineError = null;
+                      });
+                      try {
+                        final authResp = await SuiteServices.instance.users
+                            .verifyMfaChallenge(
+                          userId: userId,
+                          code: code,
+                          mfaToken: mfaToken,
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        await _completeAuthenticatedNavigation(authResp);
+                      } on ApiException catch (e) {
+                        setDialogState(() {
+                          verifying = false;
+                          inlineError = e.message;
+                        });
+                      } catch (e) {
+                        setDialogState(() {
+                          verifying = false;
+                          inlineError = 'Verification failed: $e';
+                        });
+                      }
+                    },
+              child: verifying
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Verify'),
+            ),
+          ],
+        ),
+      ),
+    );
+    codeController.dispose();
   }
 
   Future<void> _handleLogin() async {
@@ -50,29 +172,21 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
 
     setState(() => _isLoading = true);
     try {
-      final resp = await SuiteServices.instance.users.login(email, password);
+      final resp = await SuiteServices.instance.users.login(
+        email,
+        password,
+        tenantId: SessionContext.instance.tenantId,
+        tenantSlug: SessionContext.instance.tenantSlug,
+      );
       if (resp['mfa_required'] == true) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('MFA required — complete TOTP verification.'),
-          ),
+        await _showMfaChallengeDialog(
+          userId: (resp['user_id'] ?? '').toString(),
+          mfaToken: (resp['mfa_token'] ?? '').toString(),
         );
         return;
       }
-      SessionContext.instance.hydrateFromAuthResponse(
-        resp,
-        fallbackRole: SuiteRole.fromString(widget.role ?? 'Student'),
-      );
-      if (!mounted) return;
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              DashboardPage(role: SessionContext.instance.role.label),
-        ),
-        (route) => false,
-      );
+      await _completeAuthenticatedNavigation(resp);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -85,6 +199,70 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _handleSendPhoneOtp() async {
+    final phone = _phoneController.text.trim();
+    if (phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your phone number first.')),
+      );
+      return;
+    }
+    setState(() => _otpBusy = true);
+    try {
+      await SuiteServices.instance.users.sendPhoneOtp(phone);
+      if (!mounted) return;
+      setState(() {
+        _otpSent = true;
+        _phoneVerified = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('SMS verification code sent.')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not send OTP: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _otpBusy = false);
+    }
+  }
+
+  Future<void> _handleVerifyPhoneOtp() async {
+    final phone = _phoneController.text.trim();
+    final code = _otpController.text.trim();
+    if (phone.isEmpty || code.length < 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your phone number and 6-digit SMS code.')),
+      );
+      return;
+    }
+    setState(() => _otpBusy = true);
+    try {
+      await SuiteServices.instance.users.verifyPhoneOtp(phone: phone, code: code);
+      if (!mounted) return;
+      setState(() => _phoneVerified = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Phone verified! Sign in with your email or complete Sign Up.'),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('OTP verification failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _otpBusy = false);
     }
   }
 
@@ -248,14 +426,20 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                   
                   const SizedBox(height: 32),
                   
-                  // Login Button
+                  // Primary Action Button
                   ScrollReveal(
                     delay: const Duration(milliseconds: 600),
                     child: SizedBox(
                       width: double.infinity,
                       height: 64,
                       child: ElevatedButton(
-                        onPressed: _isLoading ? null : _handleLogin,
+                        onPressed: _activeTab == 0
+                            ? (_isLoading ? null : _handleLogin)
+                            : (_otpBusy
+                                ? null
+                                : (_otpSent
+                                    ? _handleVerifyPhoneOtp
+                                    : _handleSendPhoneOtp)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.skyBlue,
                           foregroundColor: Colors.white,
@@ -265,7 +449,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                             borderRadius: BorderRadius.circular(20),
                           ),
                         ),
-                        child: _isLoading
+                        child: (_isLoading || _otpBusy)
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
@@ -274,57 +458,22 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'LOGIN',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                            : Text(
+                                _activeTab == 0
+                                    ? 'LOGIN'
+                                    : (_otpSent
+                                        ? 'VERIFY SMS CODE'
+                                        : 'SEND SMS CODE'),
+                                style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.5),
                               ),
                       ),
                     ),
                   ),
-                  
-                  const SizedBox(height: 48),
-                  
-                  // Divider
-                  ScrollReveal(
-                    delay: const Duration(milliseconds: 700),
-                    child: Row(
-                      children: [
-                        Expanded(child: Divider(color: AppColors.darkBlue.withOpacity(0.1))),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            'OR CONTINUE WITH',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.darkBlue.withOpacity(0.4),
-                              letterSpacing: 1,
-                            ),
-                          ),
-                        ),
-                        Expanded(child: Divider(color: AppColors.darkBlue.withOpacity(0.1))),
-                      ],
-                    ),
-                  ),
-                  
-                  const SizedBox(height: 32),
-                  
-                  // SSO Options
-                  ScrollReveal(
-                    delay: const Duration(milliseconds: 800),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _buildSSOButton('assets/images/google.png'),
-                        const SizedBox(width: 24),
-                        _buildSSOButton('assets/images/apple.png'),
-                        const SizedBox(width: 24),
-                        _buildSSOButton('assets/images/microsoft.png'),
-                      ],
-                    ),
-                  ),
-                  
-                  const SizedBox(height: 48),
+
+                  const SizedBox(height: 36),
 
                   // Sign Up Link
                   Center(
@@ -392,18 +541,33 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
     return Column(
       children: [
         _buildTextField(
-          hint: 'Phone Number',
+          hint: 'Phone Number (e.g. +234803...)',
           icon: Icons.phone_android_outlined,
           keyboardType: TextInputType.phone,
+          controller: _phoneController,
         ),
-        const SizedBox(height: 20),
-        _buildTextField(
-          hint: 'Password',
-          icon: Icons.lock_outline,
-          isPassword: true,
-          obscureText: _obscurePassword,
-          onTogglePassword: () => setState(() => _obscurePassword = !_obscurePassword),
-        ),
+        const SizedBox(height: 16),
+        if (_otpSent)
+          _buildTextField(
+            hint: '6-Digit SMS Code',
+            icon: Icons.sms_outlined,
+            keyboardType: TextInputType.number,
+            controller: _otpController,
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              _phoneVerified
+                  ? 'Phone verified. Continue with Email login or Sign Up.'
+                  : 'Verify your phone via Termii SMS OTP, then sign in with Email or Sign Up.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.darkBlue.withOpacity(0.75),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -450,34 +614,6 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
               : null,
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSSOButton(String assetPath) {
-    return Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.8),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
-        border: Border.all(color: Colors.white, width: 1),
-      ),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Image.asset(
-            assetPath,
-            fit: BoxFit.contain,
-          ),
         ),
       ),
     );

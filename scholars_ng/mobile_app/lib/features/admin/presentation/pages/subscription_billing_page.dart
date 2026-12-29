@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/entitlements/entitlement_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -11,15 +12,41 @@ class SubscriptionBillingPage extends StatefulWidget {
 }
 
 class _SubscriptionBillingPageState extends State<SubscriptionBillingPage> {
+  String _planName = 'ScholarsNG Enterprise';
+  String _status = 'ACTIVE';
+  int _studentsUsed = 1240;
+  int _studentsLimit = 2000;
+
   @override
   void initState() {
     super.initState();
     if (SessionContext.instance.isAuthenticated &&
         SessionContext.instance.tenantId.isNotEmpty) {
-      SuiteServices.instance.users
-          .getTenantSubscription(SessionContext.instance.tenantId)
-          .catchError((_) => <String, dynamic>{});
+      _loadSubscription();
     }
+  }
+
+  Future<void> _loadSubscription() async {
+    await EntitlementService.instance.refreshTenantModules();
+    try {
+      final resp = await SuiteServices.instance.users
+          .getTenantSubscription(SessionContext.instance.tenantId);
+      final usage = resp['usage'] is Map<String, dynamic>
+          ? resp['usage'] as Map<String, dynamic>
+          : const <String, dynamic>{};
+      final students = usage['students'] is Map<String, dynamic>
+          ? usage['students'] as Map<String, dynamic>
+          : const <String, dynamic>{};
+      if (!mounted) return;
+      setState(() {
+        final plan = (resp['plan_name'] ?? '').toString();
+        if (plan.isNotEmpty) _planName = plan;
+        final status = (resp['status'] ?? '').toString();
+        if (status.isNotEmpty) _status = status;
+        _studentsUsed = (students['used'] as num?)?.toInt() ?? _studentsUsed;
+        _studentsLimit = (students['limit'] as num?)?.toInt() ?? _studentsLimit;
+      });
+    } catch (_) {}
   }
 
   @override
@@ -54,13 +81,13 @@ class _SubscriptionBillingPageState extends State<SubscriptionBillingPage> {
                 children: [
                   const Text('Active Product', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  const Text('ScholarsNG Enterprise', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
+                  Text(_planName, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 24),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Usage: 1,240 / 2,000 Students', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                      Text('Renews in 12 days', style: TextStyle(color: AppColors.skyBlue.withOpacity(0.8), fontSize: 12, fontWeight: FontWeight.bold)),
+                      Text('Usage: $_studentsUsed / $_studentsLimit Students', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      Text('Status: $_status', style: TextStyle(color: AppColors.skyBlue.withOpacity(0.8), fontSize: 12, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ],
@@ -94,7 +121,25 @@ class _SubscriptionBillingPageState extends State<SubscriptionBillingPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.darkBlue)),
-          const Icon(Icons.check_circle, color: Colors.green, size: 20),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                isActive ? 'Active' : 'Disabled',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: isActive ? Colors.green : Colors.grey,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                isActive ? Icons.check_circle : Icons.lock_outline,
+                color: isActive ? Colors.green : Colors.grey,
+                size: 20,
+              ),
+            ],
+          ),
         ],
       ),
     );

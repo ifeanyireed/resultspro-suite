@@ -180,10 +180,15 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildDashboardTab() {
     String welcomeName = 'James';
-    if (widget.role == 'Parent') welcomeName = 'Mr. Smith';
-    if (widget.role == 'Teacher') welcomeName = 'Mrs. Grace';
-    if (widget.role == 'Tutor') welcomeName = 'Dr. Okafor';
-    if (widget.role == 'School Admin') welcomeName = 'Administrator';
+    if (SessionContext.instance.isAuthenticated &&
+        SessionContext.instance.fullName.isNotEmpty) {
+      welcomeName = SessionContext.instance.fullName;
+    } else {
+      if (widget.role == 'Parent') welcomeName = 'Mr. Smith';
+      if (widget.role == 'Teacher') welcomeName = 'Mrs. Grace';
+      if (widget.role == 'Tutor') welcomeName = 'Dr. Okafor';
+      if (widget.role == 'School Admin') welcomeName = 'Administrator';
+    }
 
     return SafeArea(
       child: CustomScrollView(

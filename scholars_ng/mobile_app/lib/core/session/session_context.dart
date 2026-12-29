@@ -24,6 +24,8 @@ enum SuiteRole {
         return SuiteRole.tutor;
       case 'school admin':
       case 'school_admin':
+      case 'tenant-admin':
+      case 'tenant_admin':
       case 'admin':
         return SuiteRole.schoolAdmin;
       default:
@@ -32,22 +34,59 @@ enum SuiteRole {
   }
 }
 
+/// Represents a tenant membership hydrated from `service_users` JWT/login claims.
+class TenantMembership {
+  final String tenantId;
+  final String tenantSlug;
+  final String role;
+  final String tenantName;
+
+  const TenantMembership({
+    required this.tenantId,
+    required this.tenantSlug,
+    required this.role,
+    this.tenantName = '',
+  });
+
+  Map<String, dynamic> toJson() => {
+        'tenant_id': tenantId,
+        'tenant_slug': tenantSlug,
+        'role': role,
+        if (tenantName.isNotEmpty) 'tenant_name': tenantName,
+      };
+
+  factory TenantMembership.fromJson(Map<String, dynamic> json) {
+    return TenantMembership(
+      tenantId: (json['tenant_id'] ?? json['id'] ?? '').toString(),
+      tenantSlug: (json['tenant_slug'] ?? json['slug'] ?? '').toString(),
+      role: (json['role'] ?? 'Student').toString(),
+      tenantName: (json['tenant_name'] ?? json['name'] ?? '').toString(),
+    );
+  }
+}
+
 /// Holds the active authenticated tenant, campus, role, and module entitlements
 /// hydrated from `service_users` JWT claims.
 class SessionContext extends ChangeNotifier {
   SessionContext._();
   static final SessionContext instance = SessionContext._();
+
+  @visibleForTesting
+  SessionContext.forTest();
+
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static const String _storageKey = 'scholars_ng_session_v1';
 
   String userId = '';
   String fullName = 'Scholar';
+  String email = '';
   SuiteRole role = SuiteRole.student;
   String tenantId = '';
   String tenantSlug = '';
   String campusId = '';
   String accessToken = '';
   String refreshToken = '';
+  List<TenantMembership> memberships = [];
 
   /// Enabled modules from `tenants.enabled_modules` in `service_users`.
   Set<String> enabledModules = {
@@ -63,9 +102,59 @@ class SessionContext extends ChangeNotifier {
   bool hasModule(String moduleKey) =>
       enabledModules.contains(moduleKey.toUpperCase());
 
+  /// Parses `enabled_modules` from either a [List] or a JSON-encoded array [String].
+  /// Returns `null` when null, empty, or unparseable.
+  static Set<String>? parseEnabledModules(dynamic raw) {
+    if (raw == null) return null;
+    dynamic decoded = raw;
+    if (raw is String) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return null;
+      try {
+        decoded = jsonDecode(trimmed);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (decoded is List) {
+      final parsed = decoded
+          .map((e) => e.toString().trim().toUpperCase())
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      return parsed.isEmpty ? null : parsed;
+    }
+    return null;
+  }
+
+  static List<TenantMembership> _parseTenantsMap(dynamic raw) {
+    if (raw is! Map) return const [];
+    final byId = <String, TenantMembership>{};
+    raw.forEach((key, value) {
+      if (value is! Map) return;
+      final id = (value['id'] ?? value['tenant_id'] ?? '').toString().trim();
+      if (id.isEmpty) return;
+      final keyStr = key.toString().trim();
+      final roleStr = (value['role'] ?? 'Student').toString().trim();
+      final nameStr = (value['name'] ?? '').toString().trim();
+      final existing = byId[id];
+      // Prefer slug keys (no dots) over custom domain keys when deduplicating by id.
+      if (existing == null ||
+          (existing.tenantSlug.contains('.') && !keyStr.contains('.'))) {
+        byId[id] = TenantMembership(
+          tenantId: id,
+          tenantSlug: keyStr,
+          role: roleStr,
+          tenantName: nameStr.isNotEmpty ? nameStr : (existing?.tenantName ?? ''),
+        );
+      }
+    });
+    return byId.values.toList();
+  }
+
   void updateSession({
     String? userId,
     String? fullName,
+    String? email,
     SuiteRole? role,
     String? tenantId,
     String? tenantSlug,
@@ -73,9 +162,11 @@ class SessionContext extends ChangeNotifier {
     String? accessToken,
     String? refreshToken,
     Set<String>? enabledModules,
+    List<TenantMembership>? memberships,
   }) {
     if (userId != null) this.userId = userId;
     if (fullName != null) this.fullName = fullName;
+    if (email != null) this.email = email;
     if (role != null) this.role = role;
     if (tenantId != null) this.tenantId = tenantId;
     if (tenantSlug != null) this.tenantSlug = tenantSlug;
@@ -83,12 +174,21 @@ class SessionContext extends ChangeNotifier {
     if (accessToken != null) this.accessToken = accessToken;
     if (refreshToken != null) this.refreshToken = refreshToken;
     if (enabledModules != null) this.enabledModules = enabledModules;
+    if (memberships != null) this.memberships = memberships;
     notifyListeners();
   }
 
   void switchRole(SuiteRole nextRole) {
     role = nextRole;
     notifyListeners();
+  }
+
+  Future<void> switchTenant(TenantMembership membership) async {
+    tenantId = membership.tenantId;
+    tenantSlug = membership.tenantSlug;
+    role = SuiteRole.fromString(membership.role);
+    notifyListeners();
+    await persistToStorage();
   }
 
   /// Hydrates [SessionContext] from `service_users` `/api/v1/auth/login` or `/refresh` JSON.
@@ -103,18 +203,26 @@ class SessionContext extends ChangeNotifier {
         ? data['user'] as Map<String, dynamic>
         : const <String, dynamic>{};
 
-    final modulesRaw = data['enabled_modules'] ?? user['enabled_modules'];
-    final modules = modulesRaw is List
-        ? modulesRaw.map((e) => e.toString().toUpperCase()).toSet()
-        : enabledModules;
+    final parsedModules =
+        parseEnabledModules(data['enabled_modules'] ?? user['enabled_modules']);
+
+    final parsedMemberships =
+        _parseTenantsMap(data['tenants'] ?? user['tenants']);
 
     final resolvedRoleStr =
         (data['role'] ?? user['role'] ?? fallbackRole?.label ?? 'Student')
             .toString();
 
+    final resolvedName =
+        (user['full_name'] ?? user['name'] ?? data['full_name'] ?? fullName)
+            .toString();
+    final resolvedEmail =
+        (user['email'] ?? data['email'] ?? email).toString();
+
     updateSession(
       userId: (user['id'] ?? data['user_id'] ?? userId).toString(),
-      fullName: (user['full_name'] ?? data['full_name'] ?? fullName).toString(),
+      fullName: resolvedName.isNotEmpty ? resolvedName : fullName,
+      email: resolvedEmail,
       role: SuiteRole.fromString(resolvedRoleStr),
       tenantId: (data['tenant_id'] ?? user['tenant_id'] ?? tenantId).toString(),
       tenantSlug:
@@ -123,7 +231,9 @@ class SessionContext extends ChangeNotifier {
       accessToken:
           (data['access_token'] ?? data['token'] ?? accessToken).toString(),
       refreshToken: (data['refresh_token'] ?? refreshToken).toString(),
-      enabledModules: modules,
+      enabledModules: parsedModules ?? enabledModules,
+      memberships:
+          parsedMemberships.isNotEmpty ? parsedMemberships : memberships,
     );
     persistToStorage();
   }
@@ -135,6 +245,7 @@ class SessionContext extends ChangeNotifier {
         value: jsonEncode({
           'user_id': userId,
           'full_name': fullName,
+          'email': email,
           'role': role.label,
           'tenant_id': tenantId,
           'tenant_slug': tenantSlug,
@@ -142,6 +253,7 @@ class SessionContext extends ChangeNotifier {
           'access_token': accessToken,
           'refresh_token': refreshToken,
           'enabled_modules': enabledModules.toList(),
+          'memberships': memberships.map((m) => m.toJson()).toList(),
         }),
       );
     } catch (_) {}
@@ -154,19 +266,28 @@ class SessionContext extends ChangeNotifier {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       final token = (data['access_token'] ?? '').toString();
       if (token.isEmpty) return false;
-      final modulesRaw = data['enabled_modules'];
+      final parsedModules = parseEnabledModules(data['enabled_modules']);
+      final rawMemberships = data['memberships'];
+      final restoredMemberships = rawMemberships is List
+          ? rawMemberships
+              .whereType<Map>()
+              .map((e) => TenantMembership.fromJson(
+                  Map<String, dynamic>.from(e)))
+              .toList()
+          : <TenantMembership>[];
+
       updateSession(
         userId: (data['user_id'] ?? '').toString(),
         fullName: (data['full_name'] ?? 'Scholar').toString(),
+        email: (data['email'] ?? '').toString(),
         role: SuiteRole.fromString((data['role'] ?? 'Student').toString()),
         tenantId: (data['tenant_id'] ?? '').toString(),
         tenantSlug: (data['tenant_slug'] ?? '').toString(),
         campusId: (data['campus_id'] ?? '').toString(),
         accessToken: token,
         refreshToken: (data['refresh_token'] ?? '').toString(),
-        enabledModules: modulesRaw is List
-            ? modulesRaw.map((e) => e.toString().toUpperCase()).toSet()
-            : enabledModules,
+        enabledModules: parsedModules ?? enabledModules,
+        memberships: restoredMemberships,
       );
       return true;
     } catch (_) {
@@ -177,12 +298,21 @@ class SessionContext extends ChangeNotifier {
   Future<void> clear() async {
     userId = '';
     fullName = 'Scholar';
+    email = '';
     role = SuiteRole.student;
     tenantId = '';
     tenantSlug = '';
     campusId = '';
     accessToken = '';
     refreshToken = '';
+    memberships = [];
+    enabledModules = {
+      'CAMPUSPRO',
+      'CLASSROOMPRO',
+      'RESULTSPRO',
+      'TUTORSPRO',
+      'EXAMSPRO',
+    };
     try {
       await _storage.delete(key: _storageKey);
     } catch (_) {}

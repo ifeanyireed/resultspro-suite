@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:school_hub_flutter/core/entitlements/entitlement_service.dart';
+import 'package:school_hub_flutter/core/session/session_context.dart';
 import 'package:school_hub_flutter/core/theme/app_colors.dart';
 import 'package:school_hub_flutter/core/widgets/scroll_reveal.dart';
+import 'package:school_hub_flutter/features/home/presentation/pages/dashboard_page.dart';
 import 'package:school_hub_flutter/features/onboarding/presentation/pages/onboarding_page.dart';
 
 class SplashPage extends StatefulWidget {
@@ -61,6 +64,21 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
         );
       }
     });
+
+    _bootstrapSession();
+  }
+
+  Future<void> _bootstrapSession() async {
+    final restored = await SessionContext.instance.restoreFromStorage();
+    if (!restored || !mounted) return;
+    unawaited(EntitlementService.instance.refreshTenantModules());
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            DashboardPage(role: SessionContext.instance.role.label),
+      ),
+    );
   }
 
   @override

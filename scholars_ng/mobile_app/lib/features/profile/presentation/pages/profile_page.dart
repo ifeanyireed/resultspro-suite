@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../../core/entitlements/entitlement_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 import '../../../auth/presentation/pages/login_page.dart';
+import '../../../home/presentation/pages/dashboard_page.dart';
 import '../widgets/settings_modals.dart';
 import 'child_profile_page.dart';
 
@@ -144,7 +146,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'contact@example.com  •  +1 234 567 8900',
+                      SessionContext.instance.email.isNotEmpty
+                          ? SessionContext.instance.email
+                          : 'No email set',
                       style: TextStyle(fontSize: 13, color: AppColors.darkBlue.withOpacity(0.5), fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -284,56 +288,151 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildSchoolCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+  void _showWorkspaceSwitcher() {
+    final memberships = SessionContext.instance.memberships;
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: AppColors.skyBlue.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(Icons.school_outlined, color: AppColors.skyBlue, size: 32),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Greenwood High School',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                memberships.isNotEmpty
+                    ? 'Switch School / Workspace'
+                    : 'Switch Active Role',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.darkBlue,
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.location_on_outlined, size: 14, color: AppColors.darkBlue.withOpacity(0.5)),
-                    const SizedBox(width: 4),
-                    Text(
-                      '123 Education Lane, NY',
-                      style: TextStyle(fontSize: 13, color: AppColors.darkBlue.withOpacity(0.5), fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              if (memberships.isNotEmpty)
+                ...memberships.map(
+                  (m) => ListTile(
+                    leading: const Icon(Icons.school_outlined, color: AppColors.skyBlue),
+                    title: Text(
+                      m.tenantName.isNotEmpty ? m.tenantName : m.tenantSlug,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                  ],
+                    subtitle: Text('Role: ${m.role}'),
+                    trailing: m.tenantId == SessionContext.instance.tenantId
+                        ? const Icon(Icons.check_circle, color: Colors.green)
+                        : null,
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await SessionContext.instance.switchTenant(m);
+                      await EntitlementService.instance.refreshTenantModules();
+                      if (!mounted) return;
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DashboardPage(
+                            role: SessionContext.instance.role.label,
+                          ),
+                        ),
+                        (route) => false,
+                      );
+                    },
+                  ),
+                )
+              else
+                ...SuiteRole.values.map(
+                  (r) => ListTile(
+                    leading: const Icon(Icons.person_outline, color: AppColors.skyBlue),
+                    title: Text(r.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    trailing: r == SessionContext.instance.role
+                        ? const Icon(Icons.check_circle, color: Colors.green)
+                        : null,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      SessionContext.instance.switchRole(r);
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DashboardPage(role: r.label),
+                        ),
+                        (route) => false,
+                      );
+                    },
+                  ),
                 ),
-              ],
-            ),
+            ],
           ),
-          Icon(Icons.chevron_right, color: AppColors.darkBlue.withOpacity(0.3)),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSchoolCard() {
+    final activeTenant = SessionContext.instance.tenantSlug.isNotEmpty
+        ? SessionContext.instance.tenantSlug
+        : 'ScholarsNG Workspace';
+    final tenantMeta = SessionContext.instance.tenantId.isNotEmpty
+        ? 'Tap to switch workspace or role'
+        : 'Tap to switch active role';
+
+    return InkWell(
+      onTap: _showWorkspaceSwitcher,
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.02),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: AppColors.skyBlue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(Icons.school_outlined, color: AppColors.skyBlue, size: 32),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    activeTenant,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.swap_horiz_rounded, size: 14, color: AppColors.darkBlue.withOpacity(0.5)),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          tenantMeta,
+                          style: TextStyle(fontSize: 13, color: AppColors.darkBlue.withOpacity(0.5), fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.darkBlue.withOpacity(0.3)),
+          ],
+        ),
       ),
     );
   }
