@@ -342,6 +342,7 @@ export async function provisionSchoolIntoTrio(
             ? payload.logoUrl
             : '',
         subscription_tier: payload.paymentOption || 'FREE',
+        referral_code: payload.referralCode?.trim() || '',
         enabled_modules: JSON.stringify([
           'campuspro',
           'classroompro',

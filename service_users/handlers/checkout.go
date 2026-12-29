@@ -758,6 +758,28 @@ func FinalizePaymentIntent(reference string, authCode string, paidAmountKobo int
 		}
 		_ = tx.Where("reference = ?", intent.Reference).FirstOrCreate(&ut).Error
 
+		// Best-effort agent commission accrual for referred school subscriptions
+		if intent.TenantID != "" && grossKobo > 0 && (strings.EqualFold(intent.PaymentType, "subscription") || intent.PaymentType == "") {
+			var referredByAgent string
+			if tx.Raw("SELECT COALESCE(referred_by_agent_id, '') FROM tenants WHERE id = ? LIMIT 1", intent.TenantID).Scan(&referredByAgent).Error == nil && strings.TrimSpace(referredByAgent) != "" {
+				var existingEarningID string
+				if tx.Raw("SELECT id FROM agent_earnings WHERE agent_id = ? AND source_id = ? LIMIT 1", referredByAgent, intent.Reference).Scan(&existingEarningID).Error != nil || existingEarningID == "" {
+					var rate float64 = 10.0
+					var dbRate float64
+					if tx.Raw("SELECT COALESCE(default_rate, 10.0) FROM agent_commissions WHERE agent_id = ? LIMIT 1", referredByAgent).Scan(&dbRate).Error == nil && dbRate > 0 {
+						rate = dbRate
+					}
+					commissionNaira := (float64(grossKobo) / 100.0) * (rate / 100.0)
+					if commissionNaira > 0 {
+						_ = tx.Exec(
+							"INSERT INTO agent_earnings (id, agent_id, tenant_id, amount, source_type, source_id, status, created_at) VALUES (?, ?, ?, ?, 'SUBSCRIPTION', ?, 'EARNED', ?)",
+							uuid.New().String(), referredByAgent, intent.TenantID, commissionNaira, intent.Reference, now,
+						).Error
+					}
+				}
+			}
+		}
+
 		return nil
 	})
 	if err != nil {

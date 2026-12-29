@@ -73,9 +73,7 @@ func HandleSignup(w http.ResponseWriter, r *http.Request) {
 
 	var referredBy sql.NullString
 	if input.ReferralCode != "" {
-		var referrerID string
-		err := db.DB.QueryRow("SELECT id FROM users WHERE referral_code = ?", input.ReferralCode).Scan(&referrerID)
-		if err == nil {
+		if referrerID, _, _, err := ResolveAgentOrUserByReferralCode(input.ReferralCode); err == nil && referrerID != "" {
 			referredBy = sql.NullString{String: referrerID, Valid: true}
 		}
 	}

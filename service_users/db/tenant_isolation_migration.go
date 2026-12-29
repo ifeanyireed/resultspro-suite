@@ -48,6 +48,8 @@ func InitTenantIsolationSchema() {
 		`ALTER TABLE resource_links ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,
 		`ALTER TABLE student_progress ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,
 		`ALTER TABLE agent_commissions ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,
+		`ALTER TABLE agent_commissions ADD COLUMN IF NOT EXISTS referral_slug VARCHAR(120)`,
+		`CREATE INDEX IF NOT EXISTS idx_agent_commissions_referral_slug ON agent_commissions (LOWER(referral_slug))`,
 		`ALTER TABLE agent_activities ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,
 		`ALTER TABLE agent_reminders ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,
 		`ALTER TABLE plans ADD COLUMN IF NOT EXISTS tenant_id VARCHAR(191)`,

@@ -8,7 +8,9 @@ import '../../../home/presentation/pages/dashboard_page.dart';
 
 /// 3-step in-app School Creation Wizard (`POST /api/v1/tenants`).
 class SchoolOnboardingPage extends StatefulWidget {
-  const SchoolOnboardingPage({super.key});
+  final String? initialReferralCode;
+
+  const SchoolOnboardingPage({super.key, this.initialReferralCode});
 
   @override
   State<SchoolOnboardingPage> createState() => _SchoolOnboardingPageState();
@@ -25,6 +27,11 @@ class _SchoolOnboardingPageState extends State<SchoolOnboardingPage> {
   final _mottoCtrl = TextEditingController();
   final _stateCtrl = TextEditingController(text: 'Lagos');
   final _addressCtrl = TextEditingController();
+  final _referralCodeCtrl = TextEditingController();
+
+  String? _verifiedAgentName;
+  String? _referralError;
+  bool _verifyingRef = false;
 
   String _selectedPlan = 'FREE';
   final Set<String> _selectedModules = {
@@ -36,6 +43,15 @@ class _SchoolOnboardingPageState extends State<SchoolOnboardingPage> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialReferralCode?.trim() ?? '';
+    if (initial.isNotEmpty) {
+      _referralCodeCtrl.text = initial;
+    }
+  }
+
+  @override
   void dispose() {
     _nameCtrl.dispose();
     _slugCtrl.dispose();
@@ -43,7 +59,46 @@ class _SchoolOnboardingPageState extends State<SchoolOnboardingPage> {
     _mottoCtrl.dispose();
     _stateCtrl.dispose();
     _addressCtrl.dispose();
+    _referralCodeCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _verifyReferralCode() async {
+    final code = _referralCodeCtrl.text.trim();
+    if (code.isEmpty) {
+      setState(() {
+        _verifiedAgentName = null;
+        _referralError = null;
+      });
+      return;
+    }
+    setState(() {
+      _verifyingRef = true;
+      _referralError = null;
+    });
+    try {
+      final resp = await SuiteServices.instance.users.resolveReferralCode(code);
+      if (!mounted) return;
+      if (resp['valid'] == true) {
+        setState(() {
+          _verifiedAgentName = (resp['agent_name'] ?? 'ResultsPRO Partner').toString();
+          _referralError = null;
+        });
+      } else {
+        setState(() {
+          _verifiedAgentName = null;
+          _referralError = 'Referral code not found';
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _verifiedAgentName = null;
+        _referralError = 'Could not verify referral code';
+      });
+    } finally {
+      if (mounted) setState(() => _verifyingRef = false);
+    }
   }
 
   String _toSlug(String input) => input
@@ -72,6 +127,8 @@ class _SchoolOnboardingPageState extends State<SchoolOnboardingPage> {
         'full_address': _addressCtrl.text.trim(),
         'subscription_tier': _selectedPlan,
         'enabled_modules': jsonEncode(_selectedModules.toList()),
+        if (_referralCodeCtrl.text.trim().isNotEmpty)
+          'referral_code': _referralCodeCtrl.text.trim(),
         if (SessionContext.instance.userId.isNotEmpty)
           'user_id': SessionContext.instance.userId,
         if (SessionContext.instance.email.isNotEmpty)
@@ -306,6 +363,55 @@ class _SchoolOnboardingPageState extends State<SchoolOnboardingPage> {
                     );
                   }).toList(),
                 ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _referralCodeCtrl,
+                  onChanged: (_) {
+                    if (_verifiedAgentName != null || _referralError != null) {
+                      setState(() {
+                        _verifiedAgentName = null;
+                        _referralError = null;
+                      });
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Agent Referral Code (Optional)',
+                    hintText: 'e.g. REF-AB12CD or john-doe',
+                    filled: true,
+                    fillColor: Colors.white,
+                    suffixIcon: TextButton(
+                      onPressed: _verifyingRef ? null : _verifyReferralCode,
+                      child: _verifyingRef
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Verify'),
+                    ),
+                  ),
+                ),
+                if (_verifiedAgentName != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Referred by $_verifiedAgentName',
+                    style: const TextStyle(
+                      color: Color(0xFF059669),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ] else if (_referralError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _referralError!,
+                    style: const TextStyle(
+                      color: Colors.redAccent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -333,6 +439,10 @@ class _SchoolOnboardingPageState extends State<SchoolOnboardingPage> {
                   Text('Portal: ${_toSlug(_slugCtrl.text.trim())}.scholars.ng'),
                   Text('Plan: $_selectedPlan'),
                   Text('Modules: ${_selectedModules.join(', ')}'),
+                  if (_referralCodeCtrl.text.trim().isNotEmpty)
+                    Text(
+                      'Agent Referral: ${_verifiedAgentName != null ? '$_verifiedAgentName (${_referralCodeCtrl.text.trim()})' : _referralCodeCtrl.text.trim()}',
+                    ),
                 ],
               ),
             ),

@@ -18,6 +18,7 @@ class VerifyEmailPage extends StatefulWidget {
   final String? tenantId;
   final String? tenantSlug;
   final String? requestedRole;
+  final String? referralCode;
 
   const VerifyEmailPage({
     super.key,
@@ -27,6 +28,7 @@ class VerifyEmailPage extends StatefulWidget {
     this.tenantId,
     this.tenantSlug,
     this.requestedRole,
+    this.referralCode,
   });
 
   @override
@@ -99,7 +101,11 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
         case 'create_school':
           Navigator.pushAndRemoveUntil(
             context,
-            MaterialPageRoute(builder: (_) => const SchoolOnboardingPage()),
+            MaterialPageRoute(
+              builder: (_) => SchoolOnboardingPage(
+                initialReferralCode: widget.referralCode,
+              ),
+            ),
             (route) => false,
           );
           break;

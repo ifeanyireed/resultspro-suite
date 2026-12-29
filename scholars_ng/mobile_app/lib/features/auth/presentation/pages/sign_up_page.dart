@@ -180,6 +180,7 @@ class _SignUpPageState extends State<SignUpPage> {
             tenantId: _resolvedTenantId,
             tenantSlug: _resolvedTenantSlug,
             requestedRole: _track == 'join_school' ? _joinRole : _track,
+            referralCode: _referralController.text.trim(),
           ),
         ),
       );
@@ -270,7 +271,15 @@ class _SignUpPageState extends State<SignUpPage> {
                       return ChoiceChip(
                         label: Text(t['label']!),
                         selected: selected,
+                        showCheckmark: false,
+                        backgroundColor: Colors.white.withValues(alpha: 0.9),
                         selectedColor: AppColors.skyBlue,
+                        shape: const StadiumBorder(),
+                        side: BorderSide(
+                          color: selected
+                              ? Colors.transparent
+                              : AppColors.darkBlue.withValues(alpha: 0.12),
+                        ),
                         labelStyle: TextStyle(
                           color: selected ? Colors.white : AppColors.darkBlue,
                           fontWeight: FontWeight.w700,
@@ -326,6 +335,21 @@ class _SignUpPageState extends State<SignUpPage> {
                         ChoiceChip(
                           label: const Text('Student'),
                           selected: _joinRole == 'student',
+                          showCheckmark: false,
+                          backgroundColor: Colors.white.withValues(alpha: 0.9),
+                          selectedColor: AppColors.skyBlue,
+                          shape: const StadiumBorder(),
+                          side: BorderSide(
+                            color: _joinRole == 'student'
+                                ? Colors.transparent
+                                : AppColors.darkBlue.withValues(alpha: 0.12),
+                          ),
+                          labelStyle: TextStyle(
+                            color: _joinRole == 'student'
+                                ? Colors.white
+                                : AppColors.darkBlue,
+                            fontWeight: FontWeight.w700,
+                          ),
                           onSelected: (_) =>
                               setState(() => _joinRole = 'student'),
                         ),
@@ -333,6 +357,21 @@ class _SignUpPageState extends State<SignUpPage> {
                         ChoiceChip(
                           label: const Text('Teacher'),
                           selected: _joinRole == 'teacher',
+                          showCheckmark: false,
+                          backgroundColor: Colors.white.withValues(alpha: 0.9),
+                          selectedColor: AppColors.skyBlue,
+                          shape: const StadiumBorder(),
+                          side: BorderSide(
+                            color: _joinRole == 'teacher'
+                                ? Colors.transparent
+                                : AppColors.darkBlue.withValues(alpha: 0.12),
+                          ),
+                          labelStyle: TextStyle(
+                            color: _joinRole == 'teacher'
+                                ? Colors.white
+                                : AppColors.darkBlue,
+                            fontWeight: FontWeight.w700,
+                          ),
                           onSelected: (_) =>
                               setState(() => _joinRole = 'teacher'),
                         ),
@@ -403,14 +442,12 @@ class _SignUpPageState extends State<SignUpPage> {
                     onTogglePassword: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
                   ),
-                  if (_track == 'student' || _track == 'tutor') ...[
-                    const SizedBox(height: 16),
-                    _buildTextField(
-                      hint: 'Referral Code (Optional)',
-                      icon: Icons.card_giftcard_outlined,
-                      controller: _referralController,
-                    ),
-                  ],
+                  const SizedBox(height: 16),
+                  _buildTextField(
+                    hint: 'Agent / Referral Code (Optional)',
+                    icon: Icons.card_giftcard_outlined,
+                    controller: _referralController,
+                  ),
                   const SizedBox(height: 20),
                   Row(
                     children: [

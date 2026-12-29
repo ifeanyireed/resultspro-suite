@@ -486,10 +486,13 @@ func main() {
 	mux.HandleFunc("/api/v1/billing/webhook", handlers.HandleProcessWebhook)
 
 	// --- 7. Agents & Commissions ---
+	mux.HandleFunc("GET /api/v1/public/referrals/resolve", handlers.HandleResolveReferralCode)
+	mux.HandleFunc("POST /api/v1/public/agents/onboard", handlers.HandlePublicAgentOnboard)
 	mux.HandleFunc("/intelligence/agent/", handlers.HandleGetAgentPortfolio)
 	
 	// Protected Agent Dashboard Endpoint
 	mux.HandleFunc("/api/v1/agent/dashboard", middleware.RequireRole("agent")(handlers.HandleGetAgentDashboard))
+	mux.HandleFunc("PUT /api/v1/agent/referral-code", middleware.RequireRole("agent")(handlers.HandleUpdateAgentReferralSlug))
 	
 	mux.HandleFunc("/api/v1/agents/", func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/portfolio") {

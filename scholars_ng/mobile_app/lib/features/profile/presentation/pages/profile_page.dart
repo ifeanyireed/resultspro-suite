@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/entitlements/entitlement_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
@@ -22,6 +23,8 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   String? _loadedName;
+  String? _referralCode;
+  String? _referralSlug;
 
   @override
   void initState() {
@@ -37,8 +40,14 @@ class _ProfilePageState extends State<ProfilePage> {
       final resp = await SuiteServices.instance.users
           .getProfile(SessionContext.instance.userId);
       final name = (resp['full_name'] ?? resp['name'] ?? '').toString();
-      if (name.isNotEmpty && mounted) {
-        setState(() => _loadedName = name);
+      final refCode = (resp['referral_code'] ?? '').toString().trim();
+      final refSlug = (resp['referral_slug'] ?? '').toString().trim();
+      if (mounted) {
+        setState(() {
+          if (name.isNotEmpty) _loadedName = name;
+          if (refCode.isNotEmpty) _referralCode = refCode;
+          if (refSlug.isNotEmpty) _referralSlug = refSlug;
+        });
       }
     } catch (_) {}
   }
@@ -192,6 +201,17 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
 
             const SizedBox(height: 32),
+
+            if ((_referralCode != null && _referralCode!.isNotEmpty) ||
+                (_referralSlug != null && _referralSlug!.isNotEmpty)) ...[
+              const Text(
+                'Referral Code & Invite Link',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
+              ),
+              const SizedBox(height: 12),
+              _buildReferralCard(),
+              const SizedBox(height: 32),
+            ],
 
             // Settings
             const Text(
@@ -458,6 +478,89 @@ class _ProfilePageState extends State<ProfilePage> {
             Icon(Icons.chevron_right, color: AppColors.darkBlue.withOpacity(0.3)),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildReferralCard() {
+    final code = _referralCode ?? '';
+    final shareSlug = (_referralSlug != null && _referralSlug!.isNotEmpty) ? _referralSlug! : code;
+    final inviteUrl = shareSlug.isNotEmpty ? 'https://resultspro.ng/ref/$shareSlug' : '';
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.skyBlue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(Icons.card_giftcard_rounded, color: AppColors.skyBlue, size: 24),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (code.isNotEmpty)
+                  Text(
+                    code,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.darkBlue,
+                    ),
+                  ),
+                if (inviteUrl.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    inviteUrl,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.darkBlue.withOpacity(0.6),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.skyBlue,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              elevation: 0,
+            ),
+            onPressed: () {
+              final textToCopy = inviteUrl.isNotEmpty ? inviteUrl : code;
+              if (textToCopy.isEmpty) return;
+              Clipboard.setData(ClipboardData(text: textToCopy));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Referral link copied to clipboard!')),
+              );
+            },
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: const Text('Copy', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
       ),
     );
   }

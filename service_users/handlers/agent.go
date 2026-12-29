@@ -336,15 +336,37 @@ func HandleGetAgentDashboard(w http.ResponseWriter, r *http.Request) {
 			reminders = append(reminders, r)
 		}
 	}
+	var refCodeNull, refSlugNull sql.NullString
+	_ = db.DB.QueryRow(`SELECT COALESCE(referral_code, '') FROM users WHERE id = ?`, agentID).Scan(&refCodeNull)
+	_ = db.DB.QueryRow(`SELECT COALESCE(referral_slug, '') FROM agent_commissions WHERE agent_id = ?`, agentID).Scan(&refSlugNull)
+	referralCode := strings.TrimSpace(refCodeNull.String)
+	if referralCode == "" && len(agentID) >= 6 {
+		referralCode = "REF-" + strings.ToUpper(agentID[:6])
+		_, _ = db.DB.Exec(`UPDATE users SET referral_code = ? WHERE id = ?`, referralCode, agentID)
+	}
+	referralSlug := strings.TrimSpace(refSlugNull.String)
+	shareCode := referralSlug
+	if shareCode == "" {
+		shareCode = referralCode
+	}
+	referralURL := ""
+	if shareCode != "" {
+		referralURL = "https://resultspro.ng/ref/" + shareCode
+	}
+
 utils.JSONResponse(w, http.StatusOK, map[string]interface{}{
-		"bounties_earned": total,
-		"unpaid_earnings": unpaid,
-		"active_schools":  activeSchools,
+		"agent_id":         agentID,
+		"referral_code":    referralCode,
+		"referral_slug":    referralSlug,
+		"referral_url":     referralURL,
+		"bounties_earned":  total,
+		"unpaid_earnings":  unpaid,
+		"active_schools":   activeSchools,
 		"total_cards_sold": totalCardsSold,
-		"target_progress": progressPercent,
-		"leads": leads,
-		"activities": activities,
-		"sales_analytics": salesAnalytics,
-		"reminders": reminders,
+		"target_progress":  progressPercent,
+		"leads":            leads,
+		"activities":       activities,
+		"sales_analytics":  salesAnalytics,
+		"reminders":        reminders,
 	})
 }
