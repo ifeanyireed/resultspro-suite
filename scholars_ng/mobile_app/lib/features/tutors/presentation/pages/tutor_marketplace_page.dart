@@ -7,7 +7,12 @@ import 'tutor_sessions_page.dart';
 /// SCR-401: TutorsPRO Discovery & Marketplace (`service_tutorspro`).
 class TutorMarketplacePage extends StatefulWidget {
   final bool isTab;
-  const TutorMarketplacePage({super.key, this.isTab = false});
+  final String? initialSubject;
+  const TutorMarketplacePage({
+    super.key,
+    this.isTab = false,
+    this.initialSubject,
+  });
 
   @override
   State<TutorMarketplacePage> createState() => _TutorMarketplacePageState();
@@ -78,6 +83,10 @@ class _TutorMarketplacePageState extends State<TutorMarketplacePage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialSubject != null &&
+        _subjects.contains(widget.initialSubject)) {
+      _selectedSubject = widget.initialSubject!;
+    }
     _fetchTutors();
   }
 

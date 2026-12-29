@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -12,33 +13,165 @@ class FeeManagementPage extends StatefulWidget {
 }
 
 class _FeeManagementPageState extends State<FeeManagementPage> {
-  bool _isNaira = false;
+  bool _isNaira = true;
+  bool _loading = false;
+  bool _paying = false;
+
+  List<Map<String, dynamic>> _invoices = [
+    {
+      'title': 'Term 2 Tuition Fee',
+      'student': 'Sarah Smith',
+      'amount': 240000.0,
+      'status': 'Due in 5 days',
+      'pending': true,
+    },
+    {
+      'title': 'Bus Transportation',
+      'student': 'Tom Smith',
+      'amount': 65000.0,
+      'status': 'Due in 12 days',
+      'pending': true,
+    },
+    {
+      'title': 'Term 1 Tuition Fee',
+      'student': 'Sarah Smith',
+      'amount': 240000.0,
+      'status': 'Paid Oct 10, 2024',
+      'pending': false,
+    },
+  ];
 
   @override
   void initState() {
     super.initState();
     if (SessionContext.instance.isAuthenticated) {
-      SuiteServices.instance.campus.getFees().catchError((_) => <String, dynamic>{});
+      _loadFees();
     }
   }
 
-  String _formatAmount(double usdAmount) {
-    if (_isNaira) {
-      // Assuming conversion rate 1 USD = 1200 NGN
-      final ngnAmount = usdAmount * 1200;
-      // Simple formatting with commas (e.g. 1,500,000)
-      final formatted = ngnAmount.toStringAsFixed(0).replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},');
-      return '₦$formatted';
-    } else {
-      final formatted = usdAmount.toStringAsFixed(2).replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},');
-      return '\$$formatted';
+  Future<void> _loadFees() async {
+    setState(() => _loading = true);
+    try {
+      final resp = await SuiteServices.instance.campus.getFees();
+      final raw = resp['invoices'] ?? resp['fees'] ?? resp['data'];
+      if (raw is List && raw.isNotEmpty && mounted) {
+        setState(() {
+          _invoices = raw.map((e) {
+            final m = Map<String, dynamic>.from(e as Map);
+            final statusStr = (m['status'] ?? 'pending').toString();
+            final isPending = statusStr.toLowerCase() != 'paid';
+            return {
+              'id': (m['id'] ?? '').toString(),
+              'title': (m['title'] ?? m['description'] ?? 'School Fee').toString(),
+              'student': (m['student_name'] ?? 'Student').toString(),
+              'amount':
+                  (m['balance_due'] ?? m['amount'] as num?)?.toDouble() ?? 0.0,
+              'status': statusStr,
+              'pending': isPending,
+            };
+          }).toList();
+        });
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _loading = false);
+  }
+
+  double get _outstandingTotal => _invoices
+      .where((i) => i['pending'] == true)
+      .fold(0.0, (sum, i) => sum + ((i['amount'] as num?)?.toDouble() ?? 0.0));
+
+  String _formatAmount(double ngnAmount) {
+    final display = _isNaira ? ngnAmount : (ngnAmount / 1500.0);
+    final formatted = (_isNaira ? display.toStringAsFixed(0) : display.toStringAsFixed(2))
+        .replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},');
+    return _isNaira ? '₦$formatted' : '\$$formatted';
+  }
+
+  Future<void> _initiateCheckout() async {
+    final amount = _outstandingTotal;
+    if (amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No pending balance to pay.')),
+      );
+      return;
+    }
+
+    setState(() => _paying = true);
+    try {
+      final resp = await SuiteServices.instance.users.createCheckoutSession({
+        'app_module': 'CAMPUSPRO',
+        'tenant_id': SessionContext.instance.tenantId,
+        'amount': amount.round(),
+        'currency': 'NGN',
+      });
+      final data = resp['data'] is Map<String, dynamic>
+          ? resp['data'] as Map<String, dynamic>
+          : resp;
+      final reference = (data['reference'] ?? '').toString();
+      final authUrl = (data['authorization_url'] ?? '').toString();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Paystack Checkout Ready'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Amount: ${_formatAmount(amount)}'),
+              if (reference.isNotEmpty) Text('Reference: $reference'),
+              if (authUrl.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SelectableText(authUrl, style: const TextStyle(fontSize: 12)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+            if (reference.isNotEmpty)
+              ElevatedButton(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    await SuiteServices.instance.users
+                        .verifyCheckoutSession(reference);
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Payment verified!')),
+                    );
+                    await _loadFees();
+                  } on ApiException catch (e) {
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(e.message)));
+                  }
+                },
+                child: const Text('Verify Payment'),
+              ),
+          ],
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Checkout failed: $e')));
+    } finally {
+      if (mounted) setState(() => _paying = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final pendingList = _invoices.where((i) => i['pending'] == true).toList();
+    final paidList = _invoices.where((i) => i['pending'] != true).toList();
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
       appBar: AppBar(
@@ -46,13 +179,19 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: !widget.isTab,
-        leading: widget.isTab ? null : IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.darkBlue, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: widget.isTab
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                    color: AppColors.darkBlue, size: 20),
+                onPressed: () => Navigator.pop(context),
+              ),
         title: const Text(
           'Fee Management',
-          style: TextStyle(color: AppColors.darkBlue, fontSize: 18, fontWeight: FontWeight.w900),
+          style: TextStyle(
+              color: AppColors.darkBlue,
+              fontSize: 18,
+              fontWeight: FontWeight.w900),
         ),
         actions: [
           Padding(
@@ -62,7 +201,8 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.darkBlue.withOpacity(0.1)),
+                  border:
+                      Border.all(color: AppColors.darkBlue.withOpacity(0.1)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -70,9 +210,12 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
                     GestureDetector(
                       onTap: () => setState(() => _isNaira = false),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: !_isNaira ? AppColors.skyBlue : Colors.transparent,
+                          color: !_isNaira
+                              ? AppColors.skyBlue
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -87,9 +230,11 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
                     GestureDetector(
                       onTap: () => setState(() => _isNaira = true),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: _isNaira ? AppColors.skyBlue : Colors.transparent,
+                          color:
+                              _isNaira ? AppColors.skyBlue : Colors.transparent,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -108,87 +253,137 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Outstanding Balance Card
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.skyBlue, Color(0xFF0052CC)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(color: AppColors.skyBlue.withOpacity(0.3), blurRadius: 20, offset: const Offset(0, 10)),
-                ],
-              ),
+      body: Column(
+        children: [
+          if (_loading) const LinearProgressIndicator(),
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Total Outstanding Balance', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 14, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  Text(_formatAmount(1250.00), style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: () {},
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.skyBlue,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppColors.skyBlue, Color(0xFF0052CC)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                      child: const Text('Pay Now', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                            color: AppColors.skyBlue.withOpacity(0.3),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10)),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Total Outstanding Balance',
+                            style: TextStyle(
+                                color: Colors.white.withOpacity(0.8),
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
+                        Text(_formatAmount(_outstandingTotal),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 36,
+                                fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: _paying ? null : _initiateCheckout,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: AppColors.skyBlue,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16)),
+                            ),
+                            child: _paying
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Text('Pay Now',
+                                    style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(height: 32),
+                  const Text('Pending Invoices',
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.darkBlue)),
+                  const SizedBox(height: 16),
+                  if (pendingList.isEmpty)
+                    const Text('All invoices are settled.')
+                  else
+                    ...pendingList.map((inv) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildInvoiceCard(
+                            inv['title'] as String,
+                            inv['student'] as String,
+                            _formatAmount(
+                                (inv['amount'] as num).toDouble()),
+                            inv['status'] as String,
+                            true,
+                          ),
+                        )),
+                  const SizedBox(height: 24),
+                  const Text('Payment History',
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.darkBlue)),
+                  const SizedBox(height: 16),
+                  ...paidList.map((inv) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildInvoiceCard(
+                          inv['title'] as String,
+                          inv['student'] as String,
+                          _formatAmount((inv['amount'] as num).toDouble()),
+                          inv['status'] as String,
+                          false,
+                        ),
+                      )),
                 ],
               ),
             ),
-            const SizedBox(height: 32),
-
-            // Invoices
-            const Text('Pending Invoices', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
-            const SizedBox(height: 16),
-            _buildInvoiceCard('Term 2 Tuition Fee', 'Sarah Smith', _formatAmount(800.00), 'Due in 5 days', true),
-            const SizedBox(height: 12),
-            _buildInvoiceCard('Bus Transportation', 'Tom Smith', _formatAmount(450.00), 'Due in 12 days', true),
-            
-            const SizedBox(height: 32),
-            
-            // Payment History
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Payment History', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
-                Text('View all', style: TextStyle(fontSize: 13, color: AppColors.skyBlue.withOpacity(0.8), fontWeight: FontWeight.bold)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _buildInvoiceCard('Term 1 Tuition Fee', 'Sarah Smith', _formatAmount(800.00), 'Paid Oct 10, 2023', false),
-            const SizedBox(height: 12),
-            _buildInvoiceCard('Extracurricular: Coding', 'Tom Smith', _formatAmount(150.00), 'Paid Sep 28, 2023', false),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildInvoiceCard(String title, String student, String amount, String status, bool isPending) {
+  Widget _buildInvoiceCard(
+      String title, String student, String amount, String status, bool isPending) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isPending ? Colors.orange.withOpacity(0.3) : Colors.transparent, width: 1.5),
+        border: Border.all(
+            color:
+                isPending ? Colors.orange.withOpacity(0.3) : Colors.transparent,
+            width: 1.5),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(
+              color: Colors.black.withOpacity(0.02),
+              blurRadius: 10,
+              offset: const Offset(0, 4)),
         ],
       ),
       child: Row(
@@ -196,24 +391,41 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isPending ? Colors.orange.withOpacity(0.1) : Colors.green.withOpacity(0.1),
+              color: isPending
+                  ? Colors.orange.withOpacity(0.1)
+                  : Colors.green.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(isPending ? Icons.receipt_long_outlined : Icons.check_circle_outline, 
-                       color: isPending ? Colors.orange : Colors.green, size: 24),
+            child: Icon(
+                isPending
+                    ? Icons.receipt_long_outlined
+                    : Icons.check_circle_outline,
+                color: isPending ? Colors.orange : Colors.green,
+                size: 24),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.darkBlue)),
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.darkBlue)),
                 const SizedBox(height: 4),
-                Text('$student • $status', style: TextStyle(fontSize: 12, color: AppColors.darkBlue.withOpacity(0.5))),
+                Text('$student • $status',
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.darkBlue.withOpacity(0.5))),
               ],
             ),
           ),
-          Text(amount, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.darkBlue)),
+          Text(amount,
+              style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.darkBlue)),
         ],
       ),
     );
