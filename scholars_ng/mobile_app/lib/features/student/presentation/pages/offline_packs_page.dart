@@ -8,7 +8,8 @@ import '../../../../core/theme/app_colors.dart';
 
 /// SCR-202: Offline Study Packs & Sync Manager (`MobileSyncEngine` + `SqliteOfflineStore`).
 class OfflinePacksPage extends StatefulWidget {
-  const OfflinePacksPage({super.key});
+  final bool embedded;
+  const OfflinePacksPage({super.key, this.embedded = false});
 
   @override
   State<OfflinePacksPage> createState() => _OfflinePacksPageState();
@@ -164,7 +165,7 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.darkBlue),

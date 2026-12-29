@@ -5,7 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 
 /// SCR-302: Scratch Card PIN Checker (`service_resultspro`).
 class ScratchCardPage extends StatefulWidget {
-  const ScratchCardPage({super.key});
+  final bool embedded;
+  const ScratchCardPage({super.key, this.embedded = false});
 
   @override
   State<ScratchCardPage> createState() => _ScratchCardPageState();
@@ -71,7 +72,7 @@ class _ScratchCardPageState extends State<ScratchCardPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.darkBlue),

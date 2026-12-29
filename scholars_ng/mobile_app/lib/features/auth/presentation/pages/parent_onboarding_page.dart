@@ -5,6 +5,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../home/presentation/pages/dashboard_page.dart';
+import '../widgets/auth_chrome.dart';
 
 /// Parent onboarding flow: optionally link a school and link children/wards
 /// via `POST /api/v1/family/relationships`.
@@ -123,44 +124,56 @@ class _ParentOnboardingPageState extends State<ParentOnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Parent & Ward Setup',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
+    return AuthGradientScaffold(
+      headerTrailing: TextButton(
+        onPressed: _finish,
+        child: const Text(
+          'Skip',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
         ),
-        actions: [
-          TextButton(onPressed: _finish, child: const Text('Skip')),
-        ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            '1. Link Your Child’s School (Optional)',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+            'Link Your Wards',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+              letterSpacing: -0.4,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 18),
           Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _schoolCtrl,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. greenwood.scholars.ng',
-                    filled: true,
-                    fillColor: Colors.white,
+                  decoration: authInputDecoration(
+                    hint: 'e.g. greenwood.scholars.ng',
+                    label: 'School (Optional)',
+                    icon: Icons.school_outlined,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF146EF5),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
+                  ),
+                  shape: const StadiumBorder(),
+                ),
                 onPressed: _busy ? null : _linkSchool,
-                child: const Text('Link'),
+                child: const Text(
+                  'Link',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
@@ -169,30 +182,27 @@ class _ParentOnboardingPageState extends State<ParentOnboardingPage> {
             Text(
               'Linked: $_linkedSchoolName',
               style: const TextStyle(
-                  color: Colors.green, fontWeight: FontWeight.w700),
+                color: AppColors.success,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
             ),
           ],
-          const SizedBox(height: 24),
-          const Text(
-            '2. Link Children / Wards',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 18),
           TextField(
             controller: _childIdCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Child User ID / Admission Code',
-              filled: true,
-              fillColor: Colors.white,
+            decoration: authInputDecoration(
+              hint: 'Child User ID or Admission Code',
+              icon: Icons.badge_outlined,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: _relationshipType,
-            decoration: const InputDecoration(
-              labelText: 'Relationship',
-              filled: true,
-              fillColor: Colors.white,
+            decoration: authInputDecoration(
+              hint: 'Relationship',
+              label: 'Relationship',
+              icon: Icons.family_restroom_outlined,
             ),
             items: const [
               DropdownMenuItem(value: 'mother', child: Text('Mother')),
@@ -205,17 +215,22 @@ class _ParentOnboardingPageState extends State<ParentOnboardingPage> {
             },
           ),
           SwitchListTile(
-            title: const Text('Emergency Contact'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Emergency Contact',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
             value: _emergencyContact,
             onChanged: (v) => setState(() => _emergencyContact = v),
           ),
-          ElevatedButton.icon(
+          OutlinedButton.icon(
             onPressed: _busy ? null : _addWard,
-            icon: const Icon(Icons.person_add_outlined),
+            style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+            icon: const Icon(Icons.person_add_outlined, size: 18),
             label: const Text('Link Ward'),
           ),
           if (_linkedWards.isNotEmpty) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             ..._linkedWards.map(
               (w) => Card(
                 child: ListTile(
@@ -226,22 +241,10 @@ class _ParentOnboardingPageState extends State<ParentOnboardingPage> {
               ),
             ),
           ],
-          const SizedBox(height: 28),
-          SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.skyBlue,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-              ),
-              onPressed: _finish,
-              child: const Text(
-                'Continue to Parent Dashboard',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
+          const SizedBox(height: 24),
+          AuthGradientButton(
+            label: 'Continue',
+            onPressed: _finish,
           ),
         ],
       ),

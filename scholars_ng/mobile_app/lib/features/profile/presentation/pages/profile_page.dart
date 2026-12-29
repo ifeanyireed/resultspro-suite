@@ -10,7 +10,6 @@ import '../../../auth/presentation/pages/login_page.dart';
 import '../../../auth/presentation/pages/school_onboarding_page.dart';
 import '../../../home/presentation/pages/dashboard_page.dart';
 import '../widgets/settings_modals.dart';
-import 'child_profile_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final String role;
@@ -57,22 +56,16 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     String name = _loadedName ??
-        (SessionContext.instance.isAuthenticated
+        (SessionContext.instance.fullName.isNotEmpty
             ? SessionContext.instance.fullName
-            : 'James Dean');
+            : role);
     String avatar = 'assets/images/photo11.jpeg';
 
     if (role == 'Parent') {
-      name = _loadedName ?? 'Mr. Smith';
       avatar = 'assets/images/photo12.jpeg';
-    } else if (role == 'Teacher') {
-      name = _loadedName ?? 'Mrs. Grace';
-      avatar = 'assets/images/photo09.jpeg';
-    } else if (role == 'Tutor') {
-      name = _loadedName ?? 'Dr. Okafor';
+    } else if (role == 'Teacher' || role == 'Tutor') {
       avatar = 'assets/images/photo09.jpeg';
     } else if (role == 'School Admin') {
-      name = _loadedName ?? 'Administrator';
       avatar = 'assets/images/photo01.jpeg';
     }
 
@@ -169,26 +162,6 @@ class _ProfilePageState extends State<ProfilePage> {
             
             const SizedBox(height: 32),
 
-            // Linked Children (Only for Parents)
-            if (role == 'Parent') ...[
-              const Text(
-                'Linked Children',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
-              ),
-              const SizedBox(height: 16),
-              ScrollReveal(
-                delay: const Duration(milliseconds: 100),
-                child: Row(
-                  children: [
-                    Expanded(child: _buildLinkedChildCard('Sarah Smith', 'Grade 8', 'assets/images/photo10.jpeg')),
-                    const SizedBox(width: 16),
-                    Expanded(child: _buildLinkedChildCard('Tom Smith', 'Grade 5', 'assets/images/photo11.jpeg')),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 32),
-            ],
-
             // Linked Schools
             const Text(
               'Linked Schools',
@@ -253,60 +226,6 @@ class _ProfilePageState extends State<ProfilePage> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildLinkedChildCard(String name, String grade, String imagePath) {
-    return Builder(
-      builder: (context) {
-        return InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ChildProfilePage(
-                  name: name,
-                  grade: grade,
-                  imagePath: imagePath,
-                ),
-              ),
-            );
-          },
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.02),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundImage: AssetImage(imagePath),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  name,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  grade,
-                  style: TextStyle(fontSize: 12, color: AppColors.darkBlue.withOpacity(0.5), fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
     );
   }
 

@@ -7,7 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 /// SCR-404: My Tutoring Sessions (`service_tutorspro`).
 class TutorSessionsPage extends StatefulWidget {
   final bool isTab;
-  const TutorSessionsPage({super.key, this.isTab = false});
+  final bool embedded;
+  const TutorSessionsPage({super.key, this.isTab = false, this.embedded = false});
 
   @override
   State<TutorSessionsPage> createState() => _TutorSessionsPageState();
@@ -68,7 +69,7 @@ class _TutorSessionsPageState extends State<TutorSessionsPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         automaticallyImplyLeading: !widget.isTab,
         backgroundColor: Colors.white,
         elevation: 0,

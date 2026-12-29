@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/framer_motion.dart';
 
 class PulseMetricItem {
   final String title;
@@ -42,7 +43,11 @@ class PulseMetricGrid extends StatelessWidget {
         mainAxisSpacing: 12,
         childAspectRatio: 1.05,
       ),
-      itemBuilder: (context, index) => _PulseMetricCard(item: items[index]),
+      itemBuilder: (context, index) => MotionRise(
+        delay: Duration(milliseconds: 50 * index),
+        yOffset: 20,
+        child: _PulseMetricCard(item: items[index]),
+      ),
     );
   }
 }

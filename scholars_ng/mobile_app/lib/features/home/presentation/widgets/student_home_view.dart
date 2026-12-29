@@ -2,37 +2,40 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/desktop_icons.dart';
+import '../../../../core/widgets/framer_motion.dart';
 import '../../../notifications/presentation/pages/notifications_page.dart';
-import '../../../student/presentation/pages/achievements_page.dart';
-import '../../../student/presentation/pages/ai_lab_page.dart';
+import '../../../student/presentation/pages/assignments_page.dart';
 import '../../../student/presentation/pages/campus_services_page.dart';
-import '../../../student/presentation/pages/coding_academy_page.dart';
-import '../../../student/presentation/pages/competitions_page.dart';
 import '../../../student/presentation/pages/exam_center_page.dart';
 import '../../../student/presentation/pages/flashcards_page.dart';
-import '../../../student/presentation/pages/leaderboards_page.dart';
 import '../../../student/presentation/pages/my_learning_page.dart';
 import '../../../student/presentation/pages/my_results_page.dart';
 import '../../../student/presentation/pages/offline_packs_page.dart';
-import '../../../student/presentation/pages/projects_portfolio_page.dart';
 import '../../../student/presentation/pages/quizzes_page.dart';
 import '../../../student/presentation/pages/scratch_card_page.dart';
+import '../../../student/presentation/pages/timetable_page.dart';
 import '../../../student/presentation/pages/topic_mastery_page.dart';
 import '../../../tutors/presentation/pages/tutor_marketplace_page.dart';
+import '../../../tutors/presentation/pages/tutor_sessions_page.dart';
 import 'dashboard_helpers.dart';
 import 'focus_timer_card.dart';
 import 'pillar_tab_bar.dart';
 import 'pulse_metric_card.dart';
+import 'puzzlepro_hub_view.dart';
 import 'semi_circle_gauge.dart';
+import 'specialist_hub_shell.dart';
 
 class StudentHomeView extends StatefulWidget {
   final ValueChanged<int> onSelectTab;
   final String searchQuery;
+  final int activeTabIndex;
 
   const StudentHomeView({
     super.key,
     required this.onSelectTab,
     this.searchQuery = '',
+    this.activeTabIndex = 0,
   });
 
   @override
@@ -41,7 +44,6 @@ class StudentHomeView extends StatefulWidget {
 
 class _StudentHomeViewState extends State<StudentHomeView> {
   String _activePillar = 'overview';
-  String _modularSubtab = 'classroom';
   bool _loading = true;
   String? _error;
   Map<String, dynamic> _data = const {};
@@ -93,6 +95,10 @@ class _StudentHomeViewState extends State<StudentHomeView> {
     final schedule = extractMapList(_data['schedule']);
     final notices = extractMapList(campusOps['notices']);
 
+    if (widget.activeTabIndex != 0) {
+      return _buildModularSuiteByIndex(widget.activeTabIndex, metrics, modular);
+    }
+
     final sessionName = SessionContext.instance.fullName.isNotEmpty
         ? SessionContext.instance.fullName
         : (student['name'] ?? 'Student').toString();
@@ -118,9 +124,12 @@ class _StudentHomeViewState extends State<StudentHomeView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(
-              subtitle: subtitleParts.join(' · '),
-              classBadge: [className, armName].where((s) => s.isNotEmpty).join(' · '),
+            MotionRise(
+              yOffset: 14,
+              child: _buildHeader(
+                subtitle: subtitleParts.join(' · '),
+                classBadge: [className, armName].where((s) => s.isNotEmpty).join(' · '),
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -139,28 +148,22 @@ class _StudentHomeViewState extends State<StudentHomeView> {
               activeId: _activePillar,
               onChanged: (id) => setState(() => _activePillar = id),
               tabs: const [
-                PillarTabItem(id: 'overview', label: 'Overview', icon: Icons.grid_view_rounded),
-                PillarTabItem(
-                  id: 'modular-suite',
-                  label: 'Modular Suite',
-                  icon: Icons.school_outlined,
-                  badge: '4 Engines',
-                ),
+                PillarTabItem(id: 'overview', label: 'Overview', desktopIcon: DesktopIconName.squares2x2),
                 PillarTabItem(
                   id: 'campus-os',
                   label: 'CampusPRO',
-                  icon: Icons.apartment_outlined,
+                  desktopIcon: DesktopIconName.homeModern,
                   badge: 'Ops',
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            if (_activePillar == 'overview')
-              _buildOverviewPillar(metrics, schedule, modular, notices)
-            else if (_activePillar == 'modular-suite')
-              _buildModularSuitePillar(metrics, modular)
-            else
-              _buildCampusProPillar(campusOps),
+            MotionTabSwitcher(
+              switchKey: _activePillar,
+              child: _activePillar == 'overview'
+                  ? _buildOverviewPillar(metrics, schedule, modular, notices)
+                  : _buildCampusProPillar(campusOps),
+            ),
           ],
         ),
       ),
@@ -242,10 +245,7 @@ class _StudentHomeViewState extends State<StudentHomeView> {
           runSpacing: 8,
           children: [
             ElevatedButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const MyLearningPage()),
-              ),
+              onPressed: () => widget.onSelectTab(1),
               icon: const Icon(Icons.play_arrow_rounded, size: 16),
               label: const Text('Join Next Class'),
               style: ElevatedButton.styleFrom(
@@ -258,8 +258,11 @@ class _StudentHomeViewState extends State<StudentHomeView> {
               ),
             ),
             OutlinedButton.icon(
-              onPressed: () => setState(() => _activePillar = 'campus-os'),
-              icon: const Icon(Icons.apartment_outlined, size: 16, color: Color(0xFF146EF5)),
+              onPressed: () {
+                if (widget.activeTabIndex != 0) widget.onSelectTab(0);
+                setState(() => _activePillar = 'campus-os');
+              },
+              icon: const DesktopIcon(DesktopIconName.homeModern, size: 16, color: Color(0xFF146EF5)),
               label: const Text('CampusPRO Desk'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
@@ -336,7 +339,10 @@ class _StudentHomeViewState extends State<StudentHomeView> {
               subtitle: 'Due this week',
               icon: Icons.menu_book_outlined,
               accentColor: const Color(0xFF146EF5),
-              onTap: () => widget.onSelectTab(3),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AssignmentsPage()),
+              ),
             ),
             PulseMetricItem(
               title: 'Focus Hours',
@@ -397,7 +403,10 @@ class _StudentHomeViewState extends State<StudentHomeView> {
                 ),
               ),
               TextButton(
-                onPressed: () => widget.onSelectTab(2),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TimetablePage()),
+                ),
                 child: const Text('View All', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ],
@@ -497,7 +506,7 @@ class _StudentHomeViewState extends State<StudentHomeView> {
           title: 'Learning Stream',
           subtitle: '${asInt(classroom['active_notes'], 0)} notes · ${asInt(classroom['flashcard_decks'], 0)} decks',
           accent: const Color(0xFF146EF5),
-          page: const MyLearningPage(),
+          onTap: () => widget.onSelectTab(1),
         ),
       if (SessionContext.instance.hasModule('TUTORSPRO'))
         _LaunchpadItem(
@@ -505,14 +514,14 @@ class _StudentHomeViewState extends State<StudentHomeView> {
           title: '1-on-1 Mentorship',
           subtitle: '${asInt(tutors['vetted_tutors'], 0)} vetted tutors',
           accent: AppColors.success,
-          page: const TutorMarketplacePage(),
+          onTap: () => widget.onSelectTab(2),
         ),
       _LaunchpadItem(
         eyebrow: 'PUZZLEPRO',
         title: 'Future Skills & Code',
         subtitle: '${asInt(puzzle['badges_earned'], 0)} badges · ${puzzle['leaderboard_rank'] ?? 'Active'}',
         accent: AppColors.warning,
-        page: const CodingAcademyPage(),
+        onTap: () => widget.onSelectTab(3),
       ),
       if (SessionContext.instance.hasModule('RESULTSPRO'))
         _LaunchpadItem(
@@ -520,15 +529,15 @@ class _StudentHomeViewState extends State<StudentHomeView> {
           title: 'Academic Standings',
           subtitle: 'Verified Term Broadsheets',
           accent: const Color(0xFF7C3AED),
-          page: const MyResultsPage(),
+          onTap: () => widget.onSelectTab(4),
         ),
       if (SessionContext.instance.hasModule('EXAMSPRO'))
-        const _LaunchpadItem(
+        _LaunchpadItem(
           eyebrow: 'EXAMSPRO',
           title: 'CBT Exam Center',
           subtitle: 'WAEC, JAMB & Mock Tests',
           accent: Colors.deepOrange,
-          page: ExamCenterPage(),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExamCenterPage())),
         ),
     ].where((c) => _matchesQuery('${c.eyebrow} ${c.title} ${c.subtitle}')).toList();
 
@@ -562,7 +571,7 @@ class _StudentHomeViewState extends State<StudentHomeView> {
                 ),
               ),
               TextButton(
-                onPressed: () => setState(() => _activePillar = 'modular-suite'),
+                onPressed: () => widget.onSelectTab(1),
                 child: const Text('Explore →', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ],
@@ -581,7 +590,7 @@ class _StudentHomeViewState extends State<StudentHomeView> {
             itemBuilder: (context, index) {
               final item = cards[index];
               return InkWell(
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => item.page)),
+                onTap: item.onTap,
                 borderRadius: BorderRadius.circular(18),
                 child: Container(
                   padding: const EdgeInsets.all(14),
@@ -724,203 +733,115 @@ class _StudentHomeViewState extends State<StudentHomeView> {
     );
   }
 
-  Widget _buildModularSuitePillar(Map<String, dynamic> metrics, Map<String, dynamic> modular) {
-    final classroom = asMap(modular['classroompro']);
-    final tutors = asMap(modular['tutorspro']);
-    final puzzle = asMap(modular['puzzlepro']);
+  Widget _buildModularSuiteByIndex(
+    int tabIndex,
+    Map<String, dynamic> metrics,
+    Map<String, dynamic> modular,
+  ) {
     final results = asMap(modular['resultspro']);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SubtabPillBar(
-          activeId: _modularSubtab,
-          onChanged: (id) => setState(() => _modularSubtab = id),
-          tabs: [
-            const PillarTabItem(id: 'classroom', label: 'ClassroomPRO', icon: Icons.menu_book_outlined),
-            const PillarTabItem(id: 'tutors', label: 'TutorsPRO', icon: Icons.cast_for_education_outlined),
-            const PillarTabItem(id: 'puzzlepro', label: 'PuzzlePRO', icon: Icons.extension_outlined),
-            const PillarTabItem(id: 'resultspro', label: 'ResultsPRO', icon: Icons.auto_graph_rounded),
-            if (SessionContext.instance.hasModule('EXAMSPRO'))
-              const PillarTabItem(id: 'examspro', label: 'ExamsPRO', icon: Icons.quiz_outlined),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (_modularSubtab == 'classroom')
-          _buildModuleDetailCard(
-            title: 'ClassroomPRO · Digital Learning Stream',
-            subtitle: 'Curriculum lesson notes, offline packs, interactive quizzes, and SRS flashcards.',
-            ctaLabel: 'Open Classroom Hub',
-            ctaColor: const Color(0xFF146EF5),
-            onCta: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyLearningPage())),
-            stats: [
-              ('Lesson Notes', '${asInt(classroom['active_notes'], 0)}'),
-              ('Quizzes Taken', '${asInt(classroom['quizzes_taken'], 0)}'),
-              ('Flashcard Decks', '${asInt(classroom['flashcard_decks'], 0)}'),
-            ],
-            quickLinks: [
-              ('Offline Packs', Icons.download_for_offline_outlined, const OfflinePacksPage()),
-              ('Flashcards', Icons.style_outlined, const FlashcardsPage()),
-              ('Quizzes', Icons.quiz_outlined, const QuizzesPage()),
-              ('Topic Mastery', Icons.insights_outlined, const TopicMasteryPage()),
-            ],
-          )
-        else if (_modularSubtab == 'tutors')
-          _buildModuleDetailCard(
-            title: 'TutorsPRO · 1-on-1 Mentorship',
-            subtitle: 'Next session: ${tutors['upcoming_session'] ?? 'Schedule with a vetted tutor'}',
-            ctaLabel: 'Browse Tutors Desk',
-            ctaColor: AppColors.success,
-            onCta: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorMarketplacePage())),
-            stats: [
-              ('Vetted Tutors', '${asInt(tutors['vetted_tutors'], 0)}'),
-              ('Mentor', (tutors['tutor_name'] ?? 'Available').toString()),
-              ('Next Slot', (tutors['session_time'] ?? 'Flexible').toString()),
-            ],
-            quickLinks: const [],
-          )
-        else if (_modularSubtab == 'puzzlepro')
-          _buildModuleDetailCard(
-            title: 'PuzzlePRO · Future Skills & Coding',
-            subtitle: 'Track: ${puzzle['current_track'] ?? 'Python & STEM Robotics'}',
-            ctaLabel: 'Open Coding Academy',
-            ctaColor: AppColors.warning,
-            onCta: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CodingAcademyPage())),
-            stats: [
-              ('Stages Done', '${asInt(puzzle['completed_stages'], 0)}'),
-              ('Badges Earned', '${asInt(puzzle['badges_earned'], 0)}'),
-              ('Rank', (puzzle['leaderboard_rank'] ?? 'Active').toString()),
-            ],
-            quickLinks: const [
-              ('AI Lab', Icons.psychology_outlined, AiLabPage()),
-              ('Portfolio', Icons.folder_special_outlined, ProjectsPortfolioPage()),
-              ('Contests', Icons.emoji_events_outlined, CompetitionsPage()),
-              ('Badges', Icons.military_tech_outlined, AchievementsPage()),
-              ('Ranks', Icons.leaderboard_outlined, LeaderboardsPage()),
-            ],
-          )
-        else if (_modularSubtab == 'examspro')
-          _buildModuleDetailCard(
-            title: 'ExamsPRO · CBT Practice & Mock Center',
-            subtitle: 'Timed WAEC, NECO, and JAMB computer-based testing simulator.',
-            ctaLabel: 'Launch Exam Center',
-            ctaColor: Colors.deepOrange,
-            onCta: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExamCenterPage())),
-            stats: const [
-              ('Mode', 'Timed CBT'),
-              ('Sync', 'Auto-Saved'),
-              ('Status', 'Ready'),
-            ],
-            quickLinks: const [],
-          )
-        else
-          _buildModuleDetailCard(
-            title: 'ResultsPRO · Official Broadsheets',
-            subtitle: 'Best Subject: ${results['best_subject'] ?? 'Published term results'}',
-            ctaLabel: 'Open Results Desk',
-            ctaColor: const Color(0xFF7C3AED),
-            onCta: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyResultsPage())),
-            stats: [
-              ('Cumulative GPA', asDouble(metrics['average_gpa']).toStringAsFixed(2)),
-              ('Subjects', '${asInt(results['total_subjects'], 0)}'),
-              ('State', (results['broadsheet_state'] ?? 'VERIFIED').toString()),
-            ],
-            quickLinks: const [
-              ('PIN Check', Icons.pin_outlined, ScratchCardPage()),
-            ],
+    if (tabIndex == 1) {
+      return SpecialistHubShell(
+        badge: 'ClassroomPRO',
+        title: 'ClassroomPRO Hub',
+        subtitle: 'NERDC digital learning stream, offline Study Packs, quizzes, flashcards & CBT.',
+        desktopIcon: DesktopIconName.academicCap,
+        accentColor: const Color(0xFF146EF5),
+        tabs: [
+          const SpecialistSubtab(
+            id: 'subjects',
+            label: 'Subjects & Notes',
+            icon: Icons.menu_book_outlined,
+            child: MyLearningPage(isTab: true, embedded: true),
           ),
-      ],
-    );
-  }
+          const SpecialistSubtab(
+            id: 'packs',
+            label: 'Study Packs',
+            icon: Icons.download_for_offline_outlined,
+            child: OfflinePacksPage(embedded: true),
+          ),
+          const SpecialistSubtab(
+            id: 'quizzes',
+            label: 'Quizzes',
+            icon: Icons.quiz_outlined,
+            child: QuizzesPage(embedded: true),
+          ),
+          const SpecialistSubtab(
+            id: 'flashcards',
+            label: 'Flashcards',
+            icon: Icons.style_outlined,
+            child: FlashcardsPage(embedded: true),
+          ),
+          const SpecialistSubtab(
+            id: 'mastery',
+            label: 'Mastery',
+            icon: Icons.insights_outlined,
+            child: TopicMasteryPage(embedded: true),
+          ),
+          if (SessionContext.instance.hasModule('EXAMSPRO'))
+            const SpecialistSubtab(
+              id: 'exams',
+              label: 'CBT Exams',
+              icon: Icons.assignment_turned_in_outlined,
+              child: ExamCenterPage(embedded: true),
+            ),
+        ],
+      );
+    }
 
-  Widget _buildModuleDetailCard({
-    required String title,
-    required String subtitle,
-    required String ctaLabel,
-    required Color ctaColor,
-    required VoidCallback onCta,
-    required List<(String, String)> stats,
-    required List<(String, IconData, Widget)> quickLinks,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-          const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-          const SizedBox(height: 14),
-          Row(
-            children: stats
-                .map(
-                  (s) => Expanded(
-                    child: Container(
-                      margin: EdgeInsets.only(right: s == stats.last ? 0 : 8),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF9FAFB),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.borderLight),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(s.$1, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
-                          const SizedBox(height: 4),
-                          Text(
-                            s.$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-                .toList(),
+    if (tabIndex == 2) {
+      return const SpecialistHubShell(
+        badge: 'TutorsPRO',
+        title: 'TutorsPRO Hub',
+        subtitle: 'Find vetted 1-on-1 mentors and manage your scheduled tutoring sessions.',
+        desktopIcon: DesktopIconName.userGroup,
+        accentColor: AppColors.success,
+        tabs: [
+          SpecialistSubtab(
+            id: 'marketplace',
+            label: 'Find a Tutor',
+            icon: Icons.search_rounded,
+            child: TutorMarketplacePage(isTab: true, embedded: true),
           ),
-          if (quickLinks.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: quickLinks
-                  .map(
-                    (link) => ActionChip(
-                      avatar: Icon(link.$2, size: 16, color: ctaColor),
-                      label: Text(link.$1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                      backgroundColor: const Color(0xFFF9FAFB),
-                      shape: const StadiumBorder(side: BorderSide(color: AppColors.borderLight)),
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => link.$3)),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ],
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: onCta,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ctaColor,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: const StadiumBorder(),
-              ),
-              child: Text(ctaLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
-            ),
+          SpecialistSubtab(
+            id: 'sessions',
+            label: 'My Sessions',
+            icon: Icons.video_call_outlined,
+            child: TutorSessionsPage(isTab: true, embedded: true),
           ),
         ],
-      ),
+      );
+    }
+
+    if (tabIndex == 3) {
+      return PuzzleProHubView(
+        mode: 'student',
+        summaryData: asMap(modular['puzzlepro']),
+      );
+    }
+
+    final gpa = asDouble(metrics['average_gpa']).toStringAsFixed(2);
+    final best = (results['best_subject'] ?? 'Published term broadsheets').toString();
+    return SpecialistHubShell(
+      badge: 'ResultsPRO',
+      title: 'ResultsPRO Hub',
+      subtitle: 'GPA $gpa · $best',
+      desktopIcon: DesktopIconName.chartPie,
+      accentColor: const Color(0xFF7C3AED),
+      tabs: const [
+        SpecialistSubtab(
+          id: 'report-card',
+          label: 'Report Card',
+          icon: Icons.auto_graph_rounded,
+          child: MyResultsPage(embedded: true),
+        ),
+        SpecialistSubtab(
+          id: 'checker',
+          label: 'PIN Checker',
+          icon: Icons.pin_outlined,
+          child: ScratchCardPage(embedded: true),
+        ),
+      ],
     );
   }
 
@@ -1059,13 +980,13 @@ class _LaunchpadItem {
   final String title;
   final String subtitle;
   final Color accent;
-  final Widget page;
+  final VoidCallback onTap;
 
   const _LaunchpadItem({
     required this.eyebrow,
     required this.title,
     required this.subtitle,
     required this.accent,
-    required this.page,
+    required this.onTap,
   });
 }

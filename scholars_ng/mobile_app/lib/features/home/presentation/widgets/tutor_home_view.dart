@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/framer_motion.dart';
 import '../../../tutors/presentation/pages/tutor_availability_page.dart';
 import '../../../tutors/presentation/pages/tutor_earnings_page.dart';
 import '../../../tutors/presentation/pages/tutor_onboarding_page.dart';
@@ -88,42 +89,50 @@ class _TutorHomeViewState extends State<TutorHomeView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Tutor Hub',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Welcome back, $tutorName. Manage your live sessions, calendar, and payouts.',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorSessionsPage())),
-                  icon: const Icon(Icons.video_call_outlined, size: 16),
-                  label: const Text('My Sessions'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF146EF5),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: const StadiumBorder(),
+            MotionRise(
+              yOffset: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Tutor Hub',
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                   ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorEarningsPage())),
-                  icon: const Icon(Icons.account_balance_wallet_outlined, size: 16, color: Color(0xFF146EF5)),
-                  label: const Text('Earnings'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF146EF5),
-                    side: const BorderSide(color: Color(0xFF146EF5)),
-                    shape: const StadiumBorder(),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Welcome back, $tutorName. Manage your live sessions, calendar, and payouts.',
+                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorSessionsPage())),
+                        icon: const Icon(Icons.video_call_outlined, size: 16),
+                        label: const Text('My Sessions'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF146EF5),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: const StadiumBorder(),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorEarningsPage())),
+                        icon: const Icon(Icons.account_balance_wallet_outlined, size: 16, color: Color(0xFF146EF5)),
+                        label: const Text('Earnings'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF146EF5),
+                          side: const BorderSide(color: Color(0xFF146EF5)),
+                          shape: const StadiumBorder(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             if (_loading && !hasLoaded) ...[
               const SizedBox(height: 12),

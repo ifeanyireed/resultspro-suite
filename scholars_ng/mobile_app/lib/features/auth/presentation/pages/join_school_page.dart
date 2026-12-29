@@ -5,6 +5,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../home/presentation/pages/dashboard_page.dart';
+import '../widgets/auth_chrome.dart';
 
 /// Allows signed-in users to join an existing school workspace via subdomain/slug
 /// or CampusPRO invite code (`MOB-*` / `SCH-*`).
@@ -112,37 +113,49 @@ class _JoinSchoolPageState extends State<JoinSchoolPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Join a School',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+    return AuthGradientScaffold(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Text(
+            'Join a School',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 18),
           Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _domainCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'School Subdomain or Slug',
-                    hintText: 'e.g. greenwood.scholars.ng',
-                    filled: true,
-                    fillColor: Colors.white,
+                  decoration: authInputDecoration(
+                    hint: 'e.g. greenwood.scholars.ng',
+                    label: 'School Subdomain or Slug',
+                    icon: Icons.school_outlined,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF146EF5),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
+                  ),
+                  shape: const StadiumBorder(),
+                ),
                 onPressed: _busy ? null : _lookupSchool,
-                child: const Text('Lookup'),
+                child: const Text(
+                  'Find',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
@@ -157,59 +170,55 @@ class _JoinSchoolPageState extends State<JoinSchoolPage> {
               child: Text(
                 'Found: $_resolvedName',
                 style: const TextStyle(
-                    color: Colors.green, fontWeight: FontWeight.w800),
+                  color: Colors.green,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
           const SizedBox(height: 14),
           TextField(
             controller: _inviteCodeCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Mobile Invite Code (Optional, e.g. MOB-PRN-...)',
-              filled: true,
-              fillColor: Colors.white,
+            decoration: authInputDecoration(
+              hint: 'e.g. MOB-PRN-...',
+              label: 'Mobile Invite Code (Optional)',
+              icon: Icons.confirmation_number_outlined,
             ),
           ),
           const SizedBox(height: 14),
-          DropdownButtonFormField<String>(
-            value: _selectedRole,
-            decoration: const InputDecoration(
-              labelText: 'My Role at This School',
-              filled: true,
-              fillColor: Colors.white,
-            ),
-            items: const [
-              DropdownMenuItem(value: 'student', child: Text('Student')),
-              DropdownMenuItem(value: 'parent', child: Text('Parent')),
-              DropdownMenuItem(value: 'teacher', child: Text('Teacher')),
-            ],
-            onChanged: (v) {
-              if (v != null) setState(() => _selectedRole = v);
-            },
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const [
+              ('student', 'Student'),
+              ('parent', 'Parent'),
+              ('teacher', 'Teacher'),
+            ].map((item) {
+              final selected = _selectedRole == item.$1;
+              return ChoiceChip(
+                label: Text(item.$2),
+                selected: selected,
+                showCheckmark: false,
+                backgroundColor: const Color(0xFFF8FAFC),
+                selectedColor: const Color(0xFF146EF5),
+                shape: const StadiumBorder(),
+                side: BorderSide(
+                  color: selected ? Colors.transparent : const Color(0xFFE2E8F0),
+                ),
+                labelStyle: TextStyle(
+                  fontSize: 12,
+                  color: selected ? Colors.white : AppColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
+                onSelected: (_) => setState(() => _selectedRole = item.$1),
+              );
+            }).toList(),
           ),
           const SizedBox(height: 24),
-          SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.skyBlue,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-              ),
-              onPressed: _busy ? null : _joinSchool,
-              child: _busy
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Text(
-                      'Join School Workspace',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-            ),
+          AuthGradientButton(
+            label: 'Join Workspace',
+            loading: _busy,
+            onPressed: _joinSchool,
           ),
         ],
       ),

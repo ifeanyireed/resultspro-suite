@@ -7,7 +7,8 @@ import '../../../tutors/presentation/pages/tutor_marketplace_page.dart';
 /// SCR-207: Topic Mastery & Learning Gaps (`clp_student_topic_mastery`)
 /// with direct remediation bridge to TutorsPRO (`SCR-401`).
 class TopicMasteryPage extends StatefulWidget {
-  const TopicMasteryPage({super.key});
+  final bool embedded;
+  const TopicMasteryPage({super.key, this.embedded = false});
 
   @override
   State<TopicMasteryPage> createState() => _TopicMasteryPageState();
@@ -60,7 +61,7 @@ class _TopicMasteryPageState extends State<TopicMasteryPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.darkBlue),

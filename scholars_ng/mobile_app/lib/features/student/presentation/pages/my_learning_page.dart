@@ -6,7 +6,8 @@ import '../../../../core/widgets/scroll_reveal.dart';
 
 class MyLearningPage extends StatefulWidget {
   final bool isTab;
-  const MyLearningPage({super.key, this.isTab = false});
+  final bool embedded;
+  const MyLearningPage({super.key, this.isTab = false, this.embedded = false});
 
   @override
   State<MyLearningPage> createState() => _MyLearningPageState();
@@ -151,7 +152,7 @@ class _MyLearningPageState extends State<MyLearningPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,

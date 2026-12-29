@@ -7,10 +7,12 @@ import 'tutor_sessions_page.dart';
 /// SCR-401: TutorsPRO Discovery & Marketplace (`service_tutorspro`).
 class TutorMarketplacePage extends StatefulWidget {
   final bool isTab;
+  final bool embedded;
   final String? initialSubject;
   const TutorMarketplacePage({
     super.key,
     this.isTab = false,
+    this.embedded = false,
     this.initialSubject,
   });
 
@@ -124,7 +126,7 @@ class _TutorMarketplacePageState extends State<TutorMarketplacePage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         automaticallyImplyLeading: !widget.isTab,
         backgroundColor: Colors.white,
         elevation: 0,

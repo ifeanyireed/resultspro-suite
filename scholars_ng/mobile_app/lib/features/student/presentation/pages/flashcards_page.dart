@@ -5,7 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 
 /// SCR-203: SuperMemo-2 SRS Flashcards (`service_classroompro`).
 class FlashcardsPage extends StatefulWidget {
-  const FlashcardsPage({super.key});
+  final bool embedded;
+  const FlashcardsPage({super.key, this.embedded = false});
 
   @override
   State<FlashcardsPage> createState() => _FlashcardsPageState();
@@ -119,7 +120,7 @@ class _FlashcardsPageState extends State<FlashcardsPage> {
     final card = _cards[_index];
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.darkBlue),

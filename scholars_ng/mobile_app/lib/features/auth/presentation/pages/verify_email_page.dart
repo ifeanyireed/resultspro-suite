@@ -6,6 +6,7 @@ import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../home/presentation/pages/dashboard_page.dart';
 import '../../../tutors/presentation/pages/tutor_onboarding_page.dart';
+import '../widgets/auth_chrome.dart';
 import 'parent_onboarding_page.dart';
 import 'school_onboarding_page.dart';
 
@@ -153,95 +154,42 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Verify Your Email',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.mark_email_read_outlined,
-                      size: 40, color: AppColors.skyBlue),
-                  const SizedBox(height: 12),
-                  Text(
-                    'We sent a verification code to ${widget.email}',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.darkBlue,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Enter the 6-digit code from your inbox to activate your account.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.darkBlue.withValues(alpha: 0.65),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  TextField(
-                    controller: _otpController,
-                    keyboardType: TextInputType.number,
-                    maxLength: 8,
-                    decoration: const InputDecoration(
-                      labelText: 'Email Verification Code',
-                      hintText: '123456',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ],
-              ),
+    return AuthGradientScaffold(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Verify Email',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+              letterSpacing: -0.4,
             ),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.skyBlue,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: _verifying ? null : _verifyAndContinue,
-                child: _verifying
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Text(
-                        'Verify & Continue',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w800),
-                      ),
-              ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Enter the 6-digit code sent to ${widget.email}.',
+            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 20),
+          TextField(
+            controller: _otpController,
+            keyboardType: TextInputType.number,
+            maxLength: 8,
+            decoration: authInputDecoration(
+              hint: '123456',
+              label: 'Verification Code',
+              icon: Icons.mark_email_read_outlined,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 18),
+          AuthGradientButton(
+            label: 'Verify & Continue',
+            loading: _verifying,
+            onPressed: _verifyAndContinue,
+          ),
+        ],
       ),
     );
   }

@@ -145,6 +145,9 @@ class UsersService {
   Future<Map<String, dynamic>> getTenant(String tenantId) =>
       _client.get('/api/v1/tenants/$tenantId');
 
+  Future<Map<String, dynamic>> getOrganisationUsers(String organisationId) =>
+      _client.get('/api/v1/users', query: {'organisation_id': organisationId});
+
   Future<Map<String, dynamic>> getTenantSubscription(String tenantId) =>
       _client.get('/api/v1/subscriptions/tenant/$tenantId');
 

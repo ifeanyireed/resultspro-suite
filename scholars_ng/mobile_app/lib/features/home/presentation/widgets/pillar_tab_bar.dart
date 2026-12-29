@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/desktop_icons.dart';
 
 class PillarTabItem {
   final String id;
   final String label;
-  final IconData icon;
+  final IconData? icon;
+  final DesktopIconName? desktopIcon;
   final String? badge;
 
   const PillarTabItem({
     required this.id,
     required this.label,
-    required this.icon,
+    this.icon,
+    this.desktopIcon,
     this.badge,
   });
 }
@@ -67,11 +70,18 @@ class PillarTabBar extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        tab.icon,
-                        size: 16,
-                        color: isActive ? Colors.white : AppColors.textSecondary,
-                      ),
+                      if (tab.desktopIcon != null)
+                        DesktopIcon(
+                          tab.desktopIcon!,
+                          size: 16,
+                          color: isActive ? Colors.white : AppColors.textSecondary,
+                        )
+                      else if (tab.icon != null)
+                        Icon(
+                          tab.icon,
+                          size: 16,
+                          color: isActive ? Colors.white : AppColors.textSecondary,
+                        ),
                       const SizedBox(width: 6),
                       Text(
                         tab.label,
@@ -152,13 +162,22 @@ class SubtabPillBar extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      tab.icon,
-                      size: 15,
-                      color: isActive
-                          ? const Color(0xFF146EF5)
-                          : AppColors.textSecondary,
-                    ),
+                    if (tab.desktopIcon != null)
+                      DesktopIcon(
+                        tab.desktopIcon!,
+                        size: 15,
+                        color: isActive
+                            ? const Color(0xFF146EF5)
+                            : AppColors.textSecondary,
+                      )
+                    else if (tab.icon != null)
+                      Icon(
+                        tab.icon,
+                        size: 15,
+                        color: isActive
+                            ? const Color(0xFF146EF5)
+                            : AppColors.textSecondary,
+                      ),
                     const SizedBox(width: 6),
                     Text(
                       tab.label,

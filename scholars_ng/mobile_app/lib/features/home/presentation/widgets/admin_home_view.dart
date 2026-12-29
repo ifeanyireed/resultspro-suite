@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/framer_motion.dart';
 import '../../../admin/presentation/pages/events_management_page.dart';
 import '../../../admin/presentation/pages/reports_analytics_page.dart';
 import '../../../admin/presentation/pages/school_settings_page.dart';
@@ -99,44 +100,52 @@ class _AdminHomeViewState extends State<AdminHomeView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Principal Pulse',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Institutional health and operational overview for $schoolName.',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsAnalyticsPage())),
-                  icon: const Icon(Icons.analytics_outlined, size: 16),
-                  label: const Text('View Analytics'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF146EF5),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            MotionRise(
+              yOffset: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Principal Pulse',
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                   ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionBillingPage())),
-                  icon: const Icon(Icons.receipt_long_outlined, size: 16, color: Color(0xFF146EF5)),
-                  label: const Text('Billing & Plan'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF146EF5),
-                    side: const BorderSide(color: Color(0xFF146EF5)),
-                    shape: const StadiumBorder(),
-                    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Institutional health and operational overview for $schoolName.',
+                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsAnalyticsPage())),
+                        icon: const Icon(Icons.analytics_outlined, size: 16),
+                        label: const Text('View Analytics'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF146EF5),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: const StadiumBorder(),
+                          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionBillingPage())),
+                        icon: const Icon(Icons.receipt_long_outlined, size: 16, color: Color(0xFF146EF5)),
+                        label: const Text('Billing & Plan'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF146EF5),
+                          side: const BorderSide(color: Color(0xFF146EF5)),
+                          shape: const StadiumBorder(),
+                          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             if (_loading && !hasSummary) ...[
               const SizedBox(height: 12),

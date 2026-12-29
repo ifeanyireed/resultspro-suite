@@ -5,7 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 
 class MyResultsPage extends StatefulWidget {
-  const MyResultsPage({super.key});
+  final bool embedded;
+  const MyResultsPage({super.key, this.embedded = false});
 
   @override
   State<MyResultsPage> createState() => _MyResultsPageState();
@@ -74,7 +75,7 @@ class _MyResultsPageState extends State<MyResultsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/framer_motion.dart';
 import 'app_colors.dart';
 
 class AppTheme {
@@ -8,6 +9,15 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       fontFamily: fontFamily,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FramerPageTransitionsBuilder(),
+          TargetPlatform.iOS: FramerPageTransitionsBuilder(),
+          TargetPlatform.macOS: FramerPageTransitionsBuilder(),
+          TargetPlatform.linux: FramerPageTransitionsBuilder(),
+          TargetPlatform.windows: FramerPageTransitionsBuilder(),
+        },
+      ),
       scaffoldBackgroundColor: AppColors.surfaceLight,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.navy,

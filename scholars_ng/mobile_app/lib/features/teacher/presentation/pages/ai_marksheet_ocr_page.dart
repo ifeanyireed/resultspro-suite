@@ -8,7 +8,8 @@ import '../../../../core/theme/app_colors.dart';
 /// SCR-304: AI Marksheet OCR & Audit (`service_resultspro` -> `service_campuspro`).
 /// Enforces Law 3: AI extracts perception, human approves before CampusPRO sync.
 class AiMarksheetOcrPage extends StatefulWidget {
-  const AiMarksheetOcrPage({super.key});
+  final bool embedded;
+  const AiMarksheetOcrPage({super.key, this.embedded = false});
 
   @override
   State<AiMarksheetOcrPage> createState() => _AiMarksheetOcrPageState();
@@ -189,7 +190,7 @@ class _AiMarksheetOcrPageState extends State<AiMarksheetOcrPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.darkBlue),

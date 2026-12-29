@@ -7,7 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 
 /// SCR-204: Formative Quizzes & CBT Practice (`service_classroompro`).
 class QuizzesPage extends StatefulWidget {
-  const QuizzesPage({super.key});
+  final bool embedded;
+  const QuizzesPage({super.key, this.embedded = false});
 
   @override
   State<QuizzesPage> createState() => _QuizzesPageState();
@@ -133,7 +134,7 @@ class _QuizzesPageState extends State<QuizzesPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: widget.embedded ? null : AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.darkBlue),

@@ -3,21 +3,28 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/desktop_icons.dart';
+import '../../../../core/widgets/framer_motion.dart';
 import '../../../parent/presentation/pages/fee_management_page.dart';
 import '../../../parent/presentation/pages/transport_tracking_page.dart';
+import '../../../student/presentation/pages/scratch_card_page.dart';
 import '../../../tutors/presentation/pages/tutor_marketplace_page.dart';
 import 'dashboard_helpers.dart';
 import 'pillar_tab_bar.dart';
 import 'pulse_metric_card.dart';
+import 'puzzlepro_hub_view.dart';
+import 'specialist_hub_shell.dart';
 
 class ParentHomeView extends StatefulWidget {
   final ValueChanged<int> onSelectTab;
   final String searchQuery;
+  final int activeTabIndex;
 
   const ParentHomeView({
     super.key,
     required this.onSelectTab,
     this.searchQuery = '',
+    this.activeTabIndex = 0,
   });
 
   @override
@@ -26,7 +33,6 @@ class ParentHomeView extends StatefulWidget {
 
 class _ParentHomeViewState extends State<ParentHomeView> {
   String _activePillar = 'overview';
-  String _modularSubtab = 'classroompro';
   String _campusSubtab = 'bursary';
   bool _loading = true;
   String? _error;
@@ -85,6 +91,10 @@ class _ParentHomeViewState extends State<ParentHomeView> {
     final modular = asMap(_data['modular_suite']);
     final campusOps = asMap(_data['campus_operations']);
 
+    if (widget.activeTabIndex != 0) {
+      return _buildModularSuiteByIndex(widget.activeTabIndex, activeWard, modular);
+    }
+
     final parentName = SessionContext.instance.fullName.isNotEmpty
         ? SessionContext.instance.fullName
         : (parent['name'] ?? 'Parent / Guardian').toString();
@@ -103,12 +113,15 @@ class _ParentHomeViewState extends State<ParentHomeView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(
-              schoolName: schoolName.isNotEmpty ? schoolName : 'Guardian Command Hub',
-              parentName: parentName,
-              wardName: wardName,
-              wardClass: wardClass,
-              wards: wards,
+            MotionRise(
+              yOffset: 14,
+              child: _buildHeader(
+                schoolName: schoolName.isNotEmpty ? schoolName : 'Guardian Command Hub',
+                parentName: parentName,
+                wardName: wardName,
+                wardClass: wardClass,
+                wards: wards,
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -128,28 +141,22 @@ class _ParentHomeViewState extends State<ParentHomeView> {
               activeColor: AppColors.navy,
               onChanged: (id) => setState(() => _activePillar = id),
               tabs: const [
-                PillarTabItem(id: 'overview', label: 'Overview', icon: Icons.grid_view_rounded),
-                PillarTabItem(
-                  id: 'modular',
-                  label: 'Modular Suite',
-                  icon: Icons.school_outlined,
-                  badge: '4 Suites',
-                ),
+                PillarTabItem(id: 'overview', label: 'Overview', desktopIcon: DesktopIconName.squares2x2),
                 PillarTabItem(
                   id: 'campuspro',
                   label: 'CampusPRO',
-                  icon: Icons.apartment_outlined,
+                  desktopIcon: DesktopIconName.homeModern,
                   badge: 'Live ERP',
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            if (_activePillar == 'overview')
-              _buildOverviewPillar(activeWard, todayAtt, schedule, notices, campusOps)
-            else if (_activePillar == 'modular')
-              _buildModularPillar(modular)
-            else
-              _buildCampusProPillar(activeWard, campusOps),
+            MotionTabSwitcher(
+              switchKey: _activePillar,
+              child: _activePillar == 'overview'
+                  ? _buildOverviewPillar(activeWard, todayAtt, schedule, notices, campusOps)
+                  : _buildCampusProPillar(activeWard, campusOps),
+            ),
           ],
         ),
       ),
@@ -660,7 +667,12 @@ class _ParentHomeViewState extends State<ParentHomeView> {
     );
   }
 
-  Widget _buildModularPillar(Map<String, dynamic> modular) {
+  Widget _buildModularSuiteByIndex(
+    int tabIndex,
+    Map<String, dynamic> activeWard,
+    Map<String, dynamic> modular,
+  ) {
+    final firstName = (activeWard['first_name'] ?? 'Ward').toString();
     final classroom = asMap(modular['classroompro']);
     final tutors = asMap(modular['tutorspro']);
     final puzzle = asMap(modular['puzzlepro']);
@@ -670,50 +682,96 @@ class _ParentHomeViewState extends State<ParentHomeView> {
     final tutorList = extractMapList(tutors['assigned_tutors']);
     final subjectList = extractMapList(results['subjects']);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SubtabPillBar(
-          activeId: _modularSubtab,
-          onChanged: (id) => setState(() => _modularSubtab = id),
-          tabs: const [
-            PillarTabItem(id: 'classroompro', label: 'ClassroomPRO', icon: Icons.menu_book_outlined),
-            PillarTabItem(id: 'tutorspro', label: 'TutorsPRO', icon: Icons.cast_for_education_outlined),
-            PillarTabItem(id: 'puzzlepro', label: 'PuzzlePRO', icon: Icons.extension_outlined),
-            PillarTabItem(id: 'resultspro', label: 'ResultsPRO', icon: Icons.auto_graph_rounded),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (_modularSubtab == 'classroompro')
-          _buildInfoPanel(
-            title: 'ClassroomPRO · Homework & Syllabus',
-            subtitle: 'Syllabus completion: ${asDouble(classroom['syllabus_completion']).toStringAsFixed(1)}%',
-            rows: hwList.map((h) => '${h['subject']}: ${h['title']} (${h['status']})').toList(),
-          )
-        else if (_modularSubtab == 'tutorspro')
-          _buildInfoPanel(
-            title: 'TutorsPRO · Assigned Mentors',
-            subtitle: (tutors['tutor_remarks'] ?? 'Mentorship progress updates').toString(),
-            rows: tutorList.map((t) => '${t['name']} · ${t['subject']} (${t['next_session']})').toList(),
-            ctaLabel: 'Browse Tutors Marketplace',
-            onCta: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorMarketplacePage())),
-          )
-        else if (_modularSubtab == 'puzzlepro')
-          _buildInfoPanel(
-            title: 'PuzzlePRO · Cognitive Progress',
-            subtitle: 'Global standing: ${puzzle['global_rank'] ?? 'Active'}',
-            rows: [
-              'Cognitive Streak: ${asInt(puzzle['cognitive_streak'], 0)} days',
-              'Challenges Completed: ${asInt(puzzle['challenges_completed'], 0)}',
-              'Computational Score: ${asInt(puzzle['computational_thinking_score'], 0)}',
-            ],
-          )
-        else
-          _buildInfoPanel(
-            title: 'ResultsPRO · Term Broadsheet',
-            subtitle: '${results['latest_term'] ?? 'Latest Report'} · ${results['percentile'] ?? ''}',
-            rows: subjectList.map((s) => '${s['subject']}: ${s['total']}% (${s['grade']})').toList(),
+    if (tabIndex == 1) {
+      return SpecialistHubShell(
+        badge: 'ClassroomPRO',
+        title: 'ClassroomPRO Hub',
+        subtitle: "$firstName's syllabus progress (${asDouble(classroom['syllabus_completion']).toStringAsFixed(1)}%) & homework.",
+        desktopIcon: DesktopIconName.academicCap,
+        accentColor: const Color(0xFF146EF5),
+        tabs: [
+          SpecialistSubtab(
+            id: 'homework',
+            label: 'Homework & Syllabus',
+            icon: Icons.menu_book_outlined,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+              child: _buildInfoPanel(
+                title: "$firstName's Homework & Syllabus",
+                subtitle: 'Syllabus completion: ${asDouble(classroom['syllabus_completion']).toStringAsFixed(1)}%',
+                rows: hwList.map((h) => '${h['subject']}: ${h['title']} (${h['status']})').toList(),
+              ),
+            ),
           ),
+        ],
+      );
+    }
+
+    if (tabIndex == 2) {
+      return SpecialistHubShell(
+        badge: 'TutorsPRO',
+        title: 'TutorsPRO Hub',
+        subtitle: "$firstName's assigned mentors & private tutor marketplace.",
+        desktopIcon: DesktopIconName.userGroup,
+        accentColor: AppColors.success,
+        tabs: [
+          SpecialistSubtab(
+            id: 'mentors',
+            label: 'Assigned Mentors',
+            icon: Icons.people_outline,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+              child: _buildInfoPanel(
+                title: 'Assigned Mentors & Remarks',
+                subtitle: (tutors['tutor_remarks'] ?? 'Mentorship progress updates').toString(),
+                rows: tutorList.map((t) => '${t['name']} · ${t['subject']} (${t['next_session']})').toList(),
+              ),
+            ),
+          ),
+          const SpecialistSubtab(
+            id: 'find-tutor',
+            label: 'Find a Tutor',
+            icon: Icons.search_rounded,
+            child: TutorMarketplacePage(isTab: true, embedded: true),
+          ),
+        ],
+      );
+    }
+
+    if (tabIndex == 3) {
+      return PuzzleProHubView(
+        mode: 'parent',
+        wardName: firstName,
+        summaryData: puzzle,
+      );
+    }
+
+    return SpecialistHubShell(
+      badge: 'ResultsPRO',
+      title: 'ResultsPRO Hub',
+      subtitle: '${results['latest_term'] ?? 'Latest Report'} · ${results['percentile'] ?? ''}',
+      desktopIcon: DesktopIconName.chartPie,
+      accentColor: const Color(0xFF7C3AED),
+      tabs: [
+        SpecialistSubtab(
+          id: 'broadsheet',
+          label: 'Term Broadsheet',
+          icon: Icons.auto_graph_rounded,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+            child: _buildInfoPanel(
+              title: 'Term Broadsheet',
+              subtitle: '${results['latest_term'] ?? 'Latest Report'} · ${results['percentile'] ?? ''}',
+              rows: subjectList.map((s) => '${s['subject']}: ${s['total']}% (${s['grade']})').toList(),
+            ),
+          ),
+        ),
+        const SpecialistSubtab(
+          id: 'checker',
+          label: 'PIN Checker',
+          icon: Icons.pin_outlined,
+          child: ScratchCardPage(embedded: true),
+        ),
       ],
     );
   }

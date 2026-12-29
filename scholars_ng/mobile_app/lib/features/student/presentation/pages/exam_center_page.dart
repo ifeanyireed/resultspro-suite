@@ -5,7 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 
 class ExamCenterPage extends StatefulWidget {
-  const ExamCenterPage({super.key});
+  final bool embedded;
+  const ExamCenterPage({super.key, this.embedded = false});
 
   @override
   State<ExamCenterPage> createState() => _ExamCenterPageState();
@@ -77,16 +78,18 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.darkBlue, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Exam Center',
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                    color: AppColors.darkBlue, size: 20),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: const Text('Exam Center',
             style: TextStyle(
                 color: AppColors.darkBlue,
                 fontSize: 18,

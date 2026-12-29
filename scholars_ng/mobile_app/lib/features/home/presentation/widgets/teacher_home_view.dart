@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/desktop_icons.dart';
+import '../../../../core/widgets/framer_motion.dart';
 import '../../../parent/presentation/pages/parent_messaging_page.dart';
 import '../../../teacher/presentation/pages/ai_marksheet_ocr_page.dart';
 import '../../../teacher/presentation/pages/assessment_manager_page.dart';
@@ -10,18 +12,23 @@ import '../../../teacher/presentation/pages/attendance_register_page.dart';
 import '../../../teacher/presentation/pages/class_management_page.dart';
 import '../../../teacher/presentation/pages/resource_library_page.dart';
 import '../../../teacher/presentation/pages/results_manager_page.dart';
+import '../../../tutors/presentation/pages/tutor_marketplace_page.dart';
 import 'dashboard_helpers.dart';
 import 'pillar_tab_bar.dart';
 import 'pulse_metric_card.dart';
+import 'puzzlepro_hub_view.dart';
+import 'specialist_hub_shell.dart';
 
 class TeacherHomeView extends StatefulWidget {
   final ValueChanged<int> onSelectTab;
   final String searchQuery;
+  final int activeTabIndex;
 
   const TeacherHomeView({
     super.key,
     required this.onSelectTab,
     this.searchQuery = '',
+    this.activeTabIndex = 0,
   });
 
   @override
@@ -30,7 +37,6 @@ class TeacherHomeView extends StatefulWidget {
 
 class _TeacherHomeViewState extends State<TeacherHomeView> {
   String _activePillar = 'overview';
-  String _modularSubtab = 'classroompro';
   String _campusSubtab = 'timetable';
   bool _loading = true;
   bool _clockSubmitting = false;
@@ -219,6 +225,10 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.activeTabIndex != 0) {
+      return _buildModularSuiteByIndex(widget.activeTabIndex);
+    }
+
     final teacherName = SessionContext.instance.fullName.isNotEmpty
         ? SessionContext.instance.fullName
         : 'Educator';
@@ -252,7 +262,10 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(teacherName: teacherName, tenantName: tenantName, clockIn: clockIn),
+            MotionRise(
+              yOffset: 14,
+              child: _buildHeader(teacherName: teacherName, tenantName: tenantName, clockIn: clockIn),
+            ),
             if (_error != null) ...[
               const SizedBox(height: 12),
               Text(_error!, style: const TextStyle(color: AppColors.warning, fontSize: 12)),
@@ -270,23 +283,22 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
               activeId: _activePillar,
               onChanged: (id) => setState(() => _activePillar = id),
               tabs: const [
-                PillarTabItem(id: 'overview', label: 'Overview', icon: Icons.grid_view_rounded),
-                PillarTabItem(id: 'modular', label: 'Modular Suite', icon: Icons.auto_awesome_outlined, badge: '4 Apps'),
-                PillarTabItem(id: 'campuspro', label: 'CampusPRO', icon: Icons.apartment_outlined),
+                PillarTabItem(id: 'overview', label: 'Overview', desktopIcon: DesktopIconName.squares2x2),
+                PillarTabItem(id: 'campuspro', label: 'CampusPRO', desktopIcon: DesktopIconName.homeModern),
               ],
             ),
             const SizedBox(height: 20),
-            if (_activePillar == 'overview')
-              _buildOverview(
-                totalArms: totalArms,
-                totalLearners: totalLearners,
-                pendingGrading: pendingGrading,
-                clockIn: clockIn,
-              )
-            else if (_activePillar == 'modular')
-              _buildModularPillar()
-            else
-              _buildCampusProPillar(),
+            MotionTabSwitcher(
+              switchKey: _activePillar,
+              child: _activePillar == 'overview'
+                  ? _buildOverview(
+                      totalArms: totalArms,
+                      totalLearners: totalLearners,
+                      pendingGrading: pendingGrading,
+                      clockIn: clockIn,
+                    )
+                  : _buildCampusProPillar(),
+            ),
           ],
         ),
       ),
@@ -391,7 +403,7 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
               subtitle: 'Active classroom arms',
               icon: Icons.school_outlined,
               isPrimaryGradient: true,
-              onTap: () => widget.onSelectTab(1),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClassManagementPage())),
             ),
             PulseMetricItem(
               title: 'Learners Taught',
@@ -399,7 +411,7 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
               subtitle: 'Total enrolled pupils',
               icon: Icons.people_outline,
               accentColor: AppColors.success,
-              onTap: () => widget.onSelectTab(1),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClassManagementPage())),
             ),
             PulseMetricItem(
               title: 'Pending Submissions',
@@ -415,7 +427,7 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
               subtitle: 'Late Cutoff: 07:45 AM',
               icon: Icons.fingerprint_rounded,
               accentColor: const Color(0xFF4F46E5),
-              onTap: () => widget.onSelectTab(2),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AttendanceRegisterPage())),
             ),
           ],
         ),
@@ -577,29 +589,78 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
     );
   }
 
-  Widget _buildModularPillar() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SubtabPillBar(
-          activeId: _modularSubtab,
-          onChanged: (id) => setState(() => _modularSubtab = id),
-          tabs: const [
-            PillarTabItem(id: 'classroompro', label: 'ClassroomPRO', icon: Icons.menu_book_outlined),
-            PillarTabItem(id: 'tutorspro', label: 'TutorsPRO', icon: Icons.people_outline),
-            PillarTabItem(id: 'puzzlepro', label: 'PuzzlePRO', icon: Icons.extension_outlined),
-            PillarTabItem(id: 'resultspro', label: 'ResultsPRO', icon: Icons.auto_graph_rounded),
-          ],
+  Widget _buildModularSuiteByIndex(int tabIndex) {
+    if (tabIndex == 1) {
+      return const SpecialistHubShell(
+        badge: 'ClassroomPRO',
+        title: 'ClassroomPRO Hub',
+        subtitle: 'Assigned classes, NERDC lesson authoring, and resource library.',
+        desktopIcon: DesktopIconName.academicCap,
+        accentColor: Color(0xFF146EF5),
+        tabs: [
+          SpecialistSubtab(
+            id: 'classes',
+            label: 'Assigned Classes',
+            icon: Icons.class_outlined,
+            child: ClassManagementPage(embedded: true),
+          ),
+          SpecialistSubtab(
+            id: 'library',
+            label: 'Resource Library',
+            icon: Icons.library_books_outlined,
+            child: ResourceLibraryPage(embedded: true),
+          ),
+        ],
+      );
+    }
+
+    if (tabIndex == 2) {
+      return const SpecialistHubShell(
+        badge: 'TutorsPRO',
+        title: 'TutorsPRO Hub',
+        subtitle: 'Manage assessments and browse the vetted tutors directory.',
+        desktopIcon: DesktopIconName.userGroup,
+        accentColor: AppColors.success,
+        tabs: [
+          SpecialistSubtab(
+            id: 'assessments',
+            label: 'Assessments',
+            icon: Icons.task_alt_rounded,
+            child: AssessmentManagerPage(embedded: true),
+          ),
+          SpecialistSubtab(
+            id: 'directory',
+            label: 'Tutors Directory',
+            icon: Icons.search_rounded,
+            child: TutorMarketplacePage(isTab: true, embedded: true),
+          ),
+        ],
+      );
+    }
+
+    if (tabIndex == 3) {
+      return const PuzzleProHubView(mode: 'teacher');
+    }
+
+    return const SpecialistHubShell(
+      badge: 'ResultsPRO',
+      title: 'ResultsPRO Hub',
+      subtitle: 'AI marksheet OCR scanning, score entry, and class broadsheets.',
+      desktopIcon: DesktopIconName.chartPie,
+      accentColor: Color(0xFF7C3AED),
+      tabs: [
+        SpecialistSubtab(
+          id: 'ocr',
+          label: 'Marksheet OCR',
+          icon: Icons.document_scanner_outlined,
+          child: AiMarksheetOcrPage(embedded: true),
         ),
-        const SizedBox(height: 16),
-        if (_modularSubtab == 'classroompro')
-          _buildActionCard('ClassroomPRO · Curriculum & Notes', 'Author lesson notes and manage classroom resources.', 'Open Resource Library', const ResourceLibraryPage())
-        else if (_modularSubtab == 'tutorspro')
-          _buildActionCard('TutorsPRO · Assessment & Mentoring', 'Create assessments and coordinate mentoring.', 'Open Assessment Manager', const AssessmentManagerPage())
-        else if (_modularSubtab == 'puzzlepro')
-          _buildActionCard('PuzzlePRO · Assignments & STEM', 'Assign problem sets and review submissions.', 'Open Assignment Manager', const AssignmentManagerPage())
-        else
-          _buildActionCard('ResultsPRO · Broadsheets & AI OCR', 'Enter term scores or scan paper marksheets with AI OCR.', 'Open AI Marksheet OCR', const AiMarksheetOcrPage(), secondaryLabel: 'Open Results Manager', secondaryPage: const ResultsManagerPage()),
+        SpecialistSubtab(
+          id: 'broadsheets',
+          label: 'Broadsheets',
+          icon: Icons.grade_outlined,
+          child: ResultsManagerPage(embedded: true),
+        ),
       ],
     );
   }

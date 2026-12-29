@@ -3,13 +3,14 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/scroll_reveal.dart';
 
 class AssessmentManagerPage extends StatelessWidget {
-  const AssessmentManagerPage({super.key});
+  final bool embedded;
+  const AssessmentManagerPage({super.key, this.embedded = false});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
+      appBar: embedded ? null : AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
