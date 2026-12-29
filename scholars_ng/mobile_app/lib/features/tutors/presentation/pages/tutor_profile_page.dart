@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'tutor_booking_page.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-402: Tutor Public Profile & Reviews (`service_tutorspro`).
 class TutorProfilePage extends StatelessWidget {
   final Map<String, dynamic> tutor;
@@ -11,14 +12,8 @@ class TutorProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Tutor Profile',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Tutor Profile',
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),

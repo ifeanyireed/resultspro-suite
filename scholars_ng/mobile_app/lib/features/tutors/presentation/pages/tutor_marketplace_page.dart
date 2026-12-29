@@ -4,10 +4,18 @@ import '../../../../core/theme/app_colors.dart';
 import 'tutor_profile_page.dart';
 import 'tutor_sessions_page.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-401: TutorsPRO Discovery & Marketplace (`service_tutorspro`).
 class TutorMarketplacePage extends StatefulWidget {
   final bool isTab;
-  const TutorMarketplacePage({super.key, this.isTab = false});
+  final bool embedded;
+  final String? initialSubject;
+  const TutorMarketplacePage({
+    super.key,
+    this.isTab = false,
+    this.embedded = false,
+    this.initialSubject,
+  });
 
   @override
   State<TutorMarketplacePage> createState() => _TutorMarketplacePageState();
@@ -78,6 +86,10 @@ class _TutorMarketplacePageState extends State<TutorMarketplacePage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialSubject != null &&
+        _subjects.contains(widget.initialSubject)) {
+      _selectedSubject = widget.initialSubject!;
+    }
     _fetchTutors();
   }
 
@@ -115,17 +127,9 @@ class _TutorMarketplacePageState extends State<TutorMarketplacePage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.isTab,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: const Text(
-          'TutorsPRO Marketplace',
-          style: TextStyle(
-            color: AppColors.darkBlue,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'TutorsPRO Marketplace',
+        showBack: !widget.isTab,
         actions: [
           IconButton(
             tooltip: 'My Sessions',

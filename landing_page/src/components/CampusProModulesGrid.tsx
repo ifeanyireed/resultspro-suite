@@ -155,7 +155,7 @@ export const CAMPUSPRO_MODULES: CampusModule[] = [
       border: 'border-amber-200',
       gradient: 'from-amber-600 to-orange-700',
     },
-    desc: 'Automated termly tuition fee schedules, installment tracking, automated Paystack/bank reconciliation, instant PDF receipt generation, and debtor aging reports.',
+    desc: 'Automated termly tuition fee schedules, installment tracking, automated online & bank reconciliation, instant PDF receipt generation, and debtor aging reports.',
     deepDive: 'End-to-end institutional financial control. Generates multi-tier fee structures by class and boarding status, handles part-payments, reconciles bank deposits automatically, and restricts exam slip printing for defaulters.',
     highlights: ['Automated Fee Invoicing', 'Instant Bank Reconciliation', 'Debtor Aging & PDF Receipts'],
     keyStakeholders: ['Bursar', 'Internal Auditor', 'Managing Director'],

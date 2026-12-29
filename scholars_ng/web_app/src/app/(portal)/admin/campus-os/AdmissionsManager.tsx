@@ -1677,7 +1677,7 @@ export default function AdmissionsManager({
 
                 <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-1 text-[11px] text-gray-600">
                   <div className="font-bold text-gray-900">Bursary Settlement Account:</div>
-                  <div>Bank: <strong>Zenith Bank PLC / Paystack Dedicated Virtual Account</strong></div>
+                  <div>Bank: <strong>Zenith Bank PLC / Dedicated Virtual Account</strong></div>
                   <div>Account Name: <strong>Scholars Academy Institutional Operations</strong></div>
                   <div>Reference: <strong>{printOfferModal.applicant_name} ({printOfferModal.target_grade})</strong></div>
                 </div>

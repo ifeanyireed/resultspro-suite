@@ -37,6 +37,7 @@ func HandleCreateTenant(w http.ResponseWriter, r *http.Request) {
 		State              string  `json:"state"`
 		LGA                string  `json:"lga"`
 		AgentID            string  `json:"agent_id"` // referred_by_agent_id
+		ReferralCode       string  `json:"referral_code"`
 		SubscriptionTier   string  `json:"subscription_tier"`
 		Type               string  `json:"type"`
 		LogoUrl            string  `json:"logo_url"`
@@ -90,6 +91,19 @@ func HandleCreateTenant(w http.ResponseWriter, r *http.Request) {
 		platformFee = 5.0
 	}
 
+	resolvedAgentID := strings.TrimSpace(input.AgentID)
+	if resolvedAgentID == "" && strings.TrimSpace(input.ReferralCode) != "" {
+		if agID, _, _, refErr := ResolveAgentOrUserByReferralCode(input.ReferralCode); refErr == nil && agID != "" {
+			resolvedAgentID = agID
+		}
+	}
+	if resolvedAgentID == "" && strings.TrimSpace(input.UserID) != "" {
+		var creatorReferrer sql.NullString
+		if refErr := db.DB.QueryRow(`SELECT referred_by FROM users WHERE id = ?`, strings.TrimSpace(input.UserID)).Scan(&creatorReferrer); refErr == nil && creatorReferrer.Valid {
+			resolvedAgentID = strings.TrimSpace(creatorReferrer.String)
+		}
+	}
+
 	query := `
 		INSERT INTO tenants (id, type, name, slug, default_subdomain, custom_domain, tenant_code, short_name, motto, contact_email, contact_phone, contact_person_name, full_address, state, lga, primary_color, secondary_color, accent_color, logo_url, payment_mode, platform_fee_percent, enabled_modules, status, verification_status, referred_by_agent_id, subscription_tier, created_at, updated_at) 
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', 'PENDING_VERIFICATION', ?, ?, ?, ?)`
@@ -117,7 +131,7 @@ func HandleCreateTenant(w http.ResponseWriter, r *http.Request) {
 		paymentMode,
 		platformFee,
 		sql.NullString{String: input.EnabledModules, Valid: input.EnabledModules != ""},
-		sql.NullString{String: input.AgentID, Valid: input.AgentID != ""},
+		sql.NullString{String: resolvedAgentID, Valid: resolvedAgentID != ""},
 		tier,
 		now,
 		now,

@@ -3,6 +3,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-108: Student Campus Services (`service_campuspro`: clinic, exeat, library, facility).
 class CampusServicesPage extends StatelessWidget {
   const CampusServicesPage({super.key});
@@ -92,14 +93,8 @@ class CampusServicesPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Campus Services',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Campus Services',
       ),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),

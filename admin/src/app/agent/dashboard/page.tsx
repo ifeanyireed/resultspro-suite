@@ -1,22 +1,31 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { 
+import { useRouter } from 'next/navigation';
+import {
   PlusIcon,
   ArrowUpRightIcon,
   PlayIcon,
   PauseIcon,
   StopIcon,
-  EllipsisHorizontalIcon,
   CheckCircleIcon,
   UserPlusIcon,
-  ShoppingCartIcon
+  ShoppingCartIcon,
+  LinkIcon,
+  ClipboardDocumentCheckIcon,
+  ClipboardDocumentIcon,
 } from '@heroicons/react/24/outline';
 import { ArrowTrendingUpIcon } from '@heroicons/react/24/solid';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
 
 export default function AgentDashboard() {
+  const router = useRouter();
   const [data, setData] = useState<any>(null);
+  const [copiedField, setCopiedField] = useState<'code' | 'url' | null>(null);
+  const [editingSlug, setEditingSlug] = useState(false);
+  const [slugInput, setSlugInput] = useState('');
+  const [slugSaving, setSlugSaving] = useState(false);
+  const [slugFeedback, setSlugFeedback] = useState('');
 
   useEffect(() => {
     const token = localStorage.getItem('resultspro_admin_token');
@@ -28,9 +37,53 @@ export default function AgentDashboard() {
       }
     })
     .then(res => res.json())
-    .then(setData)
+    .then((d) => {
+      setData(d);
+      setSlugInput(d?.referral_slug || '');
+    })
     .catch(console.error);
   }, []);
+
+  const handleCopy = (value: string, field: 'code' | 'url') => {
+    if (!value) return;
+    navigator.clipboard?.writeText(value);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  const handleSaveSlug = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = localStorage.getItem('resultspro_admin_token');
+    if (!token || !slugInput.trim()) return;
+    setSlugSaving(true);
+    setSlugFeedback('');
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_USERS_API || ''}/api/v1/agent/referral-code`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ referral_slug: slugInput.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSlugFeedback(json?.error || 'Could not update referral slug');
+      } else {
+        setData((prev: any) => ({
+          ...prev,
+          referral_slug: json.referral_slug,
+          referral_url: json.referral_url,
+        }));
+        setSlugInput(json.referral_slug || '');
+        setEditingSlug(false);
+      }
+    } catch {
+      setSlugFeedback('Network error updating slug');
+    } finally {
+      setSlugSaving(false);
+    }
+  };
 
   if (!data) return <div className="p-8 text-center text-gray-500">Loading Dashboard...</div>;
 
@@ -43,12 +96,86 @@ export default function AgentDashboard() {
           <p className="text-sm text-gray-500 mt-1">Plan, prioritize, and accomplish your tasks with ease.</p>
         </div>
         <div className="flex items-center gap-3">
-          <button className="bg-[#146ef5] hover:bg-[#105bd1] text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm shadow-[#146ef5]/20 transition-all flex items-center gap-2">
+          <button
+            onClick={() => router.push('/agent/leads')}
+            className="bg-[#146ef5] hover:bg-[#105bd1] text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm shadow-[#146ef5]/20 transition-all flex items-center gap-2"
+          >
             <PlusIcon className="w-4 h-4" />
             Register School
           </button>
-          <button className="bg-white border border-[#146ef5] text-[#146ef5] hover:bg-[#f6f9f8] text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-2">
+          <button
+            onClick={() => router.push('/agent/store')}
+            className="bg-white border border-[#146ef5] text-[#146ef5] hover:bg-[#f6f9f8] text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-colors flex items-center gap-2"
+          >
             Buy Cards
+          </button>
+        </div>
+      </MotionRise>
+
+      {/* Partner Referral Code & Invite Link Card */}
+      <MotionRise delay={0.03} className="bg-white rounded-[1.5rem] p-5 shadow-sm border border-gray-100 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#146ef5] flex items-center justify-center shrink-0">
+            <LinkIcon className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Your Referral Code</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#146ef5] font-mono text-xs font-bold">
+                {data.referral_code || 'Pending'}
+              </span>
+            </div>
+            <p className="text-sm font-medium text-gray-700 mt-1 break-all">
+              {data.referral_url || 'Set a custom referral slug to share with schools'}
+            </p>
+            {editingSlug && (
+              <form onSubmit={handleSaveSlug} className="mt-2 flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={slugInput}
+                  onChange={(e) => setSlugInput(e.target.value)}
+                  placeholder="your-custom-slug"
+                  className="px-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-[#146ef5]"
+                />
+                <button
+                  type="submit"
+                  disabled={slugSaving}
+                  className="px-3 py-1.5 text-xs font-semibold bg-[#146ef5] text-white rounded-lg hover:bg-[#105bd1] disabled:opacity-60"
+                >
+                  {slugSaving ? 'Saving...' : 'Save Slug'}
+                </button>
+                {slugFeedback && <span className="text-xs text-red-600">{slugFeedback}</span>}
+              </form>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          {data.referral_code && (
+            <button
+              type="button"
+              onClick={() => handleCopy(data.referral_code, 'code')}
+              className="px-3.5 py-2 rounded-full border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5"
+            >
+              {copiedField === 'code' ? <ClipboardDocumentCheckIcon className="w-4 h-4 text-emerald-600" /> : <ClipboardDocumentIcon className="w-4 h-4" />}
+              {copiedField === 'code' ? 'Code Copied' : 'Copy Code'}
+            </button>
+          )}
+          {data.referral_url && (
+            <button
+              type="button"
+              onClick={() => handleCopy(data.referral_url, 'url')}
+              className="px-3.5 py-2 rounded-full bg-[#146ef5] text-white text-xs font-semibold hover:bg-[#105bd1] flex items-center gap-1.5"
+            >
+              {copiedField === 'url' ? <ClipboardDocumentCheckIcon className="w-4 h-4" /> : <ClipboardDocumentIcon className="w-4 h-4" />}
+              {copiedField === 'url' ? 'Link Copied' : 'Copy Invite Link'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setEditingSlug((v) => !v)}
+            className="px-3 py-2 rounded-full border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+          >
+            {editingSlug ? 'Cancel' : 'Customize Slug'}
           </button>
         </div>
       </MotionRise>

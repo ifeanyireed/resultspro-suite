@@ -372,10 +372,10 @@ const Features: React.FC = () => {
                     Built-In Monetization
                   </h3>
                   <p className="text-gray-400 mb-6 leading-relaxed">
-                    3-tier subscription plans (Free/Pro/Enterprise). Paystack integration, auto-invoicing, tax calculation, and agent referral program with 15-25% commissions.
+                    3-tier subscription plans (Free/Pro/Enterprise). Integrated payments, auto-invoicing, tax calculation, and agent referral program with 15-25% commissions.
                   </p>
                   <ul className="space-y-3">
-                    {['3-tier pricing', 'Paystack payments', 'Auto-invoicing', 'Commission tracking', 'Multi-currency', 'Referral program'].map((item, idx) => (
+                    {['3-tier pricing', 'Online payments', 'Auto-invoicing', 'Commission tracking', 'Multi-currency', 'Referral program'].map((item, idx) => (
                       <li key={idx} className="flex items-center gap-3">
                         <div className="w-2 h-2 rounded-full bg-yellow-400" />
                         <span className="text-gray-300">{item}</span>
@@ -682,7 +682,7 @@ const Features: React.FC = () => {
               },
               {
                 q: 'What payment methods do you accept?',
-                a: 'Paystack integration handles cards, bank transfers, and mobile money. All Nigerian payment methods supported.'
+                a: 'Our payment gateway handles cards, bank transfers, and mobile money. All Nigerian payment methods supported.'
               },
               {
                 q: 'Can we use this for multiple schools?',

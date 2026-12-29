@@ -116,7 +116,7 @@ export default function ParentLearningHub() {
       setPurchaseNotice(
         checkoutPack.pricing_type === "FREE"
           ? `Claimed Perpetual Free Study Pack "${checkoutPack.title}" for ${childNames}!`
-          : `Paystack Payment Verified! Perpetual Study Pack "${checkoutPack.title}" unlocked & cached for ${childNames}.`
+          : `Payment Verified! Perpetual Study Pack "${checkoutPack.title}" unlocked & cached for ${childNames}.`
       );
       setCheckoutPack(null);
     }
@@ -440,7 +440,7 @@ export default function ParentLearningHub() {
                   ? "Minting Perpetual Entitlement..."
                   : checkoutPack.pricing_type === "FREE"
                   ? "Claim Free Pack Now"
-                  : "Pay with Paystack & Unlock for Child"}
+                  : "Pay & Unlock for Child"}
               </Button>
             </div>
           </div>

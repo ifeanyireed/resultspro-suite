@@ -1,0 +1,75 @@
+workflows:
+  android-apk-dev:
+    name: Scholars.ng Android APK (Dev)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: 3.27.4
+      java: 17
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: dev
+          include: true
+          source: true
+        - pattern: main
+          include: true
+          source: true
+    when:
+      changeset:
+        includes:
+          - 'scholars_ng/mobile_app/**'
+          - 'codemagic.yaml'
+    scripts:
+      - name: Set up local.properties
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/scholars_ng/mobile_app/android/local.properties"
+      - name: Get Flutter packages
+        script: |
+          cd scholars_ng/mobile_app
+          flutter pub get
+      - name: Analyze & Run Flutter tests
+        script: |
+          cd scholars_ng/mobile_app
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+      - name: Build Android APK
+        script: |
+          cd scholars_ng/mobile_app
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/scholars-ng-dev.apk
+    artifacts:
+      - scholars_ng/mobile_app/build/app/outputs/flutter-apk/scholars-ng-dev.apk
+      - scholars_ng/mobile_app/build/app/outputs/flutter-apk/app-release.apk
+
+  # Optional: Uncomment after adding your Apple Developer / App Store Connect integration in Codemagic
+  # and updating ios/Runner.xcodeproj/project.pbxproj PRODUCT_BUNDLE_IDENTIFIER from com.example.schoolHubFlutter.
+  # ios-testflight:
+  #   name: Scholars.ng iOS TestFlight
+  #   instance_type: mac_mini_m2
+  #   max_build_duration: 45
+  #   integrations:
+  #     app_store_connect: <your-codemagic-asc-integration-name>
+  #   environment:
+  #     flutter: 3.27.4
+  #     xcode: latest
+  #     cocoapods: default
+  #     ios_signing:
+  #       distribution_type: app_store
+  #       bundle_identifier: ng.scholars.app
+  #   scripts:
+  #     - name: Set up iOS code signing
+  #       script: |
+  #         xcode-project use-profiles
+  #     - name: Build iOS IPA
+  #       script: |
+  #         cd scholars_ng/mobile_app
+  #         flutter pub get
+  #         flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
+  #   artifacts:
+  #     - scholars_ng/mobile_app/build/ios/ipa/*.ipa
+  #   publishing:
+  #     app_store_connect:
+  #       auth: integration
+  #       submit_to_testflight: true

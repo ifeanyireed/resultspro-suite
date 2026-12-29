@@ -447,7 +447,7 @@ function ParentCampusOSContent() {
                 <p className="text-2xl font-bold text-emerald-700 mt-1">
                   ₦{Number(dashboardData?.campus_operations?.bursary?.amount_paid ?? (285000 - Number(activeWard?.outstanding_fees || 0))).toLocaleString()}
                 </p>
-                <p className="text-xs text-gray-500 mt-1">Verified via Central Paystack Switch</p>
+                <p className="text-xs text-gray-500 mt-1">Verified via Central Payment Gateway</p>
               </div>
               <div className="p-4 rounded-xl border border-amber-100 bg-amber-50/50">
                 <span className="text-[11px] font-bold text-amber-700 uppercase">Outstanding Balance</span>
@@ -1017,14 +1017,14 @@ function ParentCampusOSContent() {
         </MotionRise>
       )}
 
-      {/* Paystack Bursary Modal */}
+      {/* Online Bursary Modal */}
       {isPayModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2">
                 <CreditCardIcon className="w-5 h-5 text-[#146ef5]" />
-                <h3 className="text-base font-bold text-gray-900">Paystack Bursary Gateway</h3>
+                <h3 className="text-base font-bold text-gray-900">Online Bursary Gateway</h3>
               </div>
               <button
                 onClick={() => setIsPayModalOpen(false)}
@@ -1089,7 +1089,7 @@ function ParentCampusOSContent() {
                 className="w-full py-2.5 bg-[#146ef5] hover:bg-[#105bd1] text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {paying ? <ArrowPathIcon className="w-4 h-4 animate-spin" /> : <CreditCardIcon className="w-4 h-4" />}
-                {paying ? 'Authorizing Paystack Switch...' : `Pay ₦${payAmount.toLocaleString()} Securely`}
+                {paying ? 'Authorizing Payment...' : `Pay ₦${payAmount.toLocaleString()} Securely`}
               </button>
             </form>
           </div>

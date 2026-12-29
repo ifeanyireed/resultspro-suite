@@ -1,6 +1,6 @@
 # Scholars.ng / ResultsPRO Suite — Bug Register
 
-**Last Updated:** 2026-12-10  
+**Last Updated:** 2026-12-29  
 **Severities:** `P0` Critical (Release Blocker) | `P1` High | `P2` Medium | `P3` Low
 
 ---
@@ -63,3 +63,4 @@
 | **BUG-014** | `resultspro` | Student Dashboard Profile Fallback | `P2` | `FIXED (Level 1 Verified)` | `resultspro/src/app/dashboard/layout.tsx` `activeProfile` checked `pathname.startsWith("/dashboard/student")` (missing `pathname === "/dashboard"`), causing the Student Dashboard (`/dashboard`) to fall through to the Principal profile with hardcoded `@laurel.scholars.ng` emails. Updated to match `pathname === "/dashboard" || pathname.startsWith("/dashboard/student")`, read `localStorage.getItem("user")`, and remove hardcoded `@laurel.scholars.ng` fallback emails. |
 | **BUG-015** | `tutorspro` | Login Session Cookie Race (`SharedLoginPage` / `useAuthStore`) | `P1` | `OPEN` | `tutorspro/src/store/useAuthStore.ts:51` invokes `void persistClientSession(token, refreshToken)` without awaiting `POST /api/auth/session`, and `SharedLoginPage.tsx:66-69` immediately calls `router.push(targetPath)` (`/(tutor\|student\|parent)/dashboard`), racing `tutorspro/src/middleware.ts` cookie validation. |
 | **BUG-016** | `tutorspro` | Parent Login Endpoint & Forgot Password Link (`/parent/login`) | `P1` | `OPEN` | `tutorspro/src/app/parent/login/page.tsx:23` posts to `api.post('/auth/login', ...)` (targeting `service_tutorspro` instead of `${USERS_API}/api/v1/auth/login` on `service_users`), omits `refresh_token` / awaited cookie persistence, and line 72 links Forgot Password to `/contact` instead of `/forgot-password`. |
+| **BUG-017** | `service_users` | `go vet` IPv6 Host-Port Format (`utils/email.go`) | `P3` | `OPEN` | `go vet ./utils/...` reports `utils/email.go:86:22: address format "%s:%s" does not work with IPv6 (passed to net.Dial at L154)`. Use `net.JoinHostPort(smtpHost, smtpPort)` instead of `fmt.Sprintf("%s:%s", ...)`. |

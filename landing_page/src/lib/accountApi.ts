@@ -85,6 +85,36 @@ export function getUsersApiBase(): string {
   ).replace(/\/+$/, '');
 }
 
+const DEFAULT_AVATAR_CDN_BASE =
+  'https://res.cloudinary.com/qsdwzejd/image/upload/f_auto,q_auto/v1798328300/puzzlepro/assets/images';
+
+export const DEFAULT_CHARACTER_AVATARS: string[] = Array.from(
+  { length: 20 },
+  (_, i) => `${DEFAULT_AVATAR_CDN_BASE}/character${i + 1}.jpg`
+);
+
+export function resolveAccountAvatarUrl(
+  avatarUrl?: string | null,
+  seed?: string | null
+): string {
+  const raw = (avatarUrl || '').trim();
+  if (!raw) {
+    const idx = ((String(seed || 'A').charCodeAt(0) || 1) % 20) || 1;
+    return `${DEFAULT_AVATAR_CDN_BASE}/character${idx}.jpg`;
+  }
+  if (!raw.startsWith('http://') && !raw.startsWith('https://')) {
+    const match = raw.match(/character(\d+)/i);
+    if (match && match[1]) {
+      const num = parseInt(match[1], 10);
+      if (num >= 1 && num <= 20) {
+        return `${DEFAULT_AVATAR_CDN_BASE}/character${num}.jpg`;
+      }
+    }
+    return `${getUsersApiBase()}${raw.startsWith('/') ? '' : '/'}${raw}`;
+  }
+  return raw;
+}
+
 export function sanitizeReturnToUrl(raw: string | null): string | null {
   if (!raw) return null;
   try {
@@ -144,12 +174,29 @@ export function fetchAccountOverview(token: string): Promise<AccountOverview> {
 
 export function updateAccountProfile(
   token: string,
-  payload: { full_name?: string; phone?: string; sex?: string; date_of_birth?: string; address?: string }
+  payload: { full_name?: string; phone?: string; sex?: string; date_of_birth?: string; address?: string; avatar_url?: string }
 ) {
   return authFetch('/api/v1/auth/update-profile', token, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export async function uploadAccountAvatar(token: string, file: File): Promise<{ avatarUrl: string }> {
+  const formData = new FormData();
+  formData.append('avatar', file);
+  const res = await fetch(`${getUsersApiBase()}/api/v1/auth/avatar`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || `Upload failed (${res.status})`);
+  }
+  return data;
 }
 
 export function changeAccountPassword(token: string, oldPassword: string, newPassword: string) {

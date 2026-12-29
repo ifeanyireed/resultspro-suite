@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-403: Slot Booking & Prepaid Hour Blocks (`service_tutorspro`).
 class TutorBookingPage extends StatefulWidget {
   final Map<String, dynamic> tutor;
@@ -20,11 +22,19 @@ class _TutorBookingPageState extends State<TutorBookingPage> {
   Future<void> _confirmBooking() async {
     setState(() => _submitting = true);
     try {
-      await SuiteServices.instance.tutors.createBooking({
+      final resp = await SuiteServices.instance.tutors.createBooking({
         'tutor_id': widget.tutor['id'],
         'package': _selectedBlock,
         'slot': _selectedSlot,
       });
+      final authUrl =
+          (resp['authorization_url'] ?? resp['checkout_url'] ?? '').toString();
+      if (authUrl.isNotEmpty) {
+        final uri = Uri.tryParse(authUrl);
+        if (uri != null) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -61,14 +71,8 @@ class _TutorBookingPageState extends State<TutorBookingPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Book Session',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Book Session',
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -163,7 +167,7 @@ class _TutorBookingPageState extends State<TutorBookingPage> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : const Text(
-                    'Confirm & Pay via Paystack',
+                    'Confirm & Pay Securely',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
           ),

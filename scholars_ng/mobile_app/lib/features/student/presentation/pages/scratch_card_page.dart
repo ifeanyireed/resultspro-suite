@@ -3,9 +3,11 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-302: Scratch Card PIN Checker (`service_resultspro`).
 class ScratchCardPage extends StatefulWidget {
-  const ScratchCardPage({super.key});
+  final bool embedded;
+  const ScratchCardPage({super.key, this.embedded = false});
 
   @override
   State<ScratchCardPage> createState() => _ScratchCardPageState();
@@ -14,8 +16,10 @@ class ScratchCardPage extends StatefulWidget {
 class _ScratchCardPageState extends State<ScratchCardPage> {
   final _pinController = TextEditingController();
   final _studentCodeController = TextEditingController();
+  String _selectedTerm = 'term-1';
   bool _verifying = false;
   String? _statusMessage;
+  Map<String, dynamic>? _unlockedSummary;
 
   @override
   void dispose() {
@@ -29,7 +33,9 @@ class _ScratchCardPageState extends State<ScratchCardPage> {
     final studentCode = _studentCodeController.text.trim();
     if (pin.isEmpty || studentCode.isEmpty) {
       setState(() {
-        _statusMessage = 'Please enter both Student Reg Number and Scratch Card PIN.';
+        _statusMessage =
+            'Please enter both Student Reg Number and Scratch Card PIN.';
+        _unlockedSummary = null;
       });
       return;
     }
@@ -37,17 +43,20 @@ class _ScratchCardPageState extends State<ScratchCardPage> {
     setState(() {
       _verifying = true;
       _statusMessage = null;
+      _unlockedSummary = null;
     });
 
     try {
-      await SuiteServices.instance.results.verifyScratchCard(
+      final resp = await SuiteServices.instance.results.verifyScratchCard(
         pin: pin,
         studentCode: studentCode,
-        termId: 'current',
+        termId: _selectedTerm,
       );
       if (!mounted) return;
       setState(() {
-        _statusMessage = 'PIN verified! Official report card unlocked for download.';
+        _statusMessage =
+            'PIN verified! Official report card unlocked for $_selectedTerm.';
+        _unlockedSummary = resp;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -64,18 +73,29 @@ class _ScratchCardPageState extends State<ScratchCardPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Scratch Card Result Check',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'Scratch Card Result Check',
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          DropdownButtonFormField<String>(
+            value: _selectedTerm,
+            decoration: const InputDecoration(
+              labelText: 'Academic Term',
+              filled: true,
+              fillColor: Colors.white,
+            ),
+            items: const [
+              DropdownMenuItem(value: 'term-1', child: Text('First Term')),
+              DropdownMenuItem(value: 'term-2', child: Text('Second Term')),
+              DropdownMenuItem(value: 'term-3', child: Text('Third Term')),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _selectedTerm = v);
+            },
+          ),
+          const SizedBox(height: 14),
           TextField(
             controller: _studentCodeController,
             decoration: const InputDecoration(
@@ -124,12 +144,27 @@ class _ScratchCardPageState extends State<ScratchCardPage> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Text(
-                _statusMessage!,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.darkBlue,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _statusMessage!,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.darkBlue,
+                    ),
+                  ),
+                  if (_unlockedSummary != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Student: ${_unlockedSummary!['student_name'] ?? _studentCodeController.text.trim()} • Grade: ${_unlockedSummary!['average_grade'] ?? _unlockedSummary!['grade'] ?? 'Verified'}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.darkBlue.withOpacity(0.75),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],

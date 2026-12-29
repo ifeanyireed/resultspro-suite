@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -66,25 +67,38 @@ func HandleCreateFamilyRelationship(w http.ResponseWriter, r *http.Request) {
 		relType = "guardian"
 	}
 
-	id := uuid.New().String()
-	now := time.Now().UTC().Format("2006-01-02 15:04:05")
+	var id string
+	now := time.Now().UTC()
 
-	query := `
-		INSERT INTO family_relationships (id, parent_user_id, child_user_id, relationship_type, is_emergency_contact, created_at, updated_at) 
-		VALUES (?, ?, ?, ?, ?, ?, ?)
-		ON DUPLICATE KEY UPDATE relationship_type = VALUES(relationship_type), is_emergency_contact = VALUES(is_emergency_contact), updated_at = VALUES(updated_at)`
-
-	_, err := db.DB.Exec(query, id, input.ParentUserID, input.ChildUserID, relType, input.IsEmergencyContact, now, now)
-	if err != nil {
-		utils.JSONError(w, http.StatusInternalServerError, "Failed to create family relationship")
-		return
+	var existingID string
+	if findErr := db.DB.QueryRow(
+		"SELECT id FROM family_relationships WHERE parent_user_id = ? AND child_user_id = ? LIMIT 1",
+		input.ParentUserID, input.ChildUserID,
+	).Scan(&existingID); findErr == nil && existingID != "" {
+		if _, updErr := db.DB.Exec(
+			"UPDATE family_relationships SET relationship_type = ?, is_emergency_contact = ?, updated_at = ? WHERE id = ?",
+			relType, input.IsEmergencyContact, now, existingID,
+		); updErr != nil {
+			utils.JSONError(w, http.StatusInternalServerError, "Failed to update family relationship")
+			return
+		}
+		id = existingID
+	} else {
+		id = uuid.New().String()
+		if _, insErr := db.DB.Exec(
+			"INSERT INTO family_relationships (id, parent_user_id, child_user_id, relationship_type, is_emergency_contact, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+			id, input.ParentUserID, input.ChildUserID, relType, input.IsEmergencyContact, now, now,
+		); insErr != nil {
+			utils.JSONError(w, http.StatusInternalServerError, "Failed to create family relationship")
+			return
+		}
 	}
 
-	var parentTenantID string
-	_ = db.DB.QueryRow("SELECT COALESCE(NULLIF(primary_tenant_id, ''), tenant_id, '') FROM users WHERE id = ?", input.ParentUserID).Scan(&parentTenantID)
-	if parentTenantID != "" {
-		go AutoProvisionSingleStudent(input.ChildUserID, parentTenantID)
-	}
+	go func(parentID string) {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_, _, _ = EnsurePuzzleFamilyWorkspaceForParent(ctx, parentID)
+	}(input.ParentUserID)
 
 	utils.JSONResponse(w, http.StatusCreated, map[string]interface{}{
 		"id":           id,

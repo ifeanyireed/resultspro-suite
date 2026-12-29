@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../services/suite_services.dart';
 import '../session/session_context.dart';
 
 class ApiException implements Exception {
@@ -16,14 +17,17 @@ class ApiException implements Exception {
 /// and `X-Tenant-Slug` from [SessionContext].
 class ApiClient {
   final String baseUrl;
+  final String _refreshBaseUrl;
   final http.Client _http;
   final SessionContext _session;
 
   ApiClient({
     required this.baseUrl,
+    String? refreshBaseUrl,
     http.Client? httpClient,
     SessionContext? session,
-  })  : _http = httpClient ?? http.Client(),
+  })  : _refreshBaseUrl = refreshBaseUrl ?? SuiteEndpoints.users,
+        _http = httpClient ?? http.Client(),
         _session = session ?? SessionContext.instance;
 
   Map<String, String> get _headers {
@@ -90,6 +94,20 @@ class ApiClient {
     );
   }
 
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, dynamic>? body,
+  }) async {
+    return _sendWithRefresh(
+      () => _http.put(
+        _uri(path),
+        headers: _headers,
+        body: body != null ? jsonEncode(body) : null,
+      ),
+      path: path,
+    );
+  }
+
   Future<Map<String, dynamic>> _sendWithRefresh(
     Future<http.Response> Function() requestFn, {
     required String path,
@@ -108,9 +126,10 @@ class ApiClient {
 
   Future<bool> _tryRefreshToken() async {
     try {
-      final refreshUri = Uri.parse(
-        'https://resultspro-service-users.vercel.app/api/v1/auth/refresh',
-      );
+      final normalizedRefreshBase = _refreshBaseUrl.endsWith('/')
+          ? _refreshBaseUrl.substring(0, _refreshBaseUrl.length - 1)
+          : _refreshBaseUrl;
+      final refreshUri = Uri.parse('$normalizedRefreshBase/api/v1/auth/refresh');
       final res = await _http.post(
         refreshUri,
         headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},

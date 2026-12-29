@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"github.com/pquerna/otp/totp"
@@ -23,7 +24,7 @@ func HandleMFASetup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var email string
-	err = db.DB.QueryRow("SELECT email FROM users WHERE id = ?", userID).Scan(&email)
+	err = db.DB.QueryRow("SELECT email FROM public.users WHERE id = ?", userID).Scan(&email)
 	if err != nil {
 		utils.JSONError(w, http.StatusNotFound, "User not found")
 		return
@@ -38,8 +39,9 @@ func HandleMFASetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = db.DB.Exec("UPDATE users SET mfa_secret = ? WHERE id = ?", key.Secret(), userID)
+	_, err = db.DB.Exec("UPDATE public.users SET mfa_secret = ? WHERE id = ?", key.Secret(), userID)
 	if err != nil {
+		log.Printf("MFA setup update error for user %s: %v", userID, err)
 		utils.JSONError(w, http.StatusInternalServerError, "Database error")
 		return
 	}
@@ -71,7 +73,7 @@ func HandleMFAVerify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var secret *string
-	err = db.DB.QueryRow("SELECT mfa_secret FROM users WHERE id = ?", userID).Scan(&secret)
+	err = db.DB.QueryRow("SELECT mfa_secret FROM public.users WHERE id = ?", userID).Scan(&secret)
 	if err != nil || secret == nil || *secret == "" {
 		utils.JSONError(w, http.StatusBadRequest, "MFA setup has not been initiated")
 		return
@@ -82,8 +84,9 @@ func HandleMFAVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = db.DB.Exec("UPDATE users SET mfa_enabled = true WHERE id = ?", userID)
+	_, err = db.DB.Exec("UPDATE public.users SET mfa_enabled = true WHERE id = ?", userID)
 	if err != nil {
+		log.Printf("MFA verify update error for user %s: %v", userID, err)
 		utils.JSONError(w, http.StatusInternalServerError, "Database error")
 		return
 	}
@@ -112,7 +115,7 @@ func HandleMFADisable(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var secret *string
-	err = db.DB.QueryRow("SELECT mfa_secret FROM users WHERE id = ?", userID).Scan(&secret)
+	err = db.DB.QueryRow("SELECT mfa_secret FROM public.users WHERE id = ?", userID).Scan(&secret)
 	if err != nil || secret == nil || *secret == "" {
 		utils.JSONError(w, http.StatusBadRequest, "MFA is not active")
 		return
@@ -123,8 +126,9 @@ func HandleMFADisable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = db.DB.Exec("UPDATE users SET mfa_enabled = false, mfa_secret = NULL WHERE id = ?", userID)
+	_, err = db.DB.Exec("UPDATE public.users SET mfa_enabled = false, mfa_secret = NULL WHERE id = ?", userID)
 	if err != nil {
+		log.Printf("MFA disable update error for user %s: %v", userID, err)
 		utils.JSONError(w, http.StatusInternalServerError, "Database error")
 		return
 	}
@@ -150,7 +154,7 @@ func HandleMFAChallenge(w http.ResponseWriter, r *http.Request) {
 
 	var secret *string
 	var accountStatus string
-	err := db.DB.QueryRow("SELECT mfa_secret, account_status FROM users WHERE id = ?", input.UserID).Scan(&secret, &accountStatus)
+	err := db.DB.QueryRow("SELECT mfa_secret, COALESCE(account_status, 'active') FROM public.users WHERE id = ?", input.UserID).Scan(&secret, &accountStatus)
 	if err != nil || secret == nil || *secret == "" {
 		utils.JSONError(w, http.StatusUnauthorized, "User not found or MFA not active")
 		return

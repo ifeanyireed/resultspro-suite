@@ -241,7 +241,7 @@ export default function PricingPage() {
                 <h4 className="text-2xl font-bold text-gray-900 font-display mb-1">Safe and Secure Payments</h4>
                 <p className="text-gray-600 text-sm">
                   All school subscriptions and scratch card batch transactions are encrypted and processed securely via
-                  Paystack.
+                  our secure payment gateway.
                 </p>
               </div>
             </div>

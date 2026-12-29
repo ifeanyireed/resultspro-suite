@@ -100,7 +100,7 @@ export default async function TenantPrivacyPage({ params }: { params: Promise<{ 
                 <ul className="list-disc pl-6 space-y-2 text-slate-600">
                   <li><strong>Identity & Account Data:</strong> Full legal name, email address, phone number, profile avatar, and account credentials.</li>
                   <li><strong>Cohort & Learning Activity:</strong> Attendance records, live class engagement, assignment submissions, peer reviews, mentor feedback, and milestone progress.</li>
-                  <li><strong>Transaction & Tuition Data:</strong> Payment timestamps, amounts, payment reference identifiers, and cohort enrollment tiers (we do not store raw card numbers; financial transactions are processed by PCI-DSS compliant providers like Paystack).</li>
+                  <li><strong>Transaction & Tuition Data:</strong> Payment timestamps, amounts, payment reference identifiers, and cohort enrollment tiers (we do not store raw card numbers; financial transactions are processed by PCI-DSS compliant payment providers).</li>
                   <li><strong>Technical Log Data:</strong> Device browser type, IP address, login timestamps, and session diagnostics to maintain service reliability and secure against fraud.</li>
                 </ul>
               </section>

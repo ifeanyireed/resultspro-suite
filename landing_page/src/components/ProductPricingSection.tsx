@@ -96,7 +96,7 @@ const defaultProductPlans: Record<string, any[]> = {
       features: [
         'Up to 750 Active Students',
         'Campus Mobile App (Parents, Teachers, Drivers & Admins)',
-        'Bursary Invoicing, Paystack Reconciliation & Debtors',
+        'Bursary Invoicing, Payment Reconciliation & Debtors',
         'Staff HR Records, Allowances & Automated Payroll',
         'Clash-Free Master Timetable, Library, Inventory & Transport'
       ],
@@ -325,7 +325,7 @@ const defaultProductPlans: Record<string, any[]> = {
         'Up to 500 Learners & 10 Courses',
         'No Hosted Media Quota (0 GB) — External Video Links Only',
         'Course Creator Studio & Basic Certificates',
-        'Custom Academy Domain & BYO Paystack',
+        'Custom Academy Domain & BYO Payment Gateway',
         '200 Monthly AI Credits'
       ],
       cta: 'Start Academy Plus',
@@ -342,7 +342,7 @@ const defaultProductPlans: Record<string, any[]> = {
         'Up to 1,000 Learners & 25 Courses',
         '25 GB Protected S3 Video & Media Storage (500 MB Max/File)',
         'Advanced Course Builder & Verifiable Certificates',
-        'Custom Academy Domain & BYO Paystack',
+        'Custom Academy Domain & BYO Payment Gateway',
         '500 Monthly AI Credits'
       ],
       cta: 'Launch Academy Pro',

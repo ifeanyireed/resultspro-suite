@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-406: Tutor Availability & Calendar (`service_tutorspro`).
 class TutorAvailabilityPage extends StatefulWidget {
   final bool isTab;
@@ -24,15 +25,9 @@ class _TutorAvailabilityPageState extends State<TutorAvailabilityPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.isTab,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Availability Calendar',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Availability Calendar',
+        showBack: !widget.isTab,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

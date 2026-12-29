@@ -1,6 +1,6 @@
 # Scholars.ng / ResultsPRO Suite — Automated Test Report (Level 1)
 
-**Last Updated:** 2026-12-10  
+**Last Updated:** 2026-12-29  
 **Scope:** Batch 1 — Build, Vet, Unit Tests (6 in-scope Go services) & TypeScript/Lint Checks (6 core frontends).  
 **Note:** `examspro` (`service_examspro`) and `coursespro` (`service_coursespro`) are excluded from the CampusPRO integration matrix.
 
@@ -79,3 +79,36 @@
 | `service_tutorspro` | `go build ./... && go vet ./... && go test ./...` | **PASS** | `service_tutorspro/db` and `service_tutorspro/handlers` (including new `lesson_assessment_test.go`) passed. |
 | `tutorspro` | `npx tsc --noEmit && npm run lint` | **PASS** | `eslint` exited 0 with `0 errors, 270 warnings` (`tutorspro/eslint.config.mjs`). |
 | `scholars_ng/mobile_app` | `flutter analyze` | **BLOCKED (Sandbox)** | `flutter` binary could not execute inside sandbox (`operation not permitted: flutter`). `pubspec.yaml` now includes `http: ^1.2.2`, `flutter_secure_storage`, `sqflite`, `path_provider`. |
+
+---
+
+## 7. Batch 5 — Level 1 Delta Verification (`dev` HEAD `9061a7d1`, 2026-12-29)
+
+### 7.1 Go Backend Services (9/9 Checked)
+
+| Service | Build & Vet | Unit / Handler Tests | Outcome | Evidence |
+| :--- | :--- | :--- | :--- | :--- |
+| `service_voiceai` | `go build ./... && go vet ./...` **PASS** | `go test -v ./...` **PASS** (`handlers`: 3/3 in `4.555s`) | **PASS** | `TestCampaignQuietHoursAndLiveFeeFilter`, `TestTier1ParentGateAndLearningTutorSession`, `TestVoicebipE164WebhookAndToolWhitelist` |
+| `service_campuspro` | `go build ./... && go vet ./...` **PASS** | `go test -v ./...` **PASS** (`handlers`: `3.995s`; `middleware`: 7/7 in `11.233s`) | **PASS** | `TestCampusPlanLimitGuard`, `TestRequireAuthAndTenantIsolation` (7 subtests) |
+| `service_resultspro` | `go build ./... && go vet ./...` **PASS** | `go test -v ./...` **PASS** (`handlers`: `4.335s`; `middleware`: `6.791s`) | **PASS** | `TestAICreditsGuard`, `TestResolveCanonicalTenantID_NoCrossTenantLaurelAlias` |
+| `service_classroompro` | `go build ./... && go vet ./...` **PASS** | `go test -v ./...` **PASS** (`handlers`: 3/3 in `5.093s`) | **PASS** | `TestContentManifestsAndValidation`, `TestRedisNamespaceIsolation`, `TestEndToEndPrimary4MathematicsFirstTermScenario` |
+| `service_tutorspro` | `go build ./... && go vet ./...` **PASS** | `go test -v ./...` **PASS** (`db`: 4/4 in `5.162s`; `handlers`: 3/3 in `5.831s`) | **PASS** | `TestSlotLockConcurrency`, `TestRateLimit`, `TestComputeStudentRubricScore`, `TestComputeTutorQualityScore`, `TestDetectLQAFlags` |
+| `service_puzzlepro` | `go build ./... && go vet ./...` **PASS** | `go test -v ./...` **PASS** (`internal/database`: 5/5; `internal/handlers`: 4/4) | **PASS** | `TestRequireAdminAuth`, `TestEventHandlerValidation`, `TestResolveTenantScope`, `TestGetWorldsHandlerGracefulWhenDBNil` |
+| `service_coursespro` | `go build ./... && go vet ./...` **PASS** | `go test -v ./...` **PASS** (`db`: 4/4; `handlers`: 1/1; `storage`: 3/3) | **PASS** | `TestGetCoursesProPlanLimits`, `TestPresignPutAndGetAmazonS3`, `TestCloudFrontSignedPlaybackURL` |
+| `service_examspro` | `go build ./... && go vet ./...` **PASS** | `[no test files]` | **PASS (0 tests)** | Compiles and vets cleanly across all packages |
+| `service_users` | `go build .` **PASS**; `go build ./...` **FAIL (`BUG-005`)**; `go vet ./utils/...` **WARN (`BUG-017`)** | `./utils/...` **PASS** (4/4); `./handlers/...` **PASS** (18/18, with `TestPhoneOTPSendAndVerifyWithTermii` run with loopback allowed) | **PARTIAL** | `TestPuzzleEmbedToken*` (4/4), `TestAccountPortalRequiresAuth`, `TestSSOCodeSingleUseRejection`, `TestComputeCheckoutQuoteBreakdown`, `TestInternalPaymentSignatureVerification`, `TestOnboardingCanonicalPlanPricing`, `TestCanonicalPlansCatalogAndLimitMapping`, `TestFamilyPlusPlanNormalizationAndLimits`, `TestEnsureDefaultPuzzleGroupForOrgNilSafe`, `TestPhoneOTPSendAndVerifyWithTermii` (`0.01s`). `utils/email.go:86:22` flagged by `go vet`. |
+
+### 7.2 Next.js Frontends (`npx tsc --noEmit` & `/llms.txt` Audit — 10/10 Checked)
+
+| Application | `npx tsc --noEmit` | `public/llms.txt` | Outcome |
+| :--- | :--- | :--- | :--- |
+| `scholars_ng/web_app` | **PASS** (`EXIT:0`) | Present (`1698` bytes) | **PASS** |
+| `scholars_ng/landing_page` | **PASS** (`EXIT:0`) | Present (`2151` bytes) | **PASS** |
+| `landing_page` | **PASS** (`EXIT:0`) | Present (`3759` bytes) | **PASS** |
+| `admin` | **PASS** (`EXIT:0`) | Present (`1431` bytes) | **PASS** |
+| `resultspro` | **PASS** (`EXIT:0`) | Present (`1860` bytes) | **PASS** |
+| `classroompro` | **PASS** (`EXIT:0`) | Present (`2355` bytes) | **PASS** |
+| `tutorspro` | **PASS** (`EXIT:0`) | Present (`2003` bytes) | **PASS** |
+| `puzzlepro` | **PASS** (`EXIT:0`) | Present (`2112` bytes) | **PASS** |
+| `coursespro` | **PASS** (`EXIT:0`) | Present (`2178` bytes) | **PASS** |
+| `examspro` | **PASS** (`EXIT:0`) | Present (`2132` bytes) | **PASS** |

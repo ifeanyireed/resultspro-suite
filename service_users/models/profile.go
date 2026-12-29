@@ -10,6 +10,8 @@ type AcademicProfile struct {
 	AvatarURL     string             `json:"avatar_url,omitempty"`
 	Phone         string             `json:"phone,omitempty"`
 	AccountStatus string             `json:"account_status,omitempty"`
+	ReferralCode  string             `json:"referral_code,omitempty"`
+	ReferralSlug  string             `json:"referral_slug,omitempty"`
 	Roles         []RoleDetail       `json:"roles"`
 	Subscriptions []UserSubscription `json:"subscriptions,omitempty"`
 	Dependents    []DependentDetail  `json:"dependents,omitempty"`

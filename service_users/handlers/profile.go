@@ -38,9 +38,9 @@ func HandleGetProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 1. Fetch User Identity details
-	var fullName, email, avatar, phone, status sql.NullString
-	err := db.DB.QueryRow("SELECT full_name, email, avatar_url, phone, account_status FROM users WHERE id = ? AND deleted_at IS NULL", userId).
-		Scan(&fullName, &email, &avatar, &phone, &status)
+	var fullName, email, avatar, phone, status, refCode sql.NullString
+	err := db.DB.QueryRow("SELECT full_name, email, avatar_url, phone, account_status, COALESCE(referral_code, '') FROM users WHERE id = ? AND deleted_at IS NULL", userId).
+		Scan(&fullName, &email, &avatar, &phone, &status, &refCode)
 	if err == nil {
 		if fullName.Valid {
 			profile.FullName = fullName.String
@@ -57,6 +57,13 @@ func HandleGetProfile(w http.ResponseWriter, r *http.Request) {
 		if status.Valid {
 			profile.AccountStatus = status.String
 		}
+		if refCode.Valid {
+			profile.ReferralCode = refCode.String
+		}
+	}
+	var refSlug sql.NullString
+	if slugErr := db.DB.QueryRow("SELECT COALESCE(referral_slug, '') FROM agent_commissions WHERE agent_id = ? LIMIT 1", userId).Scan(&refSlug); slugErr == nil && refSlug.Valid {
+		profile.ReferralSlug = refSlug.String
 	}
 
 	// 2. Query Roles & Tenant Subscriptions

@@ -1,60 +1,113 @@
-/// ClassroomPRO Mobile Synchronization Engine (Architecture §10 & §11)
-///
-/// Shares the exact backend synchronization contract with the Web PWA:
-/// - `GET /api/content/manifests`
-/// - `GET /api/content/packages/:packageId`
-/// - `POST /api/sync/push` (idempotent batch upload using `operation_id`)
-/// - `GET /api/sync/status`
+// ClassroomPRO Mobile Synchronization Engine (Architecture §10 & §11)
+//
+// Shares the exact backend synchronization contract with the Web PWA:
+// - `GET /api/content/manifests`
+// - `GET /api/content/packages/:packageId`
+// - `POST /api/sync/push` (idempotent batch upload using `operation_id`)
+// - `GET /api/sync/status`
 
-import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../network/api_client.dart';
+import '../services/suite_services.dart';
+import '../session/session_context.dart';
 import 'sqlite_offline_store.dart';
 
 class MobileSyncEngine {
-  final String apiBaseUrl;
   final SqliteOfflineStore store;
-  final String studentId;
+  final ClassroomService _classroom;
+  final SessionContext _session;
+  final http.Client _http;
+  final String? _fallbackStudentId;
 
   MobileSyncEngine({
-    required this.apiBaseUrl,
     required this.store,
-    this.studentId = 'student-demo-1',
-  });
+    ClassroomService? classroomService,
+    SessionContext? session,
+    http.Client? httpClient,
+    String? apiBaseUrl,
+    String? studentId,
+  })  : _session = session ?? SessionContext.instance,
+        _http = httpClient ?? http.Client(),
+        _fallbackStudentId = studentId,
+        _classroom = classroomService ??
+            (apiBaseUrl != null
+                ? ClassroomService(
+                    ApiClient(
+                      baseUrl: apiBaseUrl.replaceFirst(RegExp(r'/api/?$'), ''),
+                      httpClient: httpClient,
+                      session: session,
+                    ),
+                  )
+                : SuiteServices.instance.classroom);
+
+  String get _resolvedStudentId {
+    if (_session.userId.isNotEmpty) return _session.userId;
+    if (_fallbackStudentId != null && _fallbackStudentId.isNotEmpty) {
+      return _fallbackStudentId;
+    }
+    return 'student-demo-1';
+  }
 
   /// Selectively downloads a curriculum package by packageId (e.g. `pkg-nerdc-pri4-math-t1`)
   /// and caches Markdown lessons in SQLite + image diagrams on the device file system.
   Future<void> downloadCurriculumPackage(String packageId) async {
-    final uri = Uri.parse('$apiBaseUrl/content/packages/$packageId');
-    final response = await http.get(uri);
-    if (response.statusCode != 200) {
-      throw Exception('Failed to download curriculum package $packageId');
-    }
-
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    final pkg = decoded['package'] as Map<String, dynamic>;
-    final lessons = (pkg['lessons'] as List<dynamic>? ?? []);
+    final decoded = await _classroom.getPackage(packageId);
+    final rawPkg = decoded['package'] is Map<String, dynamic>
+        ? decoded['package'] as Map<String, dynamic>
+        : decoded;
+    final lessons = rawPkg['lessons'] as List<dynamic>? ?? [];
+    final pkgId = (rawPkg['package_id'] ?? packageId).toString();
 
     for (final rawLesson in lessons) {
       final l = rawLesson as Map<String, dynamic>;
+      final contentId = (l['content_id'] ?? '').toString();
       final lessonModel = LocalLessonModel(
-        contentId: l['content_id'] as String,
-        packageId: pkg['package_id'] as String,
-        classCode: pkg['class_code'] as String,
-        subjectId: pkg['subject_id'] as String,
-        term: pkg['term'] as String,
-        week: (l['week'] as num).toInt(),
-        topic: l['topic'] as String,
+        contentId: contentId,
+        packageId: pkgId,
+        classCode: (rawPkg['class_code'] ?? '').toString(),
+        subjectId: (rawPkg['subject_id'] ?? '').toString(),
+        term: (rawPkg['term'] ?? 't1').toString(),
+        week: (l['week'] as num?)?.toInt() ?? 1,
+        topic: (l['topic'] ?? '').toString(),
         subtopic: (l['subtopic'] as String?) ?? '',
-        version: (l['version'] as num).toInt(),
+        version: (l['version'] as num?)?.toInt() ?? 1,
         checksumSha256: (l['checksum_sha256'] as String?) ?? '',
         markdownContent: (l['markdown_content'] as String?) ?? '',
         youtubeId: (l['youtube_id'] as String?) ?? '',
         youtubeUrl: (l['youtube_url'] as String?) ?? '',
       );
       await store.saveLesson(lessonModel);
+
+      // Best-effort download of diagram/image assets to device filesystem.
+      final assets = l['assets'];
+      if (assets is List) {
+        for (final rawAsset in assets) {
+          if (rawAsset is! Map) continue;
+          final assetId = (rawAsset['asset_id'] ?? '').toString();
+          final url =
+              (rawAsset['cloudinary_url'] ?? rawAsset['url'] ?? '').toString();
+          if (assetId.isEmpty || url.isEmpty) continue;
+          try {
+            final imgRes = await _http.get(Uri.parse(url));
+            if (imgRes.statusCode >= 200 && imgRes.statusCode < 300) {
+              await store.cacheAssetToFileSystem(
+                assetId: assetId,
+                contentId: contentId,
+                cloudinaryUrl: url,
+                imageBytes: imgRes.bodyBytes,
+              );
+            }
+          } catch (_) {
+            // Keep lesson text even if an image asset fails to download
+          }
+        }
+      }
     }
 
-    await store.savePackageManifest(pkg);
+    await store.savePackageManifest({
+      ...rawPkg,
+      'package_id': pkgId,
+    });
   }
 
   /// Queues an offline quiz attempt in SQLite with a deterministic idempotent operation_id
@@ -74,7 +127,7 @@ class MobileSyncEngine {
         'score': score,
         'max_score': maxScore,
         'answers': answers,
-        'student_id': studentId,
+        'student_id': _resolvedStudentId,
       },
     );
     await store.enqueueSyncOperation(op);
@@ -86,32 +139,35 @@ class MobileSyncEngine {
     final pending = await store.getPendingSyncOperations();
     if (pending.isEmpty) return 0;
 
-    final uri = Uri.parse('$apiBaseUrl/sync/push');
-    final body = jsonEncode({
-      'student_id': studentId,
+    final decoded = await _classroom.pushSyncOperations({
+      'student_id': _resolvedStudentId,
       'device_id': 'flutter-mobile-sqlite',
       'operations': pending.map((op) => op.toApiJson()).toList(),
     });
 
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: body,
-    );
+    final results = decoded['results'] as List<dynamic>? ?? [];
+    for (final r in results) {
+      if (r is! Map) continue;
+      final opId = r['operation_id']?.toString();
+      if (opId != null && opId.isNotEmpty) {
+        await store.markOperationSynchronized(opId);
+      }
+    }
+    return results.length;
+  }
 
-    if (response.statusCode == 200) {
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final results = (decoded['results'] as List<dynamic>? ?? []);
-      for (final r in results) {
-        final map = r as Map<String, dynamic>;
-        final opId = map['operation_id'] as String?;
-        if (opId != null) {
-          await store.markOperationSynchronized(opId);
+  /// Checks `GET /api/sync/status` and prunes any revoked study packs from SQLite.
+  Future<Map<String, dynamic>> syncStatusAndPruneRevoked() async {
+    final status = await _classroom.getSyncStatus(studentId: _resolvedStudentId);
+    final revoked = status['revoked_pack_ids'];
+    if (revoked is List) {
+      for (final id in revoked) {
+        final pkgId = id.toString();
+        if (pkgId.isNotEmpty) {
+          await store.removeOfflinePackage(pkgId);
         }
       }
-      return results.length;
     }
-
-    return 0;
+    return status;
   }
 }

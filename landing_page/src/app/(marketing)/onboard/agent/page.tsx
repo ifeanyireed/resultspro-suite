@@ -92,6 +92,12 @@ export default function AgentOnboarding() {
   const [agentPlan, setAgentPlan] = useState(1);
   const [isSubmittingFinal, setIsSubmittingFinal] = useState(false);
   const [isCompletedFlow, setIsCompletedFlow] = useState(false);
+  const [onboardError, setOnboardError] = useState('');
+  const [persistedReferral, setPersistedReferral] = useState<{
+    code: string;
+    slug: string;
+    url: string;
+  } | null>(null);
 
   // Automatically update the custom referral slug based on the full name, unless edited manually
   useEffect(() => {
@@ -191,12 +197,45 @@ export default function AgentOnboarding() {
   };
 
   // Final flow submission
-  const handleFinalizeOnboarding = () => {
+  const handleFinalizeOnboarding = async () => {
     setIsSubmittingFinal(true);
-    setTimeout(() => {
-      setIsSubmittingFinal(false);
+    setOnboardError('');
+    const usersApi =
+      process.env.NEXT_PUBLIC_USERS_API || 'https://resultspro-service-users.vercel.app';
+    try {
+      const res = await fetch(`${usersApi}/api/v1/public/agents/onboard`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: formData.fullName.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          address: formData.address.trim(),
+          state: formData.state,
+          lga: formData.lga,
+          bank_name: formData.bankName,
+          account_number: formData.accountNumber,
+          account_name: resolvedAccountName || formData.fullName.trim(),
+          referral_slug: formData.customSlug,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setOnboardError(data?.error || 'Could not finalize agent registration. Please try again.');
+        setIsSubmittingFinal(false);
+        return;
+      }
+      setPersistedReferral({
+        code: data.referral_code || '',
+        slug: data.referral_slug || formData.customSlug,
+        url: data.referral_url || `https://resultspro.ng/ref/${data.referral_slug || formData.customSlug}`,
+      });
       setIsCompletedFlow(true);
-    }, 1800);
+    } catch {
+      setOnboardError('Network error while provisioning your agent console.');
+    } finally {
+      setIsSubmittingFinal(false);
+    }
   };
 
   // Step Tracker Render Navigation Click
@@ -1003,6 +1042,9 @@ export default function AgentOnboarding() {
                     className="bg-[#146ef5] hover:bg-[#0f56c9] text-white transition-all font-black uppercase tracking-widest text-xs flex items-center gap-2 shadow-md hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed" 
                     style={{ padding: '0.75rem 1.5rem', borderRadius: '9999px' }}
                   >
+                    {onboardError && (
+                      <p className="text-xs font-bold text-red-600 mb-3 text-right">{onboardError}</p>
+                    )}
                     {isSubmittingFinal ? (
                       <>
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1061,9 +1103,18 @@ export default function AgentOnboarding() {
             <h1 className="text-3xl md:text-4xl font-extrabold text-center mb-2 tracking-tight">
               Welcome to ResultsPRO, {formData.fullName}!
             </h1>
-            <p className="text-slate-400 text-base md:text-lg text-center max-w-md font-medium mb-8">
+            <p className="text-slate-400 text-base md:text-lg text-center max-w-md font-medium mb-4">
               Your partner referral console is fully provisioned. You can now start onboarding schools and tracking payouts.
             </p>
+            {persistedReferral && (
+              <div className="bg-slate-800/80 border border-slate-700 rounded-2xl px-6 py-4 mb-6 text-center max-w-md w-full">
+                <p className="text-xs uppercase tracking-widest text-slate-400 font-bold mb-1">Your Referral Code & Link</p>
+                {persistedReferral.code && (
+                  <p className="text-sm font-mono font-bold text-white mb-1">{persistedReferral.code}</p>
+                )}
+                <p className="text-sm font-medium text-sky-400 break-all">{persistedReferral.url}</p>
+              </div>
+            )}
             <button
               onClick={() => router.push('/onboard')}
               className="h-14 px-8 bg-white text-slate-900 rounded-2xl font-bold flex items-center gap-2 hover:bg-slate-100 transition-all shadow-md shadow-white/10"

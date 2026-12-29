@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MotionRise } from '../../../../components/ScrollRiseProvider';
 import { ResultsProRegistryForm } from '../../../../components/onboarding/ResultsProRegistryForm';
@@ -55,6 +55,29 @@ export default function SchoolOnboarding() {
 
   const [isLinkingExistingSchool, setIsLinkingExistingSchool] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const refParam = (params.get('ref') || '').trim();
+    const schoolParam = (params.get('school') || '').trim();
+    const emailParam = (params.get('email') || '').trim();
+    let storedRef = '';
+    try {
+      storedRef = (localStorage.getItem('resultspro_referral_code') || '').trim();
+    } catch {
+      // ignore
+    }
+    const effectiveRef = refParam || storedRef;
+    if (effectiveRef || schoolParam || emailParam) {
+      setFormData((prev) => ({
+        ...prev,
+        referralCode: prev.referralCode || effectiveRef,
+        schoolName: prev.schoolName || schoolParam,
+        email: prev.email || emailParam,
+      }));
+    }
+  }, []);
 
   const handleLinkExistingSchoolEntity = async () => {
     if (!formData.existingTenantSlug.trim()) return;
@@ -151,9 +174,9 @@ export default function SchoolOnboarding() {
         window.location.href = redirectUrl;
         return;
       }
-      triggerToast(session.error || 'Unable to initialize Paystack checkout. Please try again.');
+      triggerToast(session.error || 'Unable to initialize online checkout. Please try again.');
     } catch (err: any) {
-      triggerToast(err?.message || 'Unable to initialize Paystack checkout.');
+      triggerToast(err?.message || 'Unable to initialize online checkout.');
     } finally {
       setIsPaystackProcessing(false);
     }
@@ -1646,7 +1669,7 @@ export default function SchoolOnboarding() {
                         className="w-full bg-[#146ef5] hover:bg-[#0f56c9] text-white font-extrabold text-xs uppercase tracking-widest transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-60"
                         style={{ padding: '1.25rem', borderRadius: '1.5rem', marginTop: '1rem' }}
                       >
-                        {isPaystackProcessing ? 'Connecting to Paystack...' : formData.paymentOption === 'FREE' ? 'Activate Free Plan' : 'Proceed to Pay via Paystack'}
+                        {isPaystackProcessing ? 'Connecting to Checkout...' : formData.paymentOption === 'FREE' ? 'Activate Free Plan' : 'Proceed to Secure Payment'}
                       </button>
                     ) : (
                       <div className="border border-emerald-100 bg-emerald-50/20 flex items-center justify-center gap-2 text-xs font-black text-emerald-600 uppercase tracking-wider" style={{ padding: '1.25rem', borderRadius: '1.5rem', marginTop: '1rem' }} >

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getStoredAccessToken, hydrateClientSession, clearClientSession } from "@/lib/auth/clientSession";
+import { resolveStrictWorkspaceOrg, clearWorkspaceOrgIds } from "@/lib/workspaceOrg";
 import { fetchOrganisations, fetchUsers, fetchSubscriptions, fetchGroups, saveUser, assignWorld, type GroupApiItem } from "@/services/api";
 import type { Organisation, PlatformUser } from "@/app/controls/page";
 import {
@@ -45,22 +46,6 @@ const WORLDS = [
   { id: 5, title: "World 5: Neural Nexus (JavaScript & AI Agents)", levels: 106 },
   { id: 6, title: "World 6: Robotics Arena (Autonomous Capstone)", levels: 106 },
 ];
-
-function resolveActiveOrgId(): string {
-  if (typeof window === "undefined") return "";
-  const urlOrg = new URLSearchParams(window.location.search).get("orgId");
-  if (urlOrg) return urlOrg;
-  const activeOrg = localStorage.getItem("puzzlepro_active_org_id");
-  if (activeOrg) return activeOrg;
-  try {
-    const raw = localStorage.getItem("puzzlepro_school_session");
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return parsed?.orgId || parsed?.organisationId || parsed?.id || "";
-    }
-  } catch {}
-  return "";
-}
 
 function generateStudentCode(): string {
   return String(Math.floor(10000000 + Math.random() * 90000000));
@@ -116,26 +101,26 @@ export default function PuzzleProSchoolsConsole() {
   useEffect(() => {
     if (!authChecked) return;
     let active = true;
-    const resolvedOrgId = resolveActiveOrgId();
-    setOrgId(resolvedOrgId);
-
-    if (!resolvedOrgId) {
-      setIsLoadingData(false);
-      return;
-    }
-
     setIsLoadingData(true);
-    Promise.all([
-      fetchOrganisations(undefined, resolvedOrgId),
-      fetchUsers(resolvedOrgId),
-      fetchSubscriptions(),
-      fetchGroups(resolvedOrgId),
-    ])
-      .then(([orgs, fetchedUsers, subs, fetchedGroups]) => {
+
+    resolveStrictWorkspaceOrg("school")
+      .then(async ({ orgId: resolvedOrgId, organisation: resolvedOrg }) => {
         if (!active) return;
-        if (orgs && orgs.length > 0) {
-          setOrganisation(orgs[0]);
+        setOrgId(resolvedOrgId);
+        if (!resolvedOrgId) {
+          setOrganisation(null);
+          setUsers([]);
+          setGroups([]);
+          return;
         }
+        if (resolvedOrg) setOrganisation(resolvedOrg);
+
+        const [fetchedUsers, subs, fetchedGroups] = await Promise.all([
+          fetchUsers(resolvedOrgId),
+          fetchSubscriptions(),
+          fetchGroups(resolvedOrgId),
+        ]);
+        if (!active) return;
         setUsers(fetchedUsers || []);
         setGroups(fetchedGroups || []);
         const matchedSub = (subs || []).find((s) => s.organisationId === resolvedOrgId);
@@ -154,6 +139,7 @@ export default function PuzzleProSchoolsConsole() {
 
   const handleLogout = async () => {
     await clearClientSession();
+    clearWorkspaceOrgIds();
     localStorage.removeItem("puzzlepro_school_session");
     localStorage.removeItem("puzzlepro_admin_session");
     localStorage.removeItem("puzzlepro_family_session");

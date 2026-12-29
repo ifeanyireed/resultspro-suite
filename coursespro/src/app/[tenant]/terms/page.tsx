@@ -124,7 +124,7 @@ export default async function TenantTermsPage({ params }: { params: Promise<{ te
                   All cohort fees, tuition payments, and curriculum materials are billed in accordance with the published tuition schedule for {tenantName}:
                 </p>
                 <ul className="list-disc pl-6 space-y-2 text-slate-600">
-                  <li>Payments processed through integrated gateways (e.g., Paystack) are subject to payment provider authorization and bank settlement.</li>
+                  <li>Payments processed through integrated payment gateways are subject to payment provider authorization and bank settlement.</li>
                   <li>Cohort access and credential issuance are contingent upon full and prompt settlement of agreed tuition or installment schedules.</li>
                   <li>Refund policies, if applicable, are governed by {tenantName}&rsquo;s specific cohort refund guidelines communicated prior to program commencement.</li>
                 </ul>

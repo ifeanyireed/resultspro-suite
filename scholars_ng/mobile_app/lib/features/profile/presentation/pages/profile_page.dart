@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../../core/entitlements/entitlement_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/scroll_reveal.dart';
+import '../../../../core/widgets/framer_motion.dart';
+import '../../../auth/presentation/pages/join_school_page.dart';
 import '../../../auth/presentation/pages/login_page.dart';
+import '../../../auth/presentation/pages/school_onboarding_page.dart';
+import '../../../home/presentation/pages/dashboard_page.dart';
 import '../widgets/settings_modals.dart';
-import 'child_profile_page.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 class ProfilePage extends StatefulWidget {
   final String role;
 
@@ -18,6 +23,8 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   String? _loadedName;
+  String? _referralCode;
+  String? _referralSlug;
 
   @override
   void initState() {
@@ -33,8 +40,14 @@ class _ProfilePageState extends State<ProfilePage> {
       final resp = await SuiteServices.instance.users
           .getProfile(SessionContext.instance.userId);
       final name = (resp['full_name'] ?? resp['name'] ?? '').toString();
-      if (name.isNotEmpty && mounted) {
-        setState(() => _loadedName = name);
+      final refCode = (resp['referral_code'] ?? '').toString().trim();
+      final refSlug = (resp['referral_slug'] ?? '').toString().trim();
+      if (mounted) {
+        setState(() {
+          if (name.isNotEmpty) _loadedName = name;
+          if (refCode.isNotEmpty) _referralCode = refCode;
+          if (refSlug.isNotEmpty) _referralSlug = refSlug;
+        });
       }
     } catch (_) {}
   }
@@ -44,43 +57,23 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     String name = _loadedName ??
-        (SessionContext.instance.isAuthenticated
+        (SessionContext.instance.fullName.isNotEmpty
             ? SessionContext.instance.fullName
-            : 'James Dean');
+            : role);
     String avatar = 'assets/images/photo11.jpeg';
 
     if (role == 'Parent') {
-      name = _loadedName ?? 'Mr. Smith';
       avatar = 'assets/images/photo12.jpeg';
-    } else if (role == 'Teacher') {
-      name = _loadedName ?? 'Mrs. Grace';
-      avatar = 'assets/images/photo09.jpeg';
-    } else if (role == 'Tutor') {
-      name = _loadedName ?? 'Dr. Okafor';
+    } else if (role == 'Teacher' || role == 'Tutor') {
       avatar = 'assets/images/photo09.jpeg';
     } else if (role == 'School Admin') {
-      name = _loadedName ?? 'Administrator';
       avatar = 'assets/images/photo01.jpeg';
     }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.darkBlue, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Profile',
-          style: TextStyle(
-            color: AppColors.darkBlue,
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
+      appBar: ModernSubpageAppBar(
+        title: 'Profile',
         actions: [
           IconButton(
             icon: const Icon(Icons.logout_outlined, color: Colors.redAccent),
@@ -103,7 +96,7 @@ class _ProfilePageState extends State<ProfilePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // User Details
-            ScrollReveal(
+            MotionRise(
               child: Center(
                 child: Column(
                   children: [
@@ -144,7 +137,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'contact@example.com  •  +1 234 567 8900',
+                      SessionContext.instance.email.isNotEmpty
+                          ? SessionContext.instance.email
+                          : 'No email set',
                       style: TextStyle(fontSize: 13, color: AppColors.darkBlue.withOpacity(0.5), fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -154,38 +149,29 @@ class _ProfilePageState extends State<ProfilePage> {
             
             const SizedBox(height: 32),
 
-            // Linked Children (Only for Parents)
-            if (role == 'Parent') ...[
-              const Text(
-                'Linked Children',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
-              ),
-              const SizedBox(height: 16),
-              ScrollReveal(
-                delay: const Duration(milliseconds: 100),
-                child: Row(
-                  children: [
-                    Expanded(child: _buildLinkedChildCard('Sarah Smith', 'Grade 8', 'assets/images/photo10.jpeg')),
-                    const SizedBox(width: 16),
-                    Expanded(child: _buildLinkedChildCard('Tom Smith', 'Grade 5', 'assets/images/photo11.jpeg')),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 32),
-            ],
-
             // Linked Schools
             const Text(
               'Linked Schools',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
             ),
             const SizedBox(height: 16),
-            ScrollReveal(
+            MotionRise(
               delay: const Duration(milliseconds: 200),
               child: _buildSchoolCard(),
             ),
 
             const SizedBox(height: 32),
+
+            if ((_referralCode != null && _referralCode!.isNotEmpty) ||
+                (_referralSlug != null && _referralSlug!.isNotEmpty)) ...[
+              const Text(
+                'Referral Code & Invite Link',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
+              ),
+              const SizedBox(height: 12),
+              _buildReferralCard(),
+              const SizedBox(height: 32),
+            ],
 
             // Settings
             const Text(
@@ -193,7 +179,7 @@ class _ProfilePageState extends State<ProfilePage> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
             ),
             const SizedBox(height: 16),
-            ScrollReveal(
+            MotionRise(
               delay: const Duration(milliseconds: 300),
               child: Container(
                 decoration: BoxDecoration(
@@ -230,109 +216,256 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildLinkedChildCard(String name, String grade, String imagePath) {
-    return Builder(
-      builder: (context) {
-        return InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ChildProfilePage(
-                  name: name,
-                  grade: grade,
-                  imagePath: imagePath,
+  void _showWorkspaceSwitcher() {
+    final memberships = SessionContext.instance.memberships;
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                memberships.isNotEmpty
+                    ? 'Switch School / Workspace'
+                    : 'Switch Active Role',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.darkBlue,
                 ),
               ),
-            );
-          },
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.02),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+              const SizedBox(height: 12),
+              if (memberships.isNotEmpty)
+                ...memberships.map(
+                  (m) => ListTile(
+                    leading: const Icon(Icons.school_outlined, color: AppColors.skyBlue),
+                    title: Text(
+                      m.tenantName.isNotEmpty ? m.tenantName : m.tenantSlug,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Text('Role: ${m.role}'),
+                    trailing: m.tenantId == SessionContext.instance.tenantId
+                        ? const Icon(Icons.check_circle, color: Colors.green)
+                        : null,
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await SessionContext.instance.switchTenant(m);
+                      await EntitlementService.instance.refreshTenantModules();
+                      if (!mounted) return;
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DashboardPage(
+                            role: SessionContext.instance.role.label,
+                          ),
+                        ),
+                        (route) => false,
+                      );
+                    },
+                  ),
+                )
+              else
+                ...SuiteRole.values.map(
+                  (r) => ListTile(
+                    leading: const Icon(Icons.person_outline, color: AppColors.skyBlue),
+                    title: Text(r.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    trailing: r == SessionContext.instance.role
+                        ? const Icon(Icons.check_circle, color: Colors.green)
+                        : null,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      SessionContext.instance.switchRole(r);
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DashboardPage(role: r.label),
+                        ),
+                        (route) => false,
+                      );
+                    },
+                  ),
                 ),
-              ],
-            ),
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundImage: AssetImage(imagePath),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  name,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  grade,
-                  style: TextStyle(fontSize: 12, color: AppColors.darkBlue.withOpacity(0.5), fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.add_business_outlined, color: AppColors.skyBlue),
+                title: const Text('Join Another School', style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const JoinSchoolPage()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.domain_add_outlined, color: AppColors.skyBlue),
+                title: const Text('Create a School Portal', style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SchoolOnboardingPage()),
+                  );
+                },
+              ),
+            ],
           ),
-        );
-      }
+        ),
+      ),
     );
   }
 
   Widget _buildSchoolCard() {
+    final activeTenant = SessionContext.instance.tenantSlug.isNotEmpty
+        ? SessionContext.instance.tenantSlug
+        : 'ResultsPro Workspace';
+    final tenantMeta = SessionContext.instance.tenantId.isNotEmpty
+        ? 'Tap to switch workspace or role'
+        : 'Tap to switch active role';
+
+    return InkWell(
+      onTap: _showWorkspaceSwitcher,
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.02),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: AppColors.skyBlue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(Icons.school_outlined, color: AppColors.skyBlue, size: 32),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    activeTenant,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.swap_horiz_rounded, size: 14, color: AppColors.darkBlue.withOpacity(0.5)),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          tenantMeta,
+                          style: TextStyle(fontSize: 13, color: AppColors.darkBlue.withOpacity(0.5), fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: AppColors.darkBlue.withOpacity(0.3)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReferralCard() {
+    final code = _referralCode ?? '';
+    final shareSlug = (_referralSlug != null && _referralSlug!.isNotEmpty) ? _referralSlug! : code;
+    final inviteUrl = shareSlug.isNotEmpty ? 'https://resultspro.ng/ref/$shareSlug' : '';
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: Row(
         children: [
           Container(
-            width: 60,
-            height: 60,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               color: AppColors.skyBlue.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(Icons.school_outlined, color: AppColors.skyBlue, size: 32),
+            child: const Icon(Icons.card_giftcard_rounded, color: AppColors.skyBlue, size: 24),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Greenwood High School',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.darkBlue),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.location_on_outlined, size: 14, color: AppColors.darkBlue.withOpacity(0.5)),
-                    const SizedBox(width: 4),
-                    Text(
-                      '123 Education Lane, NY',
-                      style: TextStyle(fontSize: 13, color: AppColors.darkBlue.withOpacity(0.5), fontWeight: FontWeight.w600),
+                if (code.isNotEmpty)
+                  Text(
+                    code,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.darkBlue,
                     ),
-                  ],
-                ),
+                  ),
+                if (inviteUrl.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    inviteUrl,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.darkBlue.withOpacity(0.6),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          Icon(Icons.chevron_right, color: AppColors.darkBlue.withOpacity(0.3)),
+          const SizedBox(width: 8),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.skyBlue,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              elevation: 0,
+            ),
+            onPressed: () {
+              final textToCopy = inviteUrl.isNotEmpty ? inviteUrl : code;
+              if (textToCopy.isEmpty) return;
+              Clipboard.setData(ClipboardData(text: textToCopy));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Referral link copied to clipboard!')),
+              );
+            },
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: const Text('Copy', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
         ],
       ),
     );

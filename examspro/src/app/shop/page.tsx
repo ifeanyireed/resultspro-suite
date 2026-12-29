@@ -456,7 +456,7 @@ export default function CoinShopPage() {
               <ShieldCheck className="w-6 h-6" />
             </div>
             <h4 className="font-bold text-navy">Secure Payments</h4>
-            <p className="text-xs text-gray-500 leading-relaxed">Encrypted transactions powered by Paystack.</p>
+            <p className="text-xs text-gray-500 leading-relaxed">Encrypted transactions powered by PCI-DSS compliant checkout.</p>
           </div>
           
           <div className="flex flex-col items-center text-center gap-4">

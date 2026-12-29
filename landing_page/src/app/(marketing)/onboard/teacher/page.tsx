@@ -512,7 +512,7 @@ export default function TeacherOnboarding() {
                     <div className={cardStyle} style={{ boxShadow: '0 30px 60px rgba(0,0,0,0.02)', borderRadius: '4px', padding: '2.5rem', margin: '0 auto', maxWidth: '800px', width: '100%', backgroundColor: '#ffffff' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
 
-                        {/* Phone Number with Termii OTP Verification */}
+                        {/* Phone Number with SMS OTP Verification */}
                         <PhoneOtpField
                           phone={formData.phone}
                           onPhoneChange={(phone) => setFormData({ ...formData, phone })}

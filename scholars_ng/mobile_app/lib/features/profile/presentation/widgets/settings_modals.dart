@@ -1,23 +1,113 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/suite_services.dart';
+import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class SettingsModals {
   static void showPersonalInformationModal(BuildContext context) {
+    final session = SessionContext.instance;
+    final nameCtrl = TextEditingController(
+      text: session.fullName.isNotEmpty ? session.fullName : 'Scholars User',
+    );
+    final emailCtrl = TextEditingController(
+      text: session.email.isNotEmpty ? session.email : '',
+    );
+    final phoneCtrl = TextEditingController();
+
     _showCustomModal(
       context,
       title: 'Personal Information',
       icon: Icons.person_outline,
       child: Column(
         children: [
-          _buildTextField(label: 'Full Name', initialValue: 'James Dean'),
+          _buildControllerField(label: 'Full Name', controller: nameCtrl),
           const SizedBox(height: 16),
-          _buildTextField(label: 'Email Address', initialValue: 'contact@example.com'),
+          _buildControllerField(label: 'Email Address', controller: emailCtrl),
           const SizedBox(height: 16),
-          _buildTextField(label: 'Phone Number', initialValue: '+1 234 567 8900'),
+          _buildControllerField(
+            label: 'Phone Number',
+            controller: phoneCtrl,
+            hint: '+234 800 000 0000',
+          ),
           const SizedBox(height: 24),
-          _buildSaveButton(context),
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: ElevatedButton(
+              onPressed: () async {
+                final navigator = Navigator.of(context);
+                if (session.isAuthenticated) {
+                  try {
+                    await SuiteServices.instance.users.updateProfile({
+                      'full_name': nameCtrl.text.trim(),
+                      if (phoneCtrl.text.trim().isNotEmpty)
+                        'phone': phoneCtrl.text.trim(),
+                    });
+                  } catch (_) {}
+                }
+                navigator.pop();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.skyBlue,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 4,
+                shadowColor: AppColors.skyBlue.withValues(alpha: 0.4),
+              ),
+              child: const Text(
+                'Save Changes',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  static Widget _buildControllerField({
+    required String label,
+    required TextEditingController controller,
+    String? hint,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.darkBlue.withValues(alpha: 0.7),
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: AppColors.darkBlue,
+          ),
+          decoration: InputDecoration(
+            hintText: hint,
+            filled: true,
+            fillColor: AppColors.darkBlue.withValues(alpha: 0.03),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
+        ),
+      ],
     );
   }
 
@@ -66,9 +156,9 @@ class SettingsModals {
       icon: Icons.language_outlined,
       child: Column(
         children: [
-          _buildDropdownTile(title: 'Language', value: 'English (US)'),
+          _buildDropdownTile(title: 'Language', value: 'English (Nigeria)'),
           const SizedBox(height: 16),
-          _buildDropdownTile(title: 'Time Zone', value: 'Eastern Time (ET)'),
+          _buildDropdownTile(title: 'Time Zone', value: 'West Africa Time (WAT)'),
           const SizedBox(height: 24),
           _buildSaveButton(context),
         ],
@@ -91,7 +181,7 @@ class SettingsModals {
               child: const Icon(Icons.email_outlined, color: AppColors.skyBlue, size: 20),
             ),
             title: const Text('Contact Support', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.darkBlue)),
-            subtitle: Text('support@scholarsng.com', style: TextStyle(color: AppColors.darkBlue.withOpacity(0.5), fontSize: 12)),
+            subtitle: Text('support@resultspro.ng', style: TextStyle(color: AppColors.darkBlue.withValues(alpha: 0.5), fontSize: 12)),
           ),
           const SizedBox(height: 12),
           ListTile(

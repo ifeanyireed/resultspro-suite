@@ -106,3 +106,11 @@
 - **Interactive Browser Results:**
   - `FT-007` (`tutorspro` `/tutors`, `/login`, `/support`, `/terms`, `/privacy`): **PASSED** (reported by developer; `BUG-015` & `BUG-016` remain open for `/parent/login` and slow-network cookie race).
 - **Updated Docs:** `FRONTEND_TEST_REPORT.md`, `RELEASE_STATUS.md`, `SESSION_LOG.md`. Next: `FT-008` (`puzzlepro`) and `FT-009` (`admin`).
+
+## Session 2026-12-29 — Level 1 Delta Verification (Batch 5, `dev` HEAD `9061a7d1`)
+- **Scope:** Re-verified all 9 Go backend services (`go build`, `go vet`, `go test`), all 10 Next.js frontends (`npx tsc --noEmit`), and `public/llms.txt` presence across the suite on `dev` (`9061a7d1`).
+- **Results:**
+  - **Go Services:** `service_voiceai`, `service_campuspro`, `service_resultspro`, `service_classroompro`, `service_tutorspro`, `service_puzzlepro`, `service_coursespro`, and `service_examspro` all passed `go build ./... && go vet ./... && go test -v ./...`.
+  - **`service_users`:** Main server build (`go build .`), `./utils/...` (4/4), and `./handlers/...` (18/18, with `TestPhoneOTPSendAndVerifyWithTermii` run with loopback allowed) all passed. `go build ./...` still fails due to `BUG-005`, and `go vet ./utils/...` flagged `utils/email.go:86:22` (`"%s:%s"` IPv6 host-port warning, logged as `P3` `BUG-017`).
+  - **Frontends & `/llms.txt`:** All 10 Next.js frontends (`scholars_ng/web_app`, `scholars_ng/landing_page`, `landing_page`, `admin`, `resultspro`, `classroompro`, `tutorspro`, `puzzlepro`, `coursespro`, `examspro`) passed `npx tsc --noEmit` and serve `public/llms.txt`.
+- **Updated Docs:** `AUTOMATED_TEST_REPORT.md`, `BUG_REGISTER.md`, `RELEASE_STATUS.md`, `SESSION_LOG.md`. Next: `FT-008` (`puzzlepro`) & `FT-009` (`admin`) interactive browser tests, or resolving open P1 bugs (`BUG-015`, `BUG-016`, `BUG-005`).

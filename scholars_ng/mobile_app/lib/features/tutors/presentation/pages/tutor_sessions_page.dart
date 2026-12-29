@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-404: My Tutoring Sessions (`service_tutorspro`).
 class TutorSessionsPage extends StatefulWidget {
   final bool isTab;
-  const TutorSessionsPage({super.key, this.isTab = false});
+  final bool embedded;
+  const TutorSessionsPage({super.key, this.isTab = false, this.embedded = false});
 
   @override
   State<TutorSessionsPage> createState() => _TutorSessionsPageState();
@@ -19,12 +22,14 @@ class _TutorSessionsPageState extends State<TutorSessionsPage> {
       'partner': 'Dr. Chinedu Okafor',
       'time': 'Today, 4:00 PM - 5:00 PM',
       'status': 'Upcoming',
+      'meeting_url': 'https://tutorspro.resultspro.ng/classroom',
     },
     {
       'subject': 'English — Essay Structure',
       'partner': 'Amina Bello',
       'time': 'Yesterday, 5:00 PM - 6:00 PM',
       'status': 'Completed',
+      'meeting_url': 'https://tutorspro.resultspro.ng/classroom',
     },
   ];
 
@@ -49,6 +54,10 @@ class _TutorSessionsPageState extends State<TutorSessionsPage> {
               'partner': (m['tutor_name'] ?? m['student_name'] ?? 'Partner').toString(),
               'time': (m['scheduled_at'] ?? '').toString(),
               'status': (m['status'] ?? 'Upcoming').toString(),
+              'meeting_url': (m['meeting_url'] ??
+                      m['room_url'] ??
+                      'https://tutorspro.resultspro.ng/classroom')
+                  .toString(),
             };
           }).toList();
         });
@@ -61,15 +70,9 @@ class _TutorSessionsPageState extends State<TutorSessionsPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.isTab,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.darkBlue),
-        title: const Text(
-          'Tutoring Sessions',
-          style: TextStyle(color: AppColors.darkBlue, fontWeight: FontWeight.w900),
-        ),
+      appBar: widget.embedded ? null : ModernSubpageAppBar(
+        title: 'Tutoring Sessions',
+        showBack: !widget.isTab,
       ),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
@@ -125,10 +128,14 @@ class _TutorSessionsPageState extends State<TutorSessionsPage> {
                         backgroundColor: AppColors.skyBlue,
                         foregroundColor: Colors.white,
                       ),
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Joining live session...')),
-                        );
+                      onPressed: () async {
+                        final url = s['meeting_url'] ??
+                            'https://tutorspro.resultspro.ng/classroom';
+                        final uri = Uri.tryParse(url);
+                        if (uri != null) {
+                          await launchUrl(uri,
+                              mode: LaunchMode.externalApplication);
+                        }
                       },
                       icon: const Icon(Icons.videocam_outlined, size: 18),
                       label: const Text('Join Session'),

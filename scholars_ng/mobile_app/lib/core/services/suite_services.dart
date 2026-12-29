@@ -1,29 +1,59 @@
 import '../network/api_client.dart';
 
+/// Environment-overridable base URLs for the Connected Suite backends.
+class SuiteEndpoints {
+  SuiteEndpoints._();
+
+  static const String users = String.fromEnvironment(
+    'USERS_API_URL',
+    defaultValue: 'https://resultspro-service-users.vercel.app',
+  );
+  static const String campus = String.fromEnvironment(
+    'CAMPUS_API_URL',
+    defaultValue: 'https://resultspro-service-campuspro.vercel.app',
+  );
+  static const String classroom = String.fromEnvironment(
+    'CLASSROOM_API_URL',
+    defaultValue: 'https://resultspro-service-classroompro.vercel.app',
+  );
+  static const String results = String.fromEnvironment(
+    'RESULTS_API_URL',
+    defaultValue: 'https://resultspro-service-resultspro.vercel.app',
+  );
+  static const String tutors = String.fromEnvironment(
+    'TUTORS_API_URL',
+    defaultValue: 'https://resultspro-service-tutorspro.vercel.app',
+  );
+  static const String exams = String.fromEnvironment(
+    'EXAMS_API_URL',
+    defaultValue: 'https://resultspro-service-examspro.vercel.app',
+  );
+}
+
 /// Central service registry for the Connected Suite backends
 /// (`service_users`, `service_campuspro`, `service_classroompro`,
-/// `service_resultspro`, and `service_tutorspro`).
+/// `service_resultspro`, `service_tutorspro`, and `service_examspro`).
 class SuiteServices {
   SuiteServices._();
   static final SuiteServices instance = SuiteServices._();
 
   final UsersService users = UsersService(
-    ApiClient(baseUrl: 'https://resultspro-service-users.vercel.app'),
+    ApiClient(baseUrl: SuiteEndpoints.users),
   );
   final CampusService campus = CampusService(
-    ApiClient(baseUrl: 'https://resultspro-service-campuspro.vercel.app'),
+    ApiClient(baseUrl: SuiteEndpoints.campus),
   );
   final ClassroomService classroom = ClassroomService(
-    ApiClient(baseUrl: 'https://resultspro-service-classroompro.vercel.app'),
+    ApiClient(baseUrl: SuiteEndpoints.classroom),
   );
   final ResultsService results = ResultsService(
-    ApiClient(baseUrl: 'https://resultspro-service-resultspro.vercel.app'),
+    ApiClient(baseUrl: SuiteEndpoints.results),
   );
   final TutorsService tutors = TutorsService(
-    ApiClient(baseUrl: 'https://resultspro-service-tutorspro.vercel.app'),
+    ApiClient(baseUrl: SuiteEndpoints.tutors),
   );
   final ExamsService exams = ExamsService(
-    ApiClient(baseUrl: 'https://resultspro-service-examspro.vercel.app'),
+    ApiClient(baseUrl: SuiteEndpoints.exams),
   );
 }
 
@@ -31,11 +61,77 @@ class UsersService {
   final ApiClient _client;
   UsersService(this._client);
 
-  Future<Map<String, dynamic>> login(String email, String password) =>
-      _client.post('/api/v1/auth/login', body: {'email': email, 'password': password});
+  Future<Map<String, dynamic>> login(
+    String email,
+    String password, {
+    String? tenantId,
+    String? tenantSlug,
+  }) =>
+      _client.post('/api/v1/auth/login', body: {
+        'email': email,
+        'password': password,
+        if (tenantId != null && tenantId.isNotEmpty) 'tenant_id': tenantId,
+        if (tenantSlug != null && tenantSlug.isNotEmpty)
+          'tenant_slug': tenantSlug,
+      });
+
+  Future<Map<String, dynamic>> verifyMfaChallenge({
+    required String userId,
+    required String code,
+    required String mfaToken,
+  }) =>
+      _client.post('/api/v1/auth/mfa/challenge', body: {
+        'user_id': userId,
+        'code': code,
+        'mfa_token': mfaToken,
+      });
+
+  Future<Map<String, dynamic>> sendPhoneOtp(String phone) =>
+      _client.post('/api/v1/auth/send-phone-otp', body: {'phone': phone});
+
+  Future<Map<String, dynamic>> verifyPhoneOtp({
+    required String phone,
+    required String code,
+  }) =>
+      _client.post('/api/v1/auth/verify-phone-otp', body: {
+        'phone': phone,
+        'code': code,
+      });
 
   Future<Map<String, dynamic>> signup(Map<String, dynamic> payload) =>
       _client.post('/api/v1/auth/signup', body: payload);
+
+  Future<Map<String, dynamic>> verifyEmail(String otp) =>
+      _client.post('/api/v1/auth/verify-email', body: {'otp': otp});
+
+  Future<Map<String, dynamic>> createTenant(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/tenants', body: payload);
+
+  Future<Map<String, dynamic>> resolveReferralCode(String code) =>
+      _client.get('/api/v1/public/referrals/resolve', query: {'code': code.trim()});
+
+  Future<Map<String, dynamic>> assignTenantRole(
+    String tenantId, {
+    required String userId,
+    required String role,
+  }) =>
+      _client.post('/api/v1/tenants/$tenantId/roles', body: {
+        'user_id': userId,
+        'role': role,
+      });
+
+  Future<Map<String, dynamic>> linkFamilyWard({
+    required String parentUserId,
+    required String childUserId,
+    String relationshipType = 'guardian',
+    bool isEmergencyContact = true,
+  }) =>
+      _client.post('/api/v1/family/relationships', body: {
+        'parent_user_id': parentUserId,
+        'child_user_id': childUserId,
+        'relationship_type': relationshipType,
+        'is_emergency_contact': isEmergencyContact,
+      });
 
   Future<Map<String, dynamic>> forgotPassword(String email) =>
       _client.post('/api/v1/auth/forgot-password', body: {'email': email});
@@ -45,6 +141,12 @@ class UsersService {
 
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> payload) =>
       _client.patch('/auth/update-profile', body: payload);
+
+  Future<Map<String, dynamic>> getTenant(String tenantId) =>
+      _client.get('/api/v1/tenants/$tenantId');
+
+  Future<Map<String, dynamic>> getOrganisationUsers(String organisationId) =>
+      _client.get('/api/v1/users', query: {'organisation_id': organisationId});
 
   Future<Map<String, dynamic>> getTenantSubscription(String tenantId) =>
       _client.get('/api/v1/subscriptions/tenant/$tenantId');
@@ -67,6 +169,34 @@ class UsersService {
         'app_module': appModule,
         if (packId != null) 'pack_id': packId,
       });
+
+  Future<Map<String, dynamic>> createCheckoutSession(
+          Map<String, dynamic> payload) =>
+      _client.post('/api/v1/checkout/sessions', body: payload);
+
+  Future<Map<String, dynamic>> verifyCheckoutSession(String reference) =>
+      _client.post('/api/v1/checkout/sessions/$reference/verify');
+
+  Future<Map<String, dynamic>> getAgentDashboard() =>
+      _client.get('/api/v1/agent/dashboard');
+
+  Future<Map<String, dynamic>> getAgentPortfolio(String agentId) =>
+      _client.get('/api/v1/agents/$agentId/portfolio');
+
+  Future<Map<String, dynamic>> getAgentCommissions(String agentId) =>
+      _client.get('/api/v1/agents/$agentId/commissions');
+
+  Future<Map<String, dynamic>> requestAgentPayout(
+    String agentId,
+    Map<String, dynamic> payload,
+  ) =>
+      _client.post('/api/v1/agents/$agentId/payout', body: payload);
+
+  Future<Map<String, dynamic>> updateAgentReferralSlug(String slug) =>
+      _client.put('/api/v1/agent/referral-code', body: {'referral_slug': slug});
+
+  Future<Map<String, dynamic>> onboardAgent(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/public/agents/onboard', body: payload);
 }
 
 class CampusService {
@@ -83,17 +213,32 @@ class CampusService {
   Future<Map<String, dynamic>> getStaff() =>
       _client.get('/api/v1/campus/staff');
 
+  Future<Map<String, dynamic>> getTimetable() =>
+      _client.get('/api/v1/campus/timetable');
+
+  Future<Map<String, dynamic>> getHomework() =>
+      _client.get('/api/v1/campus/homework');
+
   Future<Map<String, dynamic>> submitRollcall(Map<String, dynamic> payload) =>
-      _client.post('/v1/campus/attendance/rollcall', body: payload);
+      _client.post('/api/v1/campus/attendance/rollcall', body: payload);
 
   Future<Map<String, dynamic>> getFees() =>
-      _client.get('/api/v1/campus/bursary/invoices');
+      _client.get('/api/v1/campus/fees');
 
   Future<Map<String, dynamic>> getTransportRoutes() =>
-      _client.get('/api/v1/campus/transport/routes');
+      _client.get('/api/v1/campus/transport');
 
   Future<Map<String, dynamic>> getMessages() =>
       _client.get('/api/v1/campus/messages');
+
+  Future<Map<String, dynamic>> sendMessage(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/messages', body: payload);
+
+  Future<Map<String, dynamic>> getNotices() =>
+      _client.get('/api/v1/campus/notices');
+
+  Future<Map<String, dynamic>> sendSosAlert(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/security', body: payload);
 
   Future<Map<String, dynamic>> submitStudentServiceRequest(
     String serviceType,
@@ -103,36 +248,141 @@ class CampusService {
 
   Future<Map<String, dynamic>> syncExamScores(Map<String, dynamic> payload) =>
       _client.post('/api/v1/campus/exam-scores/sync', body: payload);
+
+  Future<Map<String, dynamic>> getStudentDashboard({String? studentId}) =>
+      _client.get('/api/v1/campus/student/dashboard',
+          query: {if (studentId != null && studentId.isNotEmpty) 'student_id': studentId});
+
+  Future<Map<String, dynamic>> getParentDashboard({String? studentId}) =>
+      _client.get('/api/v1/campus/parent/dashboard',
+          query: {if (studentId != null && studentId.isNotEmpty) 'student_id': studentId});
+
+  Future<Map<String, dynamic>> getCampusSummary() =>
+      _client.get('/api/v1/campus/summary');
+
+  Future<Map<String, dynamic>> getAttendanceLogs() =>
+      _client.get('/api/v1/campus/attendance/logs');
+
+  Future<Map<String, dynamic>> submitAttendanceClock(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/attendance/clock', body: payload);
+
+  Future<Map<String, dynamic>> createHomework(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/homework', body: payload);
+
+  Future<Map<String, dynamic>> topUpCafeteriaWallet(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/cafeteria', body: payload);
+
+  Future<Map<String, dynamic>> requestHostelExeat(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/hostel', body: payload);
 }
 
 class ClassroomService {
   final ApiClient _client;
   ClassroomService(this._client);
 
+  Future<Map<String, dynamic>> getDashboardSubjects() =>
+      _client.get('/api/dashboard/subjects');
+
+  Future<Map<String, dynamic>> getNotes() =>
+      _client.get('/api/notes');
+
+  Future<Map<String, dynamic>> getFlashcards({String? subject}) =>
+      _client.get('/api/flashcards', query: {
+        if (subject != null && subject.isNotEmpty) 'subject': subject,
+      });
+
+  Future<Map<String, dynamic>> reviewFlashcard(Map<String, dynamic> payload) =>
+      _client.post('/api/flashcards/review', body: payload);
+
+  Future<Map<String, dynamic>> getQuizzes() =>
+      _client.get('/api/quizzes');
+
+  Future<Map<String, dynamic>> getLearningGaps(String studentId) =>
+      _client.get('/api/learning-gaps/student/$studentId');
+
   Future<Map<String, dynamic>> getManifests() =>
       _client.get('/api/content/manifests');
 
-  Future<Map<String, dynamic>> getSyncStatus() =>
-      _client.get('/api/sync/status');
+  Future<Map<String, dynamic>> getPackage(String packageId) =>
+      _client.get('/api/content/packages/$packageId');
+
+  Future<Map<String, dynamic>> pushSyncOperations(Map<String, dynamic> payload) =>
+      _client.post('/api/sync/push', body: payload);
+
+  Future<Map<String, dynamic>> getSyncStatus({String? studentId}) =>
+      _client.get('/api/sync/status', query: {
+        if (studentId != null && studentId.isNotEmpty) 'student_id': studentId,
+      });
 }
 
 class ResultsService {
   final ApiClient _client;
   ResultsService(this._client);
 
-  Future<Map<String, dynamic>> getStudentResults({String? studentId}) =>
-      _client.get('/api/v1/results',
-          query: {if (studentId != null && studentId.isNotEmpty) 'student_id': studentId});
+  Future<Map<String, dynamic>> getResultInstances() =>
+      _client.get('/api/v1/results/instances');
 
-  Future<Map<String, dynamic>> getBroadsheets() =>
-      _client.get('/api/v1/results/broadsheets');
+  Future<Map<String, dynamic>> getStudentResult(
+          String instanceId, String studentId) =>
+      _client.get('/api/v1/results/instances/$instanceId/students/$studentId');
+
+  Future<Map<String, dynamic>> getClassBroadsheet(String instanceId) =>
+      _client.get('/api/v1/results/instances/$instanceId/broadsheet');
+
+  Future<Map<String, dynamic>> getInstanceAnalytics(String instanceId) =>
+      _client.get('/api/v1/results/instances/$instanceId/analytics');
+
+  Future<Map<String, dynamic>> enterStudentMarks(
+          Map<String, dynamic> payload) =>
+      _client.post('/api/v1/results/scores', body: payload);
+
+  Future<Map<String, dynamic>> extractMarksheetOcr({
+    String? campusId,
+    String? className,
+    Map<String, dynamic>? payload,
+  }) =>
+      _client.post(
+        '/api/v1/results/ocr/extract',
+        query: {
+          if (campusId != null && campusId.isNotEmpty) 'campus_id': campusId,
+          if (className != null && className.isNotEmpty)
+            'class_name': className,
+        },
+        body: payload,
+      );
+
+  Future<Map<String, dynamic>> getStudentResults({String? studentId}) async {
+    final instancesResp = await getResultInstances();
+    final raw = instancesResp['instances'] ?? instancesResp['data'];
+    if (raw is! List || raw.isEmpty) return <String, dynamic>{};
+    final first = raw.first;
+    final instanceId = first is Map
+        ? (first['id'] ?? first['instance_id'] ?? '').toString()
+        : '';
+    if (instanceId.isEmpty || studentId == null || studentId.isEmpty) {
+      return instancesResp;
+    }
+    return getStudentResult(instanceId, studentId);
+  }
+
+  Future<Map<String, dynamic>> getBroadsheets() async {
+    final instancesResp = await getResultInstances();
+    final raw = instancesResp['instances'] ?? instancesResp['data'];
+    if (raw is! List || raw.isEmpty) return <String, dynamic>{};
+    final first = raw.first;
+    final instanceId = first is Map
+        ? (first['id'] ?? first['instance_id'] ?? '').toString()
+        : '';
+    if (instanceId.isEmpty) return <String, dynamic>{};
+    return getClassBroadsheet(instanceId);
+  }
 
   Future<Map<String, dynamic>> verifyScratchCard({
     required String pin,
     required String studentCode,
     required String termId,
   }) =>
-      _client.post('/api/v1/scratch-cards/verify', body: {
+      _client.post('/api/v1/cards/verify', body: {
         'pin': pin,
         'student_code': studentCode,
         'term_id': termId,
@@ -176,9 +426,16 @@ class ExamsService {
   ExamsService(this._client);
 
   Future<Map<String, dynamic>> listExams({String? category}) =>
-      _client.get('/api/v1/exams',
+      _client.get('/api/exams',
           query: {if (category != null && category.isNotEmpty) 'category': category});
 
   Future<Map<String, dynamic>> getCoinBalance() =>
-      _client.get('/api/v1/coins/balance');
+      _client.get('/api/user/dashboard');
+
+  Future<Map<String, dynamic>> startExamSession(Map<String, dynamic> payload) =>
+      _client.post('/api/exams/session/start', body: payload);
+
+  Future<Map<String, dynamic>> submitExamSession(
+          String sessionId, Map<String, dynamic> payload) =>
+      _client.post('/api/exams/session/$sessionId/submit', body: payload);
 }

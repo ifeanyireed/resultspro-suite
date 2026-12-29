@@ -6,7 +6,7 @@ Access to this application is restricted to authenticated platform administrator
 
 ## Internal Consoles (Authentication Required)
 
-- **Super Admin Command (`/overview`, `/users`, `/subscriptions`, `/invoices`, `/demos`, `/webinars`, `/agents`, `/cms/*`)**: Cross-ecosystem user management, Paystack subscription & invoice operations, demo/webinar scheduling, CMS blog/email management, and product ops for CampusOS, ResultsPRO, ClassroomPRO, ExamsPRO, CoursesPRO, TutorsPRO, and Scholars.ng.
+- **Super Admin Command (`/overview`, `/users`, `/subscriptions`, `/invoices`, `/demos`, `/webinars`, `/agents`, `/cms/*`)**: Cross-ecosystem user management, subscription & invoice operations, demo/webinar scheduling, CMS blog/email management, and product ops for CampusOS, ResultsPRO, ClassroomPRO, ExamsPRO, CoursesPRO, TutorsPRO, and Scholars.ng.
 - **Partner Agent Portal (`/agent/*`)**: Partner lead pipeline, portfolio tracking, commission ledger, store, and settings.
 - **Support Staff & Knowledge Base (`/support/*`)**: Live support chat, ticket queues, and internal/public knowledge base management.
 - **School Command Mirror (`/school/*`)**: Administrative school analytics, classes, results, students, teachers, tutors, and settings.

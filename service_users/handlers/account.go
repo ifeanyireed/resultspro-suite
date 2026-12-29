@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 	"service_users.resultspro.ng/db"
 	"service_users.resultspro.ng/utils"
-	"service_users.resultspro.ng/models"
 )
 
 func HandleVerifyEmail(w http.ResponseWriter, r *http.Request) {
@@ -203,6 +202,10 @@ func HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		utils.JSONError(w, http.StatusUnauthorized, "Unauthorized")
 		return
 	}
+	if db.DB == nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Database unavailable")
+		return
+	}
 
 	var input struct {
 		Name        *string `json:"name"`
@@ -224,9 +227,8 @@ func HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		nameVal = input.Name
 	}
 
-	query := "UPDATE users SET updated_at = ?"
-	now := time.Now().UTC().Format("2006-01-02 15:04:05")
-	args := []interface{}{now}
+	query := "UPDATE public.users SET updated_at = ?"
+	args := []interface{}{time.Now().UTC()}
 
 	if nameVal != nil {
 		query += ", full_name = ?"
@@ -241,16 +243,22 @@ func HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		args = append(args, *input.Sex)
 	}
 	if input.DateOfBirth != nil {
-		var dob sql.NullString
-		if *input.DateOfBirth != "" {
-			if t, err := time.Parse(time.RFC3339, *input.DateOfBirth); err == nil {
-				dob = sql.NullString{String: t.UTC().Format("2006-01-02 15:04:05"), Valid: true}
-			} else if t, err := time.Parse("2006-01-02", *input.DateOfBirth); err == nil {
-				dob = sql.NullString{String: t.UTC().Format("2006-01-02 15:04:05"), Valid: true}
+		rawDob := strings.TrimSpace(*input.DateOfBirth)
+		if rawDob == "" {
+			query += ", date_of_birth = NULL"
+		} else {
+			var parsedDob time.Time
+			if t, err := time.Parse(time.RFC3339, rawDob); err == nil {
+				parsedDob = t.UTC()
+			} else if t, err := time.Parse("2006-01-02", rawDob); err == nil {
+				parsedDob = t.UTC()
+			} else {
+				utils.JSONError(w, http.StatusBadRequest, "Invalid date_of_birth format (expected YYYY-MM-DD or RFC3339)")
+				return
 			}
+			query += ", date_of_birth = ?"
+			args = append(args, parsedDob)
 		}
-		query += ", date_of_birth = ?"
-		args = append(args, dob)
 	}
 	if input.Address != nil {
 		query += ", address = ?"
@@ -266,7 +274,7 @@ func HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 
 	_, err = db.DB.Exec(query, args...)
 	if err != nil {
-		log.Printf("Profile update error: %v", err)
+		log.Printf("Profile update error for user %s: %v", userID, err)
 		utils.JSONError(w, http.StatusInternalServerError, "Database error")
 		return
 	}
@@ -283,10 +291,15 @@ func HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		AccountStatus string         `json:"account_status"`
 	}
 
-	err = db.DB.QueryRow("SELECT id, email, full_name, phone, sex, date_of_birth, address, avatar_url, account_status FROM users WHERE id = ?", userID).
+	err = db.DB.QueryRow(`
+		SELECT id, COALESCE(email, ''), COALESCE(full_name, ''), COALESCE(phone, ''), COALESCE(sex, ''),
+		       COALESCE(CAST(date_of_birth AS TEXT), ''), COALESCE(address, ''), COALESCE(avatar_url, ''),
+		       COALESCE(account_status, 'active')
+		FROM public.users WHERE id = ?`, userID).
 		Scan(&user.ID, &user.Email, &user.FullName, &user.Phone, &user.Sex, &user.DateOfBirth, &user.Address, &user.AvatarURL, &user.AccountStatus)
 
 	if err != nil {
+		log.Printf("Profile reload error for user %s: %v", userID, err)
 		utils.JSONError(w, http.StatusInternalServerError, "Failed to retrieve updated profile")
 		return
 	}
@@ -308,7 +321,7 @@ func HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 }
 
 func HandleChangePassword(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
+	if r.Method != http.MethodPost && r.Method != http.MethodPut {
 		utils.JSONError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
@@ -316,6 +329,10 @@ func HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	userID, err := utils.GetUserIDFromRequest(r)
 	if err != nil {
 		utils.JSONError(w, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+	if db.DB == nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Database unavailable")
 		return
 	}
 
@@ -329,7 +346,7 @@ func HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var currentHash *string
-	err = db.DB.QueryRow("SELECT password_hash FROM users WHERE id = ?", userID).Scan(&currentHash)
+	err = db.DB.QueryRow("SELECT password_hash FROM public.users WHERE id = ?", userID).Scan(&currentHash)
 	if err != nil {
 		utils.JSONError(w, http.StatusNotFound, "User not found")
 		return
@@ -348,10 +365,10 @@ func HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	now := time.Now().UTC().Format("2006-01-02 15:04:05")
-	_, err = db.DB.Exec("UPDATE users SET password_hash = ?, auth_provider = CASE WHEN auth_provider = 'google' OR auth_provider = 'microsoft' THEN 'mixed' ELSE auth_provider END, updated_at = ? WHERE id = ?",
-		newHash, now, userID)
+	_, err = db.DB.Exec("UPDATE public.users SET password_hash = ?, auth_provider = CASE WHEN auth_provider = 'google' OR auth_provider = 'microsoft' THEN 'mixed' ELSE auth_provider END, updated_at = ? WHERE id = ?",
+		newHash, time.Now().UTC(), userID)
 	if err != nil {
+		log.Printf("Change password error for user %s: %v", userID, err)
 		utils.JSONError(w, http.StatusInternalServerError, "Database error")
 		return
 	}
@@ -360,7 +377,7 @@ func HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func HandleChangeEmail(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
+	if r.Method != http.MethodPost && r.Method != http.MethodPut {
 		utils.JSONError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
@@ -368,6 +385,10 @@ func HandleChangeEmail(w http.ResponseWriter, r *http.Request) {
 	userID, err := utils.GetUserIDFromRequest(r)
 	if err != nil {
 		utils.JSONError(w, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+	if db.DB == nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Database unavailable")
 		return
 	}
 
@@ -380,17 +401,19 @@ func HandleChangeEmail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	newEmail := strings.ToLower(strings.TrimSpace(input.NewEmail))
-	now := time.Now().UTC().Format("2006-01-02 15:04:05")
-	_, err = db.DB.Exec("UPDATE users SET email = ?, account_status = 'unverified', updated_at = ? WHERE id = ?", newEmail, now, userID)
+	_, err = db.DB.Exec("UPDATE public.users SET email = ?, account_status = 'unverified', updated_at = ? WHERE id = ?", newEmail, time.Now().UTC(), userID)
 	if err != nil {
+		log.Printf("Change email error for user %s: %v", userID, err)
 		utils.JSONError(w, http.StatusConflict, "Email already in use or database error")
 		return
 	}
 
 	otp := utils.GenerateOTP()
-	expiresAt := time.Now().Add(time.Hour * 24)
-	db.DB.Exec("INSERT INTO verification_tokens (id, user_id, token_hash, type, expires_at) VALUES (?, ?, ?, 'email_verify', ?)",
-		uuid.New().String(), userID, otp, expiresAt.UTC().Format("2006-01-02 15:04:05"))
+	expiresAt := time.Now().UTC().Add(time.Hour * 24)
+	if _, verifErr := db.DB.Exec("INSERT INTO verification_tokens (id, user_id, token_hash, type, expires_at) VALUES (?, ?, ?, 'email_verify', ?)",
+		uuid.New().String(), userID, otp, expiresAt); verifErr != nil {
+		log.Printf("Verification token insert error for user %s: %v", userID, verifErr)
+	}
 
 	go func() {
 		utils.SendVerificationEmail(newEmail, otp, "", "")
@@ -430,15 +453,18 @@ func HandleUploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var user models.User
-	if err := db.GormDB.Where("id = ?", userID).First(&user).Error; err != nil {
-		utils.JSONError(w, http.StatusNotFound, "User not found")
+	if db.DB == nil {
+		utils.JSONError(w, http.StatusInternalServerError, "Database unavailable")
 		return
 	}
-
-	user.AvatarURL = &url
-	if err := db.GormDB.Save(&user).Error; err != nil {
+	res, err := db.DB.Exec("UPDATE public.users SET avatar_url = ?, updated_at = ? WHERE id = ?", url, time.Now().UTC(), userID)
+	if err != nil {
+		log.Printf("Avatar update error for user %s: %v", userID, err)
 		utils.JSONError(w, http.StatusInternalServerError, "Failed to update user avatar")
+		return
+	}
+	if rows, _ := res.RowsAffected(); rows == 0 {
+		utils.JSONError(w, http.StatusNotFound, "User not found")
 		return
 	}
 
