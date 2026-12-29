@@ -5,15 +5,23 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/desktop_icons.dart';
 import '../../../../core/widgets/framer_motion.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 import '../../../exams/presentation/pages/exam_subject_browser_page.dart';
 import '../../../exams/presentation/pages/exams_arena_view.dart';
 import '../../../exams/presentation/pages/exams_cbt_runner_page.dart';
+import '../../../home/presentation/widgets/pillar_tab_bar.dart';
+import '../../../home/presentation/widgets/specialist_hub_shell.dart';
 
 class ExamCenterPage extends StatefulWidget {
   final bool embedded;
-  const ExamCenterPage({super.key, this.embedded = false});
+  final bool showShellHeader;
+  const ExamCenterPage({
+    super.key,
+    this.embedded = false,
+    this.showShellHeader = true,
+  });
 
   @override
   State<ExamCenterPage> createState() => _ExamCenterPageState();
@@ -285,57 +293,124 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded
-          ? null
-          : ModernSubpageAppBar(
-              title: 'ExamsPRO',
-              subtitle: 'Practice, AI Tutor & Rankings',
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 14),
-                  child: ActionChip(
-                    onPressed: _openBuyCoins,
-                    backgroundColor: Colors.white.withValues(alpha: 0.18),
-                    avatar: const Icon(
-                      Icons.add_circle_outline_rounded,
-                      color: Color(0xFFFDE68A),
-                      size: 16,
-                    ),
-                    label: Text(
-                      '$_coinBalance Coins',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+    final subtabs = <SpecialistSubtab>[
+      SpecialistSubtab(
+        id: 'practice',
+        label: 'Practice',
+        icon: Icons.assignment_outlined,
+        child: RefreshIndicator(
+          onRefresh: _loadAll,
+          child: _buildPracticeTab(),
+        ),
+      ),
+      SpecialistSubtab(
+        id: 'ai-tutor',
+        label: 'AI Tutor',
+        icon: Icons.auto_awesome_outlined,
+        child: _buildAiTutorTab(),
+      ),
+      SpecialistSubtab(
+        id: 'analytics',
+        label: 'Analytics',
+        icon: Icons.insights_outlined,
+        child: RefreshIndicator(
+          onRefresh: _loadAll,
+          child: _buildAnalyticsTab(),
+        ),
+      ),
+      SpecialistSubtab(
+        id: 'leaderboard',
+        label: 'Leaderboard',
+        icon: Icons.leaderboard_outlined,
+        child: RefreshIndicator(
+          onRefresh: _loadAll,
+          child: _buildLeaderboardTab(),
+        ),
+      ),
+      SpecialistSubtab(
+        id: 'arena',
+        label: 'Arena',
+        icon: Icons.bolt_rounded,
+        child: ExamsArenaView(
+          coinBalance: _coinBalance,
+          onBuyCoins: _openBuyCoins,
+          onRefreshParent: _loadAll,
+        ),
+      ),
+    ];
+
+    if (widget.embedded && widget.showShellHeader) {
+      return Column(
+        children: [
+          if (_loading) const LinearProgressIndicator(),
+          Expanded(
+            child: SpecialistHubShell(
+              badge: 'ExamsPRO',
+              title: 'ExamsPRO Hub',
+              subtitle:
+                  'WAEC, JAMB, NECO & ICAN past questions, AI Study Tutor, Battle Arena & Rankings.',
+              desktopIcon: DesktopIconName.academicCap,
+              iconData: Icons.quiz_outlined,
+              accentColor: const Color(0xFF4F46E5),
+              tabs: subtabs,
             ),
+          ),
+        ],
+      );
+    }
+
+    if (widget.embedded && !widget.showShellHeader) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_loading) const LinearProgressIndicator(),
+          _buildSubtabBar(subtabs),
+          Expanded(
+            child: IndexedStack(
+              index: _activeTab,
+              children: subtabs.map((t) => t.child).toList(),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.surfaceLight,
+      appBar: ModernSubpageAppBar(
+        title: 'ExamsPRO',
+        subtitle: 'Practice, AI Tutor & Rankings',
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: ActionChip(
+              onPressed: _openBuyCoins,
+              backgroundColor: Colors.white.withValues(alpha: 0.18),
+              avatar: const Icon(
+                Icons.add_circle_outline_rounded,
+                color: Color(0xFFFDE68A),
+                size: 16,
+              ),
+              label: Text(
+                '$_coinBalance Coins',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           if (_loading) const LinearProgressIndicator(),
-          _buildSubtabBar(),
+          _buildSubtabBar(subtabs),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: _loadAll,
-              child: IndexedStack(
-                index: _activeTab,
-                children: [
-                  _buildPracticeTab(),
-                  _buildAiTutorTab(),
-                  _buildAnalyticsTab(),
-                  _buildLeaderboardTab(),
-                  ExamsArenaView(
-                    coinBalance: _coinBalance,
-                    onBuyCoins: _openBuyCoins,
-                    onRefreshParent: _loadAll,
-                  ),
-                ],
-              ),
+            child: IndexedStack(
+              index: _activeTab,
+              children: subtabs.map((t) => t.child).toList(),
             ),
           ),
         ],
@@ -343,32 +418,25 @@ class _ExamCenterPageState extends State<ExamCenterPage> {
     );
   }
 
-  Widget _buildSubtabBar() {
-    const tabs = ['Practice', 'AI Tutor', 'Analytics', 'Leaderboard', 'Arena'];
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: List.generate(tabs.length, (i) {
-            final selected = _activeTab == i;
-            return Padding(
-              padding: EdgeInsets.only(right: i == tabs.length - 1 ? 0 : 8),
-              child: ChoiceChip(
-                label: Text(tabs[i]),
-                selected: selected,
-                selectedColor: const Color(0xFF146EF5),
-                labelStyle: TextStyle(
-                  color: selected ? Colors.white : AppColors.darkBlue,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
-                ),
-                onSelected: (_) => setState(() => _activeTab = i),
+  Widget _buildSubtabBar(List<SpecialistSubtab> subtabs) {
+    final activeId = subtabs[_activeTab.clamp(0, subtabs.length - 1)].id;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+      child: SubtabPillBar(
+        activeId: activeId,
+        onChanged: (id) {
+          final idx = subtabs.indexWhere((t) => t.id == id);
+          if (idx >= 0) setState(() => _activeTab = idx);
+        },
+        tabs: subtabs
+            .map(
+              (t) => PillarTabItem(
+                id: t.id,
+                label: t.label,
+                icon: t.icon,
               ),
-            );
-          }),
-        ),
+            )
+            .toList(),
       ),
     );
   }

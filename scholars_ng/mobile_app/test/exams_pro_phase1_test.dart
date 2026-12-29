@@ -241,4 +241,43 @@ void main() {
     expect(find.text('Exams'), findsNothing);
     expect(find.text('Classroom'), findsOneWidget);
   });
+
+  testWidgets('Student Exams bottom tab renders uniform SpecialistHubShell header', (tester) async {
+    const allModules = {
+      'CAMPUSPRO',
+      'CLASSROOMPRO',
+      'RESULTSPRO',
+      'TUTORSPRO',
+      'PUZZLEPRO',
+      'EXAMSPRO',
+    };
+    addTearDown(() {
+      SessionContext.instance.updateSession(
+        enabledModules: allModules,
+        entitlementsHydrated: false,
+      );
+    });
+    SessionContext.instance.updateSession(
+      enabledModules: allModules,
+      entitlementsHydrated: true,
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: DashboardPage(role: 'Student'),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Exams'));
+    await tester.pump();
+
+    expect(find.text('EXAMSPRO'), findsWidgets);
+    expect(find.text('ExamsPRO Hub'), findsOneWidget);
+    expect(find.text('Practice'), findsOneWidget);
+    expect(find.text('AI Tutor'), findsOneWidget);
+    expect(find.text('Analytics'), findsOneWidget);
+    expect(find.text('Leaderboard'), findsOneWidget);
+    expect(find.text('Arena'), findsOneWidget);
+  });
 }

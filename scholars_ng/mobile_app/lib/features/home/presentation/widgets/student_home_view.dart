@@ -783,7 +783,7 @@ class _StudentHomeViewState extends State<StudentHomeView> {
               id: 'exams',
               label: 'CBT Exams',
               icon: Icons.assignment_turned_in_outlined,
-              child: ExamCenterPage(embedded: true),
+              child: ExamCenterPage(embedded: true, showShellHeader: false),
             ),
         ],
       );

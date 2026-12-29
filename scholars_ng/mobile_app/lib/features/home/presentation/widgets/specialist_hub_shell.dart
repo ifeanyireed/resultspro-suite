@@ -23,6 +23,7 @@ class SpecialistHubShell extends StatefulWidget {
   final String title;
   final String subtitle;
   final DesktopIconName desktopIcon;
+  final IconData? iconData;
   final Color accentColor;
   final List<SpecialistSubtab> tabs;
   final String? initialTabId;
@@ -33,6 +34,7 @@ class SpecialistHubShell extends StatefulWidget {
     required this.title,
     required this.subtitle,
     required this.desktopIcon,
+    this.iconData,
     required this.accentColor,
     required this.tabs,
     this.initialTabId,
@@ -84,11 +86,17 @@ class _SpecialistHubShellState extends State<SpecialistHubShell> {
                       color: widget.accentColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: DesktopIcon(
-                      widget.desktopIcon,
-                      size: 18,
-                      color: widget.accentColor,
-                    ),
+                    child: widget.iconData != null
+                        ? Icon(
+                            widget.iconData,
+                            size: 18,
+                            color: widget.accentColor,
+                          )
+                        : DesktopIcon(
+                            widget.desktopIcon,
+                            size: 18,
+                            color: widget.accentColor,
+                          ),
                   ),
                   const SizedBox(width: 10),
                   Container(
