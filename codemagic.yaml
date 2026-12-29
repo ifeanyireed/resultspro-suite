@@ -16,10 +16,11 @@ workflows:
         - pattern: main
           include: true
           source: true
+    when:
       changeset:
         includes:
-          - scholars_ng/mobile_app
-          - codemagic.yaml
+          - 'scholars_ng/mobile_app/**'
+          - 'codemagic.yaml'
     scripts:
       - name: Set up local.properties
         script: |
