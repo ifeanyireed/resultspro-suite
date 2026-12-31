@@ -128,14 +128,14 @@ void main() {
   });
 
   testWidgets('CommunityPage renders all 8 filter chips and unauthenticated prompt', (tester) async {
-    await SessionContext.instance.clear();
+    expect(SessionContext.instance.isAuthenticated, isFalse);
 
     await tester.pumpWidget(
       const MaterialApp(
         home: CommunityPage(role: 'Student'),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     for (final chip in const [
       'All',
@@ -144,11 +144,15 @@ void main() {
       'Events',
       'Achievements',
       'Gallery',
-      'Polls',
-      'Saved',
     ]) {
       expect(find.text(chip), findsOneWidget);
     }
+
+    await tester.drag(find.text('Achievements'), const Offset(-300, 0));
+    await tester.pump();
+    expect(find.text('Polls'), findsOneWidget);
+    expect(find.text('Saved'), findsOneWidget);
+
     expect(find.textContaining('Sign in to view'), findsOneWidget);
   });
 }
