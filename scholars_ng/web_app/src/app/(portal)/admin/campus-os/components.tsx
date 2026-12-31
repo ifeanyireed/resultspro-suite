@@ -28,6 +28,8 @@ import {
   LinkIcon,
   ShieldCheckIcon,
   KeyIcon,
+  MagnifyingGlassIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { ArrowTrendingUpIcon } from '@heroicons/react/24/solid';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
@@ -101,6 +103,7 @@ export type CampusOSTab =
   | 'inventory'
   | 'transportation'
   | 'admission'
+  | 'feed'
   | 'messaging'
   | 'mobile-app'
   | 'clinic'
@@ -305,6 +308,7 @@ const ROLE_CONFIG: Record<
 export function MobileAppDashboard({ selectedCampus }: { selectedCampus: string }) {
   const { campuses } = useCampusOS();
   const [roleFilter, setRoleFilter] = useState<'All' | MobileRoleType>('All');
+  const [searchQuery, setSearchQuery] = useState('');
   const [inviteRole, setInviteRole] = useState<MobileRoleType>('Parent');
   const defaultCampusName =
     selectedCampus !== 'All Campuses (Multi-Campus)'
@@ -552,7 +556,18 @@ export function MobileAppDashboard({ selectedCampus }: { selectedCampus: string 
     const matchesCampus =
       selectedCampus === 'All Campuses (Multi-Campus)' || acc.campus === selectedCampus;
     const matchesRole = roleFilter === 'All' || acc.role === roleFilter;
-    return matchesCampus && matchesRole;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      acc.name.toLowerCase().includes(q) ||
+      acc.email.toLowerCase().includes(q) ||
+      acc.phone.toLowerCase().includes(q) ||
+      acc.contact.toLowerCase().includes(q) ||
+      acc.mobileUserId.toLowerCase().includes(q) ||
+      acc.role.toLowerCase().includes(q) ||
+      acc.scopeDetail.toLowerCase().includes(q) ||
+      acc.status.toLowerCase().includes(q);
+    return matchesCampus && matchesRole && matchesSearch;
   });
 
   const parentCount = accounts.filter((a) => a.role === 'Parent').length;
@@ -850,15 +865,39 @@ export function MobileAppDashboard({ selectedCampus }: { selectedCampus: string 
 
         {/* Right Column: Provisioned Mobile App Accounts & User IDs Table */}
         <div className="lg:col-span-7 bg-white rounded-[1.5rem] shadow-sm border border-gray-100 overflow-hidden">
-          <div className="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="text-lg font-bold text-gray-900">
-                Campus Mobile App Accounts &amp; Bound User IDs
-              </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Showing {filteredAccounts.length} accounts bound to{' '}
-                <span className="font-semibold text-gray-800">{selectedCampus}</span>.
-              </p>
+          <div className="p-6 border-b border-gray-100 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">
+                  Campus Mobile App Accounts &amp; Bound User IDs
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Showing {filteredAccounts.length} accounts bound to{' '}
+                  <span className="font-semibold text-gray-800">{selectedCampus}</span>.
+                </p>
+              </div>
+
+              {/* Search Bar */}
+              <div className="relative w-full sm:w-64">
+                <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search name, code, phone, email..."
+                  className="w-full rounded-full border border-gray-200 bg-gray-50 pl-9 pr-8 py-2 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#146ef5] focus:bg-white transition-colors"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  >
+                    <XMarkIcon className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Role Filter Pills */}
@@ -881,7 +920,14 @@ export function MobileAppDashboard({ selectedCampus }: { selectedCampus: string 
           </div>
 
           <div className="divide-y divide-gray-100">
-            {filteredAccounts.map((acc) => {
+            {filteredAccounts.length === 0 ? (
+              <div className="p-8 text-center text-xs text-gray-500">
+                {searchQuery.trim()
+                  ? `No provisioned accounts match "${searchQuery.trim()}".`
+                  : 'No provisioned mobile app accounts found for this filter.'}
+              </div>
+            ) : (
+              filteredAccounts.map((acc) => {
               const roleMeta = ROLE_CONFIG[acc.role];
               const isBusy = busyRowId === acc.id;
               return (
@@ -965,7 +1011,8 @@ export function MobileAppDashboard({ selectedCampus }: { selectedCampus: string 
                   </div>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </div>
       </div>

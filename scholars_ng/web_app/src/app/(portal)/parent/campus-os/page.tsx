@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { CampusSocialFeed } from '@/components/CampusFeed/CampusSocialFeed';
 import {
   BanknotesIcon,
   CalendarDaysIcon,
@@ -956,41 +957,7 @@ function ParentCampusOSContent() {
       {/* Subtab 8: Campus Notices & Circulars */}
       {activeTab === 'notices' && (
         <MotionRise delay={0.15} className="space-y-4">
-          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-              <div>
-                <h3 className="text-base font-bold text-gray-900">Official School Circulars &amp; Notices</h3>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Direct administrative communications from the Principal and Executive Board.
-                </p>
-              </div>
-              <span className="text-xs font-bold text-[#146ef5]">
-                {dashboardData?.school?.session || '2026/2027 Academic Year'}
-              </span>
-            </div>
-
-            <div className="space-y-3.5 mt-5">
-              {(dashboardData?.notices || []).map((not: any, idx: number) => (
-                <div
-                  key={not.id || idx}
-                  className="p-4 rounded-xl border border-blue-100 bg-blue-50/30 flex items-start justify-between gap-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">
-                        {not.category || not.priority || 'NOTICE'}
-                      </span>
-                      <h4 className="text-xs font-bold text-gray-900">{not.title}</h4>
-                    </div>
-                    <p className="text-xs text-gray-600">{not.summary}</p>
-                    <p className="text-[11px] text-gray-400">
-                      Published by {not.author} · {not.date}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <CampusSocialFeed roleOverride="parent" />
 
           {/* Voice AI Call Preferences & 4-Digit Parent Verification PIN */}
           <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">

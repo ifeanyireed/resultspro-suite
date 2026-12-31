@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { CampusSocialFeed } from '@/components/CampusFeed/CampusSocialFeed';
 import {
   CalendarDaysIcon,
   FingerPrintIcon,
@@ -1417,39 +1418,43 @@ function TeacherCampusOSContent() {
 
       {/* Tab 9: Campus Circulars & Messaging */}
       {activeTab === 'messaging' && (
-        <MotionRise delay={0.15} className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-            <div>
-              <h3 className="text-base font-bold text-gray-900">Campus Circulars &amp; Official Faculty Bulletins</h3>
-              <p className="text-xs text-gray-500 mt-0.5">Staff circulars, executive advisories, and administrative notices.</p>
-            </div>
-            <Link
-              href="/admin/campus-os/messaging"
-              className="text-xs font-semibold text-[#146ef5] hover:underline"
-            >
-              Open Messaging Hub &rarr;
-            </Link>
-          </div>
+        <MotionRise delay={0.15} className="space-y-4">
+          <CampusSocialFeed roleOverride="teacher" />
 
-          <div className="divide-y divide-gray-100">
-            {(dashboardData?.messages || []).map((msg: any) => (
-              <div key={msg.id} className="py-3.5 space-y-1">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-gray-900">{msg.subject}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#146ef5]">
-                      {msg.channel}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-gray-400 font-mono">{msg.time}</span>
-                </div>
-                <div className="flex items-center gap-2 text-[11px] text-gray-500">
-                  <span>Issued by: <strong className="text-gray-700">{msg.sender_name}</strong></span>
-                  <span>·</span>
-                  <span className="text-amber-700 font-semibold">{msg.priority} Priority</span>
-                </div>
+          <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div>
+                <h3 className="text-base font-bold text-gray-900">Faculty &amp; Administrative Bulletins</h3>
+                <p className="text-xs text-gray-500 mt-0.5">Direct staff circulars and executive advisories.</p>
               </div>
-            ))}
+              <Link
+                href="/admin/campus-os/messaging"
+                className="text-xs font-semibold text-[#146ef5] hover:underline"
+              >
+                Open Messaging Hub &rarr;
+              </Link>
+            </div>
+
+            <div className="divide-y divide-gray-100">
+              {(dashboardData?.messages || []).map((msg: any) => (
+                <div key={msg.id} className="py-3.5 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-gray-900">{msg.subject}</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#146ef5]">
+                        {msg.channel}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-gray-400 font-mono">{msg.time}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] text-gray-500">
+                    <span>Issued by: <strong className="text-gray-700">{msg.sender_name}</strong></span>
+                    <span>·</span>
+                    <span className="text-amber-700 font-semibold">{msg.priority} Priority</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </MotionRise>
       )}

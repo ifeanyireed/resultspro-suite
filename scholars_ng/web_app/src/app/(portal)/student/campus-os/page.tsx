@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { CampusSocialFeed } from '@/components/CampusFeed/CampusSocialFeed';
 import {
   CalendarDaysIcon,
   FingerPrintIcon,
@@ -1104,27 +1105,7 @@ export default function StudentCampusOSPage() {
 
           {/* 13. CIRCULARS & NOTICES */}
           {activeTab === 'notices' && (
-            <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-100 shadow-sm space-y-4">
-              <h3 className="text-xl font-bold text-gray-900 pb-4 border-b border-gray-100">
-                Official School Circulars &amp; Directives
-              </h3>
-              <div className="divide-y divide-gray-100">
-                {(campusOps?.notices || []).map((n: any, idx: number) => (
-                  <div key={idx} className="py-4 flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-md bg-blue-50 text-[#146ef5] text-[10px] font-bold uppercase">
-                          {n.category}
-                        </span>
-                        <h4 className="font-bold text-gray-900 text-sm">{n.title}</h4>
-                      </div>
-                      <p className="text-xs text-gray-500">Official circular from the Principal&apos;s Office</p>
-                    </div>
-                    <span className="text-xs font-semibold text-gray-400 shrink-0">{n.date}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <CampusSocialFeed roleOverride="student" />
           )}
         </MotionRise>
       )}
