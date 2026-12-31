@@ -2,11 +2,14 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"service_campuspro.resultspro.ng/db"
+	"service_campuspro.resultspro.ng/middleware"
 )
 
 // HandleCampusSecurity handles visitor logs, authorized student dismissals, and gate passes
@@ -150,11 +153,52 @@ func HandleCampusSecurity(w http.ResponseWriter, r *http.Request) {
 		}
 
 		action, _ := payload["action"].(string)
-		if action == "" {
+		payloadType, _ := payload["type"].(string)
+		if strings.EqualFold(action, "sos") || strings.EqualFold(payloadType, "SOS") {
+			action = "sos"
+		} else if action == "" {
 			action = "checkin_visitor"
 		}
 
 		switch action {
+		case "sos":
+			msg, _ := payload["message"].(string)
+			if strings.TrimSpace(msg) == "" {
+				msg, _ = payload["description"].(string)
+			}
+			if strings.TrimSpace(msg) == "" {
+				msg = "Emergency SOS triggered from mobile app"
+			}
+			reporter := strings.TrimSpace(middleware.GetUserName(r))
+			if reporter == "" {
+				reporter = strings.TrimSpace(middleware.GetUserEmail(r))
+			}
+			if reporter == "" {
+				reporter = "Campus Member"
+			}
+			nowDate := time.Now().Format("2006-01-02")
+			id := uuid.New().String()
+			_, err := db.DB.Exec(`
+				INSERT INTO campus_security_incidents (
+					id, tenant_id, incident_date, title, category, severity, description,
+					reported_by, resolution_status, action_taken
+				) VALUES (?, ?, ?, ?, 'EMERGENCY_SOS', 'CRITICAL', ?, ?, 'OPEN', 'Push Alert Dispatched')`,
+				id, tenantID, nowDate, "Emergency SOS Alert", strings.TrimSpace(msg), reporter,
+			)
+			if err != nil {
+				JSONError(w, http.StatusInternalServerError, "Failed to log SOS alert: "+err.Error())
+				return
+			}
+			dispatchCampusPushAsync(tenantID, CampusPushRequest{
+				Roles:       []string{"school_admin", "admin", "principal", "teacher", "security"},
+				Title:       "Emergency SOS Alert",
+				Body:        fmt.Sprintf("%s triggered an SOS: %s", reporter, truncatePushBody(msg, 160)),
+				Route:       "notifications",
+				Type:        "sos_alert",
+				ReferenceID: id,
+			})
+			JSONResponse(w, http.StatusCreated, map[string]interface{}{"success": true, "id": id, "message": "Emergency SOS alert dispatched"})
+
 		case "register_pickup":
 			stuID, _ := payload["student_id"].(string)
 			stuName, _ := payload["student_name"].(string)
@@ -218,6 +262,14 @@ func HandleCampusSecurity(w http.ResponseWriter, r *http.Request) {
 				JSONError(w, http.StatusInternalServerError, "Failed to report incident: "+err.Error())
 				return
 			}
+			dispatchCampusPushAsync(tenantID, CampusPushRequest{
+				Roles:       []string{"school_admin", "admin", "principal"},
+				Title:       "Campus Security Alert: " + title,
+				Body:        desc,
+				Route:       "notifications",
+				Type:        "security_alert",
+				ReferenceID: id,
+			})
 			JSONResponse(w, http.StatusCreated, map[string]interface{}{"success": true, "id": id, "message": "Security incident logged"})
 
 		case "checkout_visitor":

@@ -154,6 +154,26 @@ class UsersService {
   Future<Map<String, dynamic>> getNotifications() =>
       _client.get('/api/v1/notifications');
 
+  Future<Map<String, dynamic>> markAllNotificationsRead() =>
+      _client.post('/api/v1/notifications/read-all');
+
+  Future<Map<String, dynamic>> registerPushToken({
+    required String token,
+    required String platform,
+    String tenantId = '',
+    String role = '',
+  }) =>
+      _client.post('/api/v1/mobile-accounts/push-token', body: {
+        'token': token,
+        'platform': platform,
+        if (tenantId.isNotEmpty) 'tenant_id': tenantId,
+        if (role.isNotEmpty) 'role': role,
+      });
+
+  Future<Map<String, dynamic>> unregisterPushToken({String token = ''}) =>
+      _client.delete('/api/v1/mobile-accounts/push-token',
+          query: token.isNotEmpty ? {'token': token} : null);
+
   Future<Map<String, dynamic>> resolveTenant(String domain) =>
       _client.get('/api/public/tenant/resolve', query: {'domain': domain});
 

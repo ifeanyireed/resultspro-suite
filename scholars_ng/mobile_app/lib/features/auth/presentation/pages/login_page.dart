@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/entitlements/entitlement_service.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -48,6 +50,7 @@ class _LoginPageState extends State<LoginPage> {
       fallbackRole: SuiteRole.fromString(widget.role ?? 'Student'),
     );
     await EntitlementService.instance.refreshTenantModules();
+    unawaited(PushNotificationService.instance.syncDeviceToken());
     if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,

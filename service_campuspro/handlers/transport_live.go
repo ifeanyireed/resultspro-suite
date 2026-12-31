@@ -416,6 +416,16 @@ func HandleCampusTransportTripStart(w http.ResponseWriter, r *http.Request) {
 
 	riders := fetchRouteRidersWithStatus(tenantID, input.RouteID, tripID)
 
+	dispatchCampusPushAsync(tenantID, CampusPushRequest{
+		Roles:         []string{"parent", "school_admin", "admin"},
+		Title:         "School Bus Departed",
+		Body:          fmt.Sprintf("%s (%s) is now en route.", routeName, busNumber),
+		Route:         "transport",
+		Type:          "bus_trip_started",
+		ReferenceID:   tripID,
+		ExcludeUserID: userID,
+	})
+
 	JSONResponse(w, http.StatusCreated, map[string]interface{}{
 		"trip": map[string]interface{}{
 			"id":                tripID,
@@ -648,6 +658,60 @@ func HandleCampusTransportPing(w http.ResponseWriter, r *http.Request) {
 	distKm := haversineKm(tel.Lat, tel.Lng, schoolLat, schoolLng)
 	etaMins := estimateETAMinutes(distKm, tel.SpeedKmh)
 
+	if shouldDispatchBusApproachingAlert(r.Context(), tenantID, input.TripID, distKm, etaMins) {
+		routeName := "School Bus"
+		busNumber := ""
+		if db.DB != nil {
+			var rN, bN sql.NullString
+			_ = db.DB.QueryRow(`SELECT COALESCE(route_name, 'School Bus'), COALESCE(bus_number, '') FROM campus_transport_routes WHERE id = ? AND tenant_id = ?`, input.RouteID, tenantID).Scan(&rN, &bN)
+			if strings.TrimSpace(rN.String) != "" {
+				routeName = strings.TrimSpace(rN.String)
+			}
+			busNumber = strings.TrimSpace(bN.String)
+		}
+		etaLabel := etaMins
+		if etaLabel < 1 {
+			etaLabel = 1
+		}
+		busLabel := routeName
+		if busNumber != "" {
+			busLabel = fmt.Sprintf("%s (%s)", routeName, busNumber)
+		}
+		var routeParentEmails []string
+		if db.DB != nil {
+			pRows, pErr := db.DB.Query(`
+				SELECT DISTINCT LOWER(COALESCE(p.email, ''))
+				FROM campus_transport_riders r
+				JOIN campus_parent_wards w ON r.tenant_id = w.tenant_id AND r.student_id = w.student_id
+				JOIN campus_parents p ON w.tenant_id = p.tenant_id AND w.parent_id = p.id
+				WHERE r.tenant_id = ? AND r.route_id = ? AND COALESCE(p.email, '') != ''
+			`, tenantID, input.RouteID)
+			if pErr == nil {
+				defer pRows.Close()
+				for pRows.Next() {
+					var em string
+					if scanErr := pRows.Scan(&em); scanErr == nil && strings.TrimSpace(em) != "" {
+						routeParentEmails = append(routeParentEmails, strings.TrimSpace(em))
+					}
+				}
+			}
+		}
+		pushReq := CampusPushRequest{
+			Title:         "School Bus Approaching",
+			Body:          fmt.Sprintf("%s is approximately %d min away.", busLabel, etaLabel),
+			Route:         "transport",
+			Type:          "bus_approaching",
+			ReferenceID:   input.TripID,
+			ExcludeUserID: userID,
+		}
+		if len(routeParentEmails) > 0 {
+			pushReq.Emails = routeParentEmails
+		} else {
+			pushReq.Roles = []string{"parent"}
+		}
+		dispatchCampusPushAsync(tenantID, pushReq)
+	}
+
 	JSONResponse(w, http.StatusOK, map[string]interface{}{
 		"ok":                    true,
 		"signal_state":          "LIVE",
@@ -760,6 +824,32 @@ func HandleCampusTransportBoarding(w http.ResponseWriter, r *http.Request) {
 		JSONError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to record boarding event: %v", err))
 		return
 	}
+
+	boardingVerb := "checked in"
+	switch eventType {
+	case "BOARDED":
+		boardingVerb = "boarded the school bus"
+	case "DROPPED_OFF":
+		boardingVerb = "was dropped off safely"
+	case "ABSENT":
+		boardingVerb = "was marked absent at pickup"
+	}
+	parentEmails, parentUserIDs := resolveStudentParentContacts(tenantID, input.StudentID, input.StudentName)
+	boardingReq := CampusPushRequest{
+		Title:         "Bus Boarding Update",
+		Body:          fmt.Sprintf("%s %s.", input.StudentName, boardingVerb),
+		Route:         "transport",
+		Type:          "bus_boarding_" + strings.ToLower(eventType),
+		ReferenceID:   eventID,
+		ExcludeUserID: userID,
+	}
+	if len(parentEmails) > 0 || len(parentUserIDs) > 0 {
+		boardingReq.Emails = parentEmails
+		boardingReq.UserIDs = parentUserIDs
+	} else {
+		boardingReq.Roles = []string{"parent", "school_admin", "admin"}
+	}
+	dispatchCampusPushAsync(tenantID, boardingReq)
 
 	boarded, droppedOff, absent := recountTripBoarding(tenantID, input.TripID)
 	_, _ = db.DB.Exec(`

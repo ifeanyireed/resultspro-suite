@@ -706,6 +706,21 @@ func handleCreateFeedPost(w http.ResponseWriter, r *http.Request, tenantID, user
 	if isPublicWebsite {
 		invalidatePublicFeedCache(r.Context(), tenantID)
 	}
+	if isOfficial || isPinned {
+		pushBody := body
+		if pushBody == "" {
+			pushBody = title
+		}
+		dispatchCampusPushAsync(tenantID, CampusPushRequest{
+			Roles:         rolesForNoticeAudience(audience),
+			Title:         title,
+			Body:          truncatePushBody(pushBody, 160),
+			Route:         "community",
+			Type:          "campus_feed_official",
+			ReferenceID:   postID,
+			ExcludeUserID: userID,
+		})
+	}
 
 	dto := FeedPostDTO{
 		ID:                postID,
@@ -1190,13 +1205,17 @@ func handleCreateComment(w http.ResponseWriter, r *http.Request, tenantID, userI
 		return
 	}
 
+	var postAuthorID, postTitle string
+	_ = db.DB.QueryRow(`SELECT COALESCE(author_user_id, ''), title FROM campus_feed_posts WHERE id = ? AND tenant_id = ?`, postID, tenantID).Scan(&postAuthorID, &postTitle)
+
 	parentID := strings.TrimSpace(input.ParentCommentID)
+	var parentAuthorID string
 	if parentID != "" {
 		var grandParentID string
 		err := db.DB.QueryRow(`
-			SELECT COALESCE(parent_comment_id, '') FROM campus_feed_comments
+			SELECT COALESCE(parent_comment_id, ''), COALESCE(author_user_id, '') FROM campus_feed_comments
 			WHERE id = ? AND tenant_id = ? AND post_id = ? AND status = 'PUBLISHED'
-		`, parentID, tenantID, postID).Scan(&grandParentID)
+		`, parentID, tenantID, postID).Scan(&grandParentID, &parentAuthorID)
 		if err != nil {
 			JSONError(w, http.StatusBadRequest, "Parent comment not found")
 			return
@@ -1232,6 +1251,29 @@ func handleCreateComment(w http.ResponseWriter, r *http.Request, tenantID, userI
 	if err := tx.Commit(); err != nil {
 		JSONError(w, http.StatusInternalServerError, "Failed to commit comment")
 		return
+	}
+
+	if parentAuthorID != "" && parentAuthorID != userID {
+		dispatchCampusPushAsync(tenantID, CampusPushRequest{
+			UserIDs:       []string{parentAuthorID},
+			Title:         authorName + " replied to your comment",
+			Body:          truncatePushBody(body, 160),
+			Route:         "community",
+			Type:          "campus_feed_reply",
+			ReferenceID:   postID,
+			ExcludeUserID: userID,
+		})
+	}
+	if postAuthorID != "" && postAuthorID != userID && postAuthorID != parentAuthorID {
+		dispatchCampusPushAsync(tenantID, CampusPushRequest{
+			UserIDs:       []string{postAuthorID},
+			Title:         authorName + " commented on " + truncatePushBody(postTitle, 60),
+			Body:          truncatePushBody(body, 160),
+			Route:         "community",
+			Type:          "campus_feed_comment",
+			ReferenceID:   postID,
+			ExcludeUserID: userID,
+		})
 	}
 
 	JSONResponse(w, http.StatusCreated, map[string]interface{}{
@@ -1534,6 +1576,20 @@ func HandleCampusFeedReports(w http.ResponseWriter, r *http.Request) {
 	if autoHidden && targetType == "POST" {
 		invalidatePublicFeedCache(r.Context(), tenantID)
 	}
+
+	modBody := fmt.Sprintf("A %s was reported for %s.", strings.ToLower(targetType), reason)
+	if autoHidden {
+		modBody += " Auto-hidden pending staff review."
+	}
+	dispatchCampusPushAsync(tenantID, CampusPushRequest{
+		Roles:         []string{"school_admin", "admin", "principal", "teacher"},
+		Title:         "Moderation Alert: Content Reported",
+		Body:          modBody,
+		Route:         "moderation",
+		Type:          "campus_feed_report",
+		ReferenceID:   targetID,
+		ExcludeUserID: userID,
+	})
 
 	JSONResponse(w, http.StatusCreated, map[string]interface{}{
 		"success":     true,

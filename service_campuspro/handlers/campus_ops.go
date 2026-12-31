@@ -970,6 +970,20 @@ func HandleCampusNotices(w http.ResponseWriter, r *http.Request) {
 		`, id, tenantID, middleware.GetUserID(r), authorName, middleware.CanonicalFeedRole(middleware.GetUserRoles(r)),
 			feedType, aud, input.IsPinned, strings.TrimSpace(input.Title), strings.TrimSpace(input.Content),
 			strings.TrimSpace(input.EventDate), strings.TrimSpace(input.EventTime), strings.TrimSpace(input.Location), rsvpEnabled)
+
+		noticeBody := strings.TrimSpace(input.Content)
+		if noticeBody == "" {
+			noticeBody = strings.TrimSpace(input.Title)
+		}
+		dispatchCampusPushAsync(tenantID, CampusPushRequest{
+			Roles:         rolesForNoticeAudience(aud),
+			Title:         strings.TrimSpace(input.Title),
+			Body:          noticeBody,
+			Route:         "community",
+			Type:          "campus_notice",
+			ReferenceID:   id,
+			ExcludeUserID: middleware.GetUserID(r),
+		})
 		JSONResponse(w, http.StatusCreated, map[string]interface{}{"id": id, "message": "Notice published"})
 
 	case http.MethodDelete:
@@ -1193,6 +1207,35 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			JSONError(w, http.StatusInternalServerError, "Failed to dispatch message")
 			return
+		}
+		if direct {
+			var targetIDs, targetEmails []string
+			if strings.TrimSpace(input.RecipientID) != "" {
+				targetIDs = []string{strings.TrimSpace(input.RecipientID)}
+			}
+			if strings.TrimSpace(input.RecipientEmail) != "" {
+				targetEmails = []string{strings.ToLower(strings.TrimSpace(input.RecipientEmail))}
+			}
+			dispatchCampusPushAsync(tenantID, CampusPushRequest{
+				UserIDs:       targetIDs,
+				Emails:        targetEmails,
+				Title:         "New message from " + input.SenderName,
+				Body:          input.Body,
+				Route:         "messaging",
+				Type:          "direct_message",
+				ReferenceID:   id,
+				ExcludeUserID: authUserID,
+			})
+		} else {
+			dispatchCampusPushAsync(tenantID, CampusPushRequest{
+				Roles:         rolesForMessageGroup(input.RecipientGroup),
+				Title:         input.Subject,
+				Body:          input.Body,
+				Route:         "notifications",
+				Type:          "campus_broadcast",
+				ReferenceID:   id,
+				ExcludeUserID: authUserID,
+			})
 		}
 		JSONResponse(w, http.StatusCreated, map[string]interface{}{
 			"id":              id,

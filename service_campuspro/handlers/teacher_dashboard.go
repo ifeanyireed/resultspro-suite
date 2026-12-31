@@ -2,12 +2,14 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"service_campuspro.resultspro.ng/db"
+	"service_campuspro.resultspro.ng/middleware"
 )
 
 // HandleTeacherDashboard provides persistent, tenant-isolated operations data for the Teacher Desk
@@ -648,6 +650,30 @@ func HandleCampusAttendanceRollCall(w http.ResponseWriter, r *http.Request) {
 						status, verification_mode, terminal_name, notes
 					) VALUES (?, ?, 'STUDENT', ?, ?, ?, ?, 'Academic', ?, ?, '', 0, ?, 'ROLL_CALL', 'Classroom Register', ?)
 				`, logID, tenantID, rec.StudentID, rec.StudentName, rec.AdmissionNumber, classArmCombined, input.LogDate, timeIn, rec.Status, rec.Notes)
+
+				if rec.Status == "PRESENT" || rec.Status == "LATE" || rec.Status == "ABSENT" {
+					parentEmails, parentUserIDs := resolveStudentParentContacts(tenantID, rec.StudentID, rec.StudentName)
+					if len(parentEmails) > 0 || len(parentUserIDs) > 0 {
+						pushType := "student_arrived"
+						pushTitle := fmt.Sprintf("%s arrived in class", rec.StudentName)
+						pushBody := fmt.Sprintf("Marked %s in %s.", rec.Status, strings.TrimSpace(classArmCombined))
+						if rec.Status == "ABSENT" {
+							pushType = "student_absent"
+							pushTitle = fmt.Sprintf("%s marked absent", rec.StudentName)
+							pushBody = fmt.Sprintf("%s was marked absent during %s roll call.", rec.StudentName, strings.TrimSpace(classArmCombined))
+						}
+						dispatchCampusPushAsync(tenantID, CampusPushRequest{
+							UserIDs:       parentUserIDs,
+							Emails:        parentEmails,
+							Title:         pushTitle,
+							Body:          pushBody,
+							Route:         "notifications",
+							Type:          pushType,
+							ReferenceID:   logID,
+							ExcludeUserID: middleware.GetUserID(r),
+						})
+					}
+				}
 			}
 			savedCount++
 		}
