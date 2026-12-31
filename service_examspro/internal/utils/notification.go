@@ -11,6 +11,10 @@ import (
 )
 
 func SendNotification(userID string, title, message string, nType models.NotificationType, route models.NotificationRoute) error {
+	return SendNotificationWithRef(userID, title, message, nType, route, "", "", "")
+}
+
+func SendNotificationWithRef(userID string, title, message string, nType models.NotificationType, route models.NotificationRoute, pushRoute, pushType, referenceID string) error {
 	var user models.User
 	if err := database.DB.Where("id = ?", userID).First(&user).Error; err != nil {
 		return fmt.Errorf("user not found: %v", err)
@@ -91,6 +95,30 @@ func SendNotification(userID string, title, message string, nType models.Notific
 			CreatedAt: time.Now(),
 		}
 		database.DB.Create(&logEntry)
+	}
+
+	// 3. Dispatch mobile push + service_users in-app notification via Direct FCM HTTP v1
+	if route == models.NotificationRouteInApp || route == models.NotificationRouteBoth {
+		defaultRoute, defaultType := mapExamsNotificationMeta(nType)
+		if pushRoute == "" {
+			pushRoute = defaultRoute
+		}
+		if pushType == "" {
+			pushType = defaultType
+		}
+		var emails []string
+		if user.Email != "" {
+			emails = []string{user.Email}
+		}
+		DispatchExamsPushAsync(ExamsPushRequest{
+			UserIDs:     []string{userID},
+			Emails:      emails,
+			Title:       title,
+			Body:        message,
+			Route:       pushRoute,
+			Type:        pushType,
+			ReferenceID: referenceID,
+		})
 	}
 
 	return nil

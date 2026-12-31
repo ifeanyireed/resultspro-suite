@@ -8,9 +8,11 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../features/community/data/campus_feed_models.dart';
 import '../../features/community/presentation/pages/community_page.dart';
 import '../../features/community/presentation/pages/moderation_queue_page.dart';
+import '../../features/exams/presentation/pages/exams_battle_lobby_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/parent/presentation/pages/parent_messaging_page.dart';
 import '../../features/parent/presentation/pages/transport_tracking_page.dart';
+import '../../features/student/presentation/pages/exam_center_page.dart';
 import '../services/suite_services.dart';
 import '../session/session_context.dart';
 
@@ -219,6 +221,7 @@ class PushNotificationService {
     if (nav == null || !SessionContext.instance.isAuthenticated) return;
 
     final route = (data['route'] ?? '').toString().trim().toLowerCase();
+    final refId = (data['reference_id'] ?? '').toString().trim();
     Widget target;
     switch (route) {
       case 'messaging':
@@ -236,6 +239,18 @@ class PushNotificationService {
         target = isFeedStaffRole(SessionContext.instance.role)
             ? const ModerationQueuePage()
             : CommunityPage(role: SessionContext.instance.role.label);
+        break;
+      case 'exams_battle':
+      case 'battle':
+        target = refId.isNotEmpty
+            ? ExamsBattleLobbyPage(battleId: refId)
+            : const ExamCenterPage();
+        break;
+      case 'exams':
+      case 'exam':
+      case 'examspro':
+      case 'tournament':
+        target = const ExamCenterPage();
         break;
       default:
         target = const NotificationsPage();

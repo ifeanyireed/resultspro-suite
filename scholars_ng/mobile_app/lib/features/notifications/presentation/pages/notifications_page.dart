@@ -10,6 +10,7 @@ import '../../../community/presentation/pages/community_page.dart';
 import '../../../community/presentation/pages/moderation_queue_page.dart';
 import '../../../parent/presentation/pages/parent_messaging_page.dart';
 import '../../../parent/presentation/pages/transport_tracking_page.dart';
+import '../../../student/presentation/pages/exam_center_page.dart';
 
 import '../../../../core/widgets/modern_page_chrome.dart';
 class NotificationsPage extends StatefulWidget {
@@ -228,6 +229,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (type.startsWith('campus_feed') || type == 'campus_notice') {
       return (Icons.forum_outlined, const Color(0xFF4F46E5));
     }
+    if (type.startsWith('exams_battle') || type == 'battle') {
+      return (Icons.sports_esports_rounded, AppColors.warning);
+    }
+    if (type.startsWith('exams_tournament') ||
+        type.startsWith('exams_live') ||
+        type.startsWith('exams_reward') ||
+        type == 'reward' ||
+        type == 'achievement') {
+      return (Icons.emoji_events_rounded, AppColors.gold);
+    }
+    if (type.startsWith('exams_payout')) {
+      return (Icons.account_balance_wallet_outlined, AppColors.success);
+    }
+    if (type.startsWith('exams')) {
+      return (Icons.quiz_outlined, AppColors.skyBlue);
+    }
     return (Icons.notifications_active_outlined, AppColors.skyBlue);
   }
 
@@ -242,6 +259,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
       target = const ModerationQueuePage();
     } else if (type.startsWith('campus_feed') || type == 'campus_notice') {
       target = CommunityPage(role: SessionContext.instance.role.label);
+    } else if (type.startsWith('exams') ||
+        type == 'battle' ||
+        type == 'reward' ||
+        type == 'achievement') {
+      target = const ExamCenterPage();
     }
     if (target != null) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => target!));

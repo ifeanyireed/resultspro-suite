@@ -7,6 +7,7 @@ import (
 
 	"exams-resultspro-backend/internal/database"
 	"exams-resultspro-backend/internal/models"
+	"exams-resultspro-backend/internal/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -235,6 +236,18 @@ func (h *LiveGameHandler) EndMatch(c *gin.Context) {
 	}
 
 	GlobalWS.EmitToRoom(roomID, "game:finished", gin.H{"winners": winners})
+	if len(participants) > 0 && participants[0].UserID != "" {
+		_ = utils.SendNotificationWithRef(
+			participants[0].UserID,
+			"Live Quiz Winner!",
+			fmt.Sprintf("You placed #1 in the live quiz room (+%d coins)!", totalPot),
+			models.NotificationTypeReward,
+			models.NotificationRouteInApp,
+			"exams",
+			"exams_live_won",
+			roomID,
+		)
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "Match ended and prizes distributed", "winners": winners})
 }
 
@@ -277,6 +290,22 @@ func (h *LiveGameHandler) TerminateRoom(c *gin.Context) {
 	}
 
 	GlobalWS.EmitToRoom(roomID, "room:terminated", gin.H{"roomId": roomID})
+	if room.EntryFee > 0 {
+		for _, p := range room.Participants {
+			if p.UserID != "" {
+				_ = utils.SendNotificationWithRef(
+					p.UserID,
+					"Live Room Refunded",
+					fmt.Sprintf("Your %d coin entry fee was refunded.", room.EntryFee),
+					models.NotificationTypeInfo,
+					models.NotificationRouteInApp,
+					"exams",
+					"exams_live_refund",
+					roomID,
+				)
+			}
+		}
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "Room terminated and refunds processed"})
 }
 

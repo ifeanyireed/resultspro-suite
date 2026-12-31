@@ -339,6 +339,21 @@ func (h *BattleHandler) initiateBattle(p1, p2 string, subjectID, stake int) (*mo
 		return nil
 	})
 
+	if err == nil && battle != nil {
+		for _, pID := range []string{p1, p2} {
+			_ = utils.SendNotificationWithRef(
+				pID,
+				"Battle Match Found!",
+				fmt.Sprintf("Room %s is live — jump into your match now!", battle.RoomCode),
+				models.NotificationTypeBattle,
+				models.NotificationRouteInApp,
+				"exams_battle",
+				"exams_battle_matched",
+				battle.ID,
+			)
+		}
+	}
+
 	return battle, err
 }
 
@@ -524,6 +539,19 @@ func (h *BattleHandler) JoinBattle(c *gin.Context) {
 	GlobalWS.JoinRoom(userID, battle.ID)
 	GlobalWS.EmitToRoom(battle.ID, "battle:player_joined", gin.H{"participant": p})
 
+	if battle.CreatorID != nil && *battle.CreatorID != "" && *battle.CreatorID != userID {
+		_ = utils.SendNotificationWithRef(
+			*battle.CreatorID,
+			"Challenger Joined Your Battle",
+			fmt.Sprintf("A player joined room %s. Ready to start!", battle.RoomCode),
+			models.NotificationTypeBattle,
+			models.NotificationRouteInApp,
+			"exams_battle",
+			"exams_battle_joined",
+			battle.ID,
+		)
+	}
+
 	c.JSON(http.StatusOK, p)
 }
 
@@ -601,6 +629,21 @@ func (h *BattleHandler) StartBattle(c *gin.Context) {
 		"questions":    questions,
 		"participants": battle.Participants,
 	})
+
+	for _, p := range battle.Participants {
+		if p.UserID != "" && p.UserID != userID {
+			_ = utils.SendNotificationWithRef(
+				p.UserID,
+				"Battle Started!",
+				fmt.Sprintf("Room %s has begun!", battle.RoomCode),
+				models.NotificationTypeBattle,
+				models.NotificationRouteInApp,
+				"exams_battle",
+				"exams_battle_started",
+				battle.ID,
+			)
+		}
+	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Battle started"})
 }
@@ -840,6 +883,37 @@ func (h *BattleHandler) finalizeBattle(battleID string, participants []models.Ba
 			"winners":      winners,
 			"participants": participants,
 		})
+
+		winnerSet := map[string]bool{}
+		for _, w := range winners {
+			winnerSet[w.UserID] = true
+			_ = utils.SendNotificationWithRef(
+				w.UserID,
+				"Battle Victory!",
+				fmt.Sprintf("You won battle %s (+%d coins, +24 ELO)!", battle.RoomCode, sharePerWinner),
+				models.NotificationTypeReward,
+				models.NotificationRouteInApp,
+				"exams",
+				"exams_battle_won",
+				battleID,
+			)
+		}
+		if len(winners) < len(participants) {
+			for _, p := range participants {
+				if !winnerSet[p.UserID] {
+					_ = utils.SendNotificationWithRef(
+						p.UserID,
+						"Battle Completed",
+						fmt.Sprintf("Battle %s has finished. Check your final score and rematch!", battle.RoomCode),
+						models.NotificationTypeBattle,
+						models.NotificationRouteInApp,
+						"exams",
+						"exams_battle_completed",
+						battleID,
+					)
+				}
+			}
+		}
 	}
 }
 
@@ -1037,6 +1111,17 @@ func (h *BattleHandler) RegisterForTournament(c *gin.Context) {
 		return
 	}
 
+	_ = utils.SendNotificationWithRef(
+		userId,
+		"Tournament Registered",
+		fmt.Sprintf("You are registered for %s!", tournament.Title),
+		models.NotificationTypeSuccess,
+		models.NotificationRouteInApp,
+		"exams",
+		"exams_tournament_registered",
+		tournament.ID,
+	)
+
 	c.JSON(http.StatusOK, gin.H{"message": "Successfully registered"})
 }
 
@@ -1076,6 +1161,14 @@ func (h *BattleHandler) CreateTournament(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create tournament"})
 		return
 	}
+	utils.DispatchExamsPushAsync(utils.ExamsPushRequest{
+		Roles:       []string{"student"},
+		Title:       "New Tournament: " + tournament.Title,
+		Body:        "Registration is open! Compete for coins and top rankings.",
+		Route:       "exams",
+		Type:        "exams_tournament_open",
+		ReferenceID: tournament.ID,
+	})
 	c.JSON(http.StatusCreated, tournament)
 }
 
