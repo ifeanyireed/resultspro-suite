@@ -5,6 +5,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import Image from '@tiptap/extension-image';
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import toast from 'react-hot-toast';
 import TurndownService from 'turndown';
 import { marked } from 'marked';
@@ -28,7 +29,7 @@ const SigmaIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
 import { 
   Bold, Italic, Strikethrough, Code, List, ListOrdered, 
   Quote, Undo, Redo, Heading1, Heading2, Link as LinkIcon, ImageIcon,
-  Eye, FileCode, Edit3
+  Eye, FileCode, Edit3, Table as TableIcon
 } from 'lucide-react';
 
 interface RichTextEditorProps {
@@ -39,12 +40,64 @@ interface RichTextEditorProps {
 
 const STORAGE_KEY = 'blog_editor_mode';
 
+marked.setOptions({
+  gfm: true,
+  breaks: true,
+});
+
 const turndownService = new TurndownService({
   headingStyle: 'atx',
   codeBlockStyle: 'fenced',
   bulletListMarker: '-',
   emDelimiter: '*',
   strongDelimiter: '**'
+});
+
+turndownService.addRule('strikethrough', {
+  filter: ['del', 's'] as any,
+  replacement: (content) => `~~${content}~~`,
+});
+
+turndownService.addRule('gfmTable', {
+  filter: 'table',
+  replacement: (_content, node) => {
+    const tableEl = node as HTMLTableElement;
+    const rows = Array.from(tableEl.querySelectorAll('tr'));
+    if (rows.length === 0) return '';
+
+    const escapeCell = (raw: string) =>
+      raw
+        .replace(/\r?\n+/g, ' ')
+        .replace(/\|/g, '\\|')
+        .trim();
+
+    const matrix: string[][] = [];
+    let maxCols = 0;
+
+    for (const row of rows) {
+      const cells = Array.from(row.querySelectorAll('th, td')).map((cell) =>
+        escapeCell(turndownService.turndown(cell.innerHTML || ''))
+      );
+      if (cells.length > 0) {
+        maxCols = Math.max(maxCols, cells.length);
+        matrix.push(cells);
+      }
+    }
+
+    if (matrix.length === 0 || maxCols === 0) return '';
+
+    const normalizeRow = (cells: string[]) => {
+      const padded = cells.slice();
+      while (padded.length < maxCols) padded.push('');
+      return `| ${padded.join(' | ')} |`;
+    };
+
+    const headerLine = normalizeRow(matrix[0]);
+    const separatorLine = `| ${Array(maxCols).fill('---').join(' | ')} |`;
+    const bodyLines = matrix.slice(1).map(normalizeRow);
+
+    return `\n\n${[headerLine, separatorLine, ...bodyLines].join('\n')}\n\n`;
+  },
 });
 
 function htmlToMarkdown(html: string): string {
@@ -58,7 +111,7 @@ function htmlToMarkdown(html: string): string {
 
 function markdownToHtml(md: string): string {
   if (!md || !md.trim()) return '';
-  const parsed = marked.parse(md, { async: false }) as string;
+  const parsed = marked.parse(md, { gfm: true, breaks: true, async: false }) as string;
   return renderLatexInHtml(parsed);
 }
 
@@ -148,6 +201,7 @@ const WYSIWYGMenuBar = ({ editor }: { editor: any }) => {
     { icon: List, action: () => editor.chain().focus().toggleBulletList().run(), isActive: editor.isActive('bulletList'), title: 'Bullet List' },
     { icon: ListOrdered, action: () => editor.chain().focus().toggleOrderedList().run(), isActive: editor.isActive('orderedList'), title: 'Numbered List' },
     { icon: Quote, action: () => editor.chain().focus().toggleBlockquote().run(), isActive: editor.isActive('blockquote'), title: 'Quote' },
+    { icon: TableIcon, action: () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), isActive: editor.isActive('table'), title: 'Insert Table (3×3)' },
     { icon: LinkIcon, action: toggleLink, isActive: editor.isActive('link'), title: 'Link' },
     { icon: SigmaIcon, action: addMath, isActive: false, title: 'Insert LaTeX Math ($$...$$)' },
     { icon: ImageIcon, action: addImage, isActive: false, title: 'Upload Image' },
@@ -200,6 +254,7 @@ const MarkdownToolbar = ({ onInsert, onUploadImage, markdownView, setMarkdownVie
     { icon: List, action: () => onInsert('- ', '', 'List item'), title: 'Bullet List (-)' },
     { icon: ListOrdered, action: () => onInsert('1. ', '', 'Numbered item'), title: 'Numbered List (1.)' },
     { icon: Quote, action: () => onInsert('> ', '', 'Quote'), title: 'Quote (>)' },
+    { icon: TableIcon, action: () => onInsert('\n| Column 1 | Column 2 | Column 3 |\n| :--- | :--- | :--- |\n| Value 1 | Value 2 | Value 3 |\n| Value 4 | Value 5 | Value 6 |\n', '', ''), title: 'Insert Markdown Table' },
     { icon: LinkIcon, action: insertLink, title: 'Insert Link' },
     { icon: ImageIcon, action: onUploadImage, title: 'Upload & Insert Image' },
     {
@@ -271,12 +326,17 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
   const [markdownView, setMarkdownView] = useState<'write' | 'preview'>('write');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lastEmittedHtmlRef = useRef<string>(content || '');
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
 
   const editor = useEditor({
     extensions: [
       StarterKit,
       Link.configure({ openOnClick: false }),
-      Image
+      Image,
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -288,8 +348,45 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
       attributes: {
         class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl mx-auto focus:outline-none min-h-[400px] p-4',
       },
+      handlePaste(view, event) {
+        const clipboard = event.clipboardData;
+        if (!clipboard) return false;
+        const html = clipboard.getData('text/html');
+        const text = clipboard.getData('text/plain');
+        if (html || !text) return false;
+
+        const { $from } = view.state.selection;
+        if ($from.parent.type.name === 'codeBlock') return false;
+
+        const hasGfmTable = /\|[^\n]+\|\r?\n\s*\|?[\s:-]+\|[\s|:-]*/.test(text);
+        const markdownSignals = [
+          /^#{1,6}\s+/m.test(text),
+          /```[\s\S]*?```/.test(text),
+          /^\s*[-*+]\s+/m.test(text),
+          /^\s*\d+\.\s+/m.test(text),
+          /^\s*>\s+/m.test(text),
+          /\*\*[^*\n]+\*\*/.test(text),
+          /\[[^\]]+\]\(https?:\/\/[^)]+\)/.test(text),
+        ].filter(Boolean).length;
+
+        if (!hasGfmTable && markdownSignals < 2) return false;
+
+        const parsedHtml = (marked.parse(text, { gfm: true, breaks: true, async: false }) as string) || '';
+        if (!parsedHtml) return false;
+
+        if (editorRef.current) {
+          event.preventDefault();
+          editorRef.current.commands.insertContent(parsedHtml);
+          return true;
+        }
+        return false;
+      },
     },
   });
+
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
 
   // Restore persistent mode preference from localStorage on mount
   useEffect(() => {
@@ -464,7 +561,7 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
       </div>
 
       {/* Main Content Area */}
-      <div className="relative flex-1 min-h-[400px]">
+      <div className="rich-editor-wrapper relative flex-1 min-h-[400px]">
         {mode === 'wysiwyg' ? (
           <EditorContent editor={editor} />
         ) : markdownView === 'write' ? (
@@ -505,6 +602,54 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
             : 'Visual Editor Active'}
         </div>
       </div>
+
+      <style>{`
+        .rich-editor-wrapper table,
+        .rich-editor-wrapper .ProseMirror table {
+          width: 100% !important;
+          border-collapse: collapse !important;
+          margin: 1.25rem 0 !important;
+          font-size: 0.9rem !important;
+          border: 1px solid #e2e8f0 !important;
+          display: table !important;
+        }
+        .rich-editor-wrapper thead,
+        .rich-editor-wrapper .ProseMirror thead {
+          background-color: #f8fafc !important;
+        }
+        .rich-editor-wrapper th,
+        .rich-editor-wrapper .ProseMirror th {
+          background-color: #f8fafc !important;
+          color: #0f172a !important;
+          font-weight: 700 !important;
+          text-align: left !important;
+          border: 1px solid #e2e8f0 !important;
+          padding: 0.65rem 0.9rem !important;
+          vertical-align: top !important;
+        }
+        .rich-editor-wrapper td,
+        .rich-editor-wrapper .ProseMirror td {
+          color: #334155 !important;
+          border: 1px solid #e2e8f0 !important;
+          padding: 0.65rem 0.9rem !important;
+          vertical-align: top !important;
+        }
+        .rich-editor-wrapper tbody tr:nth-child(even) td,
+        .rich-editor-wrapper .ProseMirror tbody tr:nth-child(even) td {
+          background-color: #fafbfc !important;
+        }
+        .rich-editor-wrapper th p,
+        .rich-editor-wrapper td p,
+        .rich-editor-wrapper .ProseMirror th p,
+        .rich-editor-wrapper .ProseMirror td p {
+          margin: 0 !important;
+          line-height: 1.5 !important;
+        }
+        .rich-editor-wrapper .selectedCell,
+        .rich-editor-wrapper .ProseMirror .selectedCell {
+          background-color: #eff6ff !important;
+        }
+      `}</style>
     </div>
   );
 }

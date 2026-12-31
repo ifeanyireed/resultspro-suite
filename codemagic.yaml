@@ -119,6 +119,7 @@ workflows:
     artifacts:
       - scholars_ng/mobile_app/build/app/outputs/bundle/release/*.aab
       - scholars_ng/mobile_app/build/app/outputs/mapping/release/mapping.txt
+      - scholars_ng/mobile_app/build/app/outputs/native-debug-symbols/release/native-debug-symbols.zip
     publishing:
       google_play:
         credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS

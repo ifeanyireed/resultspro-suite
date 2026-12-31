@@ -108,6 +108,36 @@ class ApiClient {
     );
   }
 
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    Map<String, String>? query,
+  }) async {
+    return _sendWithRefresh(
+      () => _http.delete(_uri(path, query), headers: _headers),
+      path: path,
+    );
+  }
+
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required String fileField,
+    required String filePath,
+    Map<String, String>? fields,
+  }) async {
+    return _sendWithRefresh(() async {
+      final req = http.MultipartRequest('POST', _uri(path));
+      final authHeaders = _headers;
+      authHeaders.remove('Content-Type');
+      req.headers.addAll(authHeaders);
+      if (fields != null && fields.isNotEmpty) {
+        req.fields.addAll(fields);
+      }
+      req.files.add(await http.MultipartFile.fromPath(fileField, filePath));
+      final streamed = await _http.send(req);
+      return http.Response.fromStream(streamed);
+    }, path: path);
+  }
+
   Future<Map<String, dynamic>> _sendWithRefresh(
     Future<http.Response> Function() requestFn, {
     required String path,

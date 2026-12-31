@@ -6,12 +6,12 @@ import '../../../../core/widgets/desktop_icons.dart';
 import '../../../../core/widgets/framer_motion.dart';
 import '../../../admin/presentation/pages/communication_center_page.dart';
 import '../../../admin/presentation/pages/events_management_page.dart';
+import '../../../admin/presentation/pages/principal_transport_activity_page.dart';
 import '../../../admin/presentation/pages/reports_analytics_page.dart';
 import '../../../admin/presentation/pages/school_settings_page.dart';
 import '../../../admin/presentation/pages/staff_management_page.dart';
 import '../../../admin/presentation/pages/student_management_page.dart';
 import '../../../admin/presentation/pages/subscription_billing_page.dart';
-import '../../../parent/presentation/pages/transport_tracking_page.dart';
 import '../../../teacher/presentation/pages/ai_marksheet_ocr_page.dart';
 import '../../../teacher/presentation/pages/results_manager_page.dart';
 import '../../../tutors/presentation/pages/school_tutor_roster_page.dart';
@@ -48,6 +48,7 @@ class _AdminHomeViewState extends State<AdminHomeView> {
   List<Map<String, dynamic>> _schoolTutors = const [];
   List<Map<String, dynamic>> _resultInstances = const [];
   List<Map<String, dynamic>> _subjects = const [];
+  Map<String, dynamic> _transportActivity = const {};
 
   @override
   void initState() {
@@ -72,6 +73,7 @@ class _AdminHomeViewState extends State<AdminHomeView> {
       campus.getTutors().catchError((_) => <String, dynamic>{}),
       resultsSvc.getResultInstances().catchError((_) => <String, dynamic>{}),
       classroom.getDashboardSubjects().catchError((_) => <String, dynamic>{}),
+      campus.getTransportActivity().catchError((_) => <String, dynamic>{}),
     ]);
 
     if (!mounted) return;
@@ -84,6 +86,7 @@ class _AdminHomeViewState extends State<AdminHomeView> {
       _schoolTutors = extractMapList(results[5], ['tutors', 'data']);
       _resultInstances = extractMapList(results[6], ['instances', 'data']);
       _subjects = extractMapList(results[7], ['subjects', 'data']);
+      _transportActivity = asMap(results[8]['summary']);
       _loading = false;
     });
   }
@@ -389,6 +392,8 @@ class _AdminHomeViewState extends State<AdminHomeView> {
               ],
             ),
             const SizedBox(height: 16),
+            _buildFleetActivityInsightCard(context),
+            const SizedBox(height: 16),
             SemiCircleGauge(
               title: 'Bursary Collection',
               percentage: collectionPct,
@@ -464,14 +469,129 @@ class _AdminHomeViewState extends State<AdminHomeView> {
     );
   }
 
+  Widget _buildFleetActivityInsightCard(BuildContext context) {
+    final activeBuses = asInt(_transportActivity['active_trips_count']);
+    final completedToday = asInt(_transportActivity['completed_today_count']);
+    final boardedToday = asInt(_transportActivity['boarded_today']);
+    final droppedToday = asInt(_transportActivity['dropped_off_today']);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0284C7).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.directions_bus_filled_outlined,
+                  color: Color(0xFF0284C7),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Fleet & Trip Activity',
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.darkBlue,
+                      ),
+                    ),
+                    Text(
+                      'Live bus runs & student boarding oversight',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: (activeBuses > 0
+                          ? const Color(0xFF059669)
+                          : Colors.blueGrey)
+                      .withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  activeBuses > 0 ? '$activeBuses Live' : '0 Active',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: activeBuses > 0
+                        ? const Color(0xFF059669)
+                        : Colors.blueGrey,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _bursaryFigure('Trips Today', '$completedToday', AppColors.skyBlue),
+              const Spacer(),
+              _bursaryFigure('Boarded', '$boardedToday', const Color(0xFF059669)),
+              const Spacer(),
+              _bursaryFigure('Dropped Off', '$droppedToday', const Color(0xFF7C3AED)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const PrincipalTransportActivityPage(),
+                ),
+              ),
+              icon: const Icon(Icons.map_outlined, size: 16),
+              label: const Text('View Live Fleet & Trips'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF0284C7),
+                side: const BorderSide(color: Color(0xFF0284C7)),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCampusOsGrid(BuildContext context) {
+    final activeBuses = asInt(_transportActivity['active_trips_count']);
     final actions = [
       ('Students', '${asInt(_summary['students'], _students.length)}', Icons.people_outline, const Color(0xFF146EF5), const StudentManagementPage()),
       ('Staff', '${_staff.length}', Icons.badge_outlined, const Color(0xFF7C3AED), const StaffManagementPage()),
       ('Broadsheets', '${_resultInstances.length}', Icons.fact_check_outlined, const Color(0xFF059669), const ResultsManagerPage()),
       ('Comms', 'Broadcast', Icons.campaign_outlined, const Color(0xFFEA580C), const CommunicationCenterPage()),
       ('Events', '${_notices.length}', Icons.event_note_outlined, Colors.indigo, const EventsManagementPage()),
-      ('Transport', 'Live Map', Icons.directions_bus_outlined, const Color(0xFF0284C7), const TransportTrackingPage()),
+      ('Transport', activeBuses > 0 ? '$activeBuses Live' : 'Fleet Ops', Icons.directions_bus_outlined, const Color(0xFF0284C7), const PrincipalTransportActivityPage()),
       ('Tutors', '${_schoolTutors.length}', Icons.cast_for_education_outlined, Colors.deepPurple, const SchoolTutorRosterPage()),
       ('Billing', 'Plan', Icons.receipt_long_outlined, Colors.blueGrey, const SubscriptionBillingPage()),
       ('Settings', 'School', Icons.settings_outlined, const Color(0xFF374151), const SchoolSettingsPage()),

@@ -5,8 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-
 import '../../../../core/widgets/modern_page_chrome.dart';
+
 class TransportTrackingPage extends StatefulWidget {
   final bool isTab;
   const TransportTrackingPage({super.key, this.isTab = false});
@@ -15,29 +15,62 @@ class TransportTrackingPage extends StatefulWidget {
   State<TransportTrackingPage> createState() => _TransportTrackingPageState();
 }
 
-class _TransportTrackingPageState extends State<TransportTrackingPage> {
+class _TransportTrackingPageState extends State<TransportTrackingPage>
+    with SingleTickerProviderStateMixin {
   GoogleMapController? _mapController;
   Timer? _pollTimer;
+  late final AnimationController _markerAnimController;
 
-  // Default Lagos coordinates
+  // Smooth marker tweening coordinates
+  LatLng _fromLocation = const LatLng(6.5244, 3.3792);
+  LatLng _toLocation = const LatLng(6.5244, 3.3792);
   LatLng _busLocation = const LatLng(6.5244, 3.3792);
   LatLng _schoolLocation = const LatLng(6.5355, 3.3890);
+
+  double _busHeading = 0.0;
+  double _speedKmh = 0.0;
+  int _lastPingAgoSec = 0;
+  bool _isLive = false;
+  String _signalState = 'OFFLINE';
+
+  List<Map<String, dynamic>> _routes = const [];
+  int _selectedRouteIdx = 0;
+
   String _routeName = 'Bus #42 - Morning Route';
   String _eta = '08:15 AM';
   String _status = 'ON TIME';
   String _driverName = 'Michael Driver';
   String _driverPhone = '+234 803 000 0000';
+  String _assistantDriverName = '';
+
+  List<Map<String, dynamic>> _wardBoarding = const [];
 
   @override
   void initState() {
     super.initState();
+    _markerAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..addListener(() {
+        final t = Curves.easeOutCubic.transform(_markerAnimController.value);
+        if (!mounted) return;
+        setState(() {
+          _busLocation = LatLng(
+            _fromLocation.latitude +
+                (_toLocation.latitude - _fromLocation.latitude) * t,
+            _fromLocation.longitude +
+                (_toLocation.longitude - _fromLocation.longitude) * t,
+          );
+        });
+      });
+
     if (SessionContext.instance.isAuthenticated) {
       _loadTransport();
       final isTestBinding =
           WidgetsBinding.instance.runtimeType.toString().contains('Test');
       if (!isTestBinding) {
         _pollTimer = Timer.periodic(
-          const Duration(seconds: 15),
+          const Duration(seconds: 5),
           (_) => _loadTransport(),
         );
       }
@@ -46,37 +79,78 @@ class _TransportTrackingPageState extends State<TransportTrackingPage> {
 
   Future<void> _loadTransport() async {
     try {
-      final resp = await SuiteServices.instance.campus.getTransportRoutes();
+      final resp = await SuiteServices.instance.campus.getTransportLive();
       final raw = resp['routes'] ?? resp['data'];
       if (raw is List && raw.isNotEmpty) {
-        final first = Map<String, dynamic>.from(raw.first as Map);
-        final lat = (first['lat'] ?? first['latitude'] as num?)?.toDouble();
-        final lng = (first['lng'] ?? first['longitude'] as num?)?.toDouble();
-        final sLat = (first['school_lat'] as num?)?.toDouble();
-        final sLng = (first['school_lng'] as num?)?.toDouble();
+        final parsed = raw
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        if (parsed.isEmpty) return;
+        final safeIdx =
+            _selectedRouteIdx < parsed.length ? _selectedRouteIdx : 0;
         if (!mounted) return;
-        setState(() {
-          _routeName =
-              (first['name'] ?? first['route_name'] ?? _routeName).toString();
-          _eta = (first['eta'] ?? _eta).toString();
-          _status = (first['status'] ?? _status).toString().toUpperCase();
-          _driverName = (first['driver_name'] ?? _driverName).toString();
-          _driverPhone = (first['driver_phone'] ?? _driverPhone).toString();
-          if (lat != null && lng != null) {
-            _busLocation = LatLng(lat, lng);
-          }
-          if (sLat != null && sLng != null) {
-            _schoolLocation = LatLng(sLat, sLng);
-          }
-        });
-        _mapController?.animateCamera(CameraUpdate.newLatLng(_busLocation));
+        _applyRoute(parsed, safeIdx);
       }
     } catch (_) {}
+  }
+
+  void _applyRoute(List<Map<String, dynamic>> allRoutes, int idx) {
+    final route = allRoutes[idx];
+    final lat = (route['lat'] ?? route['latitude'] as num?)?.toDouble();
+    final lng = (route['lng'] ?? route['longitude'] as num?)?.toDouble();
+    final sLat = (route['school_lat'] as num?)?.toDouble();
+    final sLng = (route['school_lng'] as num?)?.toDouble();
+    final heading = (route['heading'] as num?)?.toDouble() ?? _busHeading;
+    final speed = (route['speed_kmh'] as num?)?.toDouble() ?? 0.0;
+    final ageSec = (route['last_ping_ago_sec'] as num?)?.toInt() ?? 0;
+    final isLive = route['is_live'] == true;
+    final sigState =
+        (route['signal_state'] ?? (isLive ? 'LIVE' : 'OFFLINE')).toString();
+    final rawWard = route['ward_boarding'];
+    final wardList = rawWard is List
+        ? rawWard
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList()
+        : <Map<String, dynamic>>[];
+
+    setState(() {
+      _routes = allRoutes;
+      _selectedRouteIdx = idx;
+      _routeName =
+          (route['route_name'] ?? route['name'] ?? _routeName).toString();
+      _eta = (route['eta'] ?? _eta).toString();
+      _status = (route['status'] ?? _status).toString().toUpperCase();
+      _driverName = (route['driver_name'] ?? _driverName).toString();
+      _driverPhone = (route['driver_phone'] ?? _driverPhone).toString();
+      _assistantDriverName = (route['assistant_driver_name'] ?? '').toString();
+      _busHeading = heading;
+      _speedKmh = speed;
+      _lastPingAgoSec = ageSec;
+      _isLive = isLive;
+      _signalState = sigState.toUpperCase();
+      _wardBoarding = wardList;
+      if (sLat != null && sLng != null) {
+        _schoolLocation = LatLng(sLat, sLng);
+      }
+    });
+
+    if (lat != null && lng != null) {
+      final target = LatLng(lat, lng);
+      if (target != _toLocation) {
+        _fromLocation = _busLocation;
+        _toLocation = target;
+        _markerAnimController.forward(from: 0);
+        _mapController?.animateCamera(CameraUpdate.newLatLng(target));
+      }
+    }
   }
 
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _markerAnimController.dispose();
     _mapController?.dispose();
     super.dispose();
   }
@@ -90,8 +164,24 @@ class _TransportTrackingPageState extends State<TransportTrackingPage> {
     }
   }
 
+  Color _signalColor() {
+    if (!_isLive) return Colors.blueGrey;
+    if (_signalState == 'STALE' || _signalState == 'AWAITING_GPS') {
+      return const Color(0xFFD97706);
+    }
+    return const Color(0xFF059669);
+  }
+
+  String _signalLabel() {
+    if (!_isLive) return 'PARKED · NO ACTIVE TRIP';
+    if (_signalState == 'AWAITING_GPS') return 'TRIP STARTED · AWAITING GPS';
+    if (_signalState == 'STALE') return 'WEAK SIGNAL · ${_lastPingAgoSec}s AGO';
+    return 'LIVE · ${_lastPingAgoSec}s AGO';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final sigColor = _signalColor();
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
       appBar: ModernSubpageAppBar(
@@ -100,17 +190,40 @@ class _TransportTrackingPageState extends State<TransportTrackingPage> {
       ),
       body: Column(
         children: [
+          if (_routes.length > 1)
+            SizedBox(
+              height: 46,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+                scrollDirection: Axis.horizontal,
+                itemCount: _routes.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (ctx, i) {
+                  final r = _routes[i];
+                  final label =
+                      (r['bus_number'] ?? r['route_name'] ?? 'Bus ${i + 1}')
+                          .toString();
+                  return ChoiceChip(
+                    label: Text(label),
+                    selected: i == _selectedRouteIdx,
+                    onSelected: (_) => _applyRoute(_routes, i),
+                    selectedColor: AppColors.skyBlue.withValues(alpha: 0.14),
+                  );
+                },
+              ),
+            ),
           Expanded(
             child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(32),
                 boxShadow: [
                   BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10))
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  )
                 ],
               ),
               child: ClipRRect(
@@ -146,12 +259,16 @@ class _TransportTrackingPageState extends State<TransportTrackingPage> {
                     Marker(
                       markerId: const MarkerId('bus'),
                       position: _busLocation,
+                      rotation: _busHeading,
+                      flat: true,
                       icon: BitmapDescriptor.defaultMarkerWithHue(
                         BitmapDescriptor.hueAzure,
                       ),
                       infoWindow: InfoWindow(
                         title: _routeName,
-                        snippet: 'ETA $_eta • $_status',
+                        snippet: _isLive
+                            ? '${_speedKmh.toStringAsFixed(0)} km/h • ETA $_eta'
+                            : 'ETA $_eta • $_status',
                       ),
                     ),
                     Marker(
@@ -168,20 +285,66 @@ class _TransportTrackingPageState extends State<TransportTrackingPage> {
             ),
           ),
           Container(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
             decoration: const BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
               boxShadow: [
                 BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -5))
+                  color: Colors.black12,
+                  blurRadius: 20,
+                  offset: Offset(0, -5),
+                )
               ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (_wardBoarding.isNotEmpty) ...[
+                  ..._wardBoarding.map((w) {
+                    final st = (w['boarding_status'] ?? 'PENDING').toString();
+                    final c = st == 'BOARDED'
+                        ? const Color(0xFF059669)
+                        : st == 'DROPPED_OFF'
+                            ? AppColors.skyBlue
+                            : st == 'ABSENT'
+                                ? const Color(0xFFDC2626)
+                                : Colors.blueGrey;
+                    final label = st == 'BOARDED'
+                        ? 'Boarded Bus'
+                        : st == 'DROPPED_OFF'
+                            ? 'Dropped Off'
+                            : st == 'ABSENT'
+                                ? 'Marked Absent'
+                                : 'Pending Pickup';
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: c.withValues(alpha: 0.09),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.directions_bus_filled_rounded,
+                              color: c, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${w['student_name'] ?? 'Ward'} · $label',
+                              style: TextStyle(
+                                color: c,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -191,66 +354,104 @@ class _TransportTrackingPageState extends State<TransportTrackingPage> {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
+                                horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
-                                color: Colors.green.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(20)),
-                            child: Text(_status,
-                                style: const TextStyle(
-                                    color: Colors.green,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11,
-                                    letterSpacing: 1)),
+                              color: (_routes.isEmpty
+                                      ? Colors.green
+                                      : sigColor)
+                                  .withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              _routes.isEmpty ? _status : _signalLabel(),
+                              style: TextStyle(
+                                color: _routes.isEmpty
+                                    ? Colors.green
+                                    : sigColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 10.5,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 12),
-                          Text(_routeName,
-                              style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w900,
-                                  color: AppColors.darkBlue)),
+                          const SizedBox(height: 10),
+                          Text(
+                            _routeName,
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.darkBlue,
+                            ),
+                          ),
+                          if (_isLive && _speedKmh > 0) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              '${_speedKmh.toStringAsFixed(0)} km/h live speed',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.darkBlue.withValues(alpha: 0.55),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Text('ETA',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.grey)),
+                        const Text(
+                          'ETA',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey,
+                          ),
+                        ),
                         const SizedBox(height: 4),
-                        Text(_eta,
-                            style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.skyBlue)),
+                        Text(
+                          _eta,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.skyBlue,
+                          ),
+                        ),
                       ],
                     ),
                   ],
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 20),
                 Row(
                   children: [
                     const CircleAvatar(
-                        radius: 28,
-                        backgroundImage:
-                            AssetImage('assets/images/photo09.jpeg')),
-                    const SizedBox(width: 16),
+                      radius: 26,
+                      backgroundImage: AssetImage('assets/images/photo09.jpeg'),
+                    ),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_driverName,
-                              style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.darkBlue)),
-                          const SizedBox(height: 4),
-                          Text('Driver • $_driverPhone',
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.darkBlue.withOpacity(0.5))),
+                          Text(
+                            _driverName,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.darkBlue,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _assistantDriverName.isNotEmpty
+                                ? 'Driver · $_driverPhone · Asst: $_assistantDriverName'
+                                : 'Driver • $_driverPhone',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.darkBlue.withValues(alpha: 0.5),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ],
                       ),
                     ),
@@ -260,15 +461,18 @@ class _TransportTrackingPageState extends State<TransportTrackingPage> {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                            color: AppColors.skyBlue.withValues(alpha: 0.1),
-                            shape: BoxShape.circle),
-                        child: const Icon(Icons.call_outlined,
-                            color: AppColors.skyBlue, size: 24),
+                          color: AppColors.skyBlue.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.call_outlined,
+                          color: AppColors.skyBlue,
+                          size: 24,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
               ],
             ),
           ),

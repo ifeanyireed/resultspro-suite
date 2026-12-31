@@ -110,10 +110,22 @@ func main() {
 		"/api/campus/inventory":      handlers.HandleCampusProcurement,
 
 		// Transport Corridors & Fleet Routes
-		"/api/v1/campus/transport":        handlers.HandleCampusTransport,
-		"/api/campus/transport":           handlers.HandleCampusTransport,
-		"/api/v1/campus/transport/riders": handlers.HandleCampusTransportRiders,
-		"/api/campus/transport/riders":    handlers.HandleCampusTransportRiders,
+		"/api/v1/campus/transport":             handlers.HandleCampusTransport,
+		"/api/campus/transport":                handlers.HandleCampusTransport,
+		"/api/v1/campus/transport/riders":      handlers.HandleCampusTransportRiders,
+		"/api/campus/transport/riders":         handlers.HandleCampusTransportRiders,
+		"/api/v1/campus/transport/live":        handlers.HandleCampusTransportLive,
+		"/api/campus/transport/live":           handlers.HandleCampusTransportLive,
+		"/api/v1/campus/transport/activity":    handlers.HandleCampusTransportActivity,
+		"/api/campus/transport/activity":       handlers.HandleCampusTransportActivity,
+		"/api/v1/campus/transport/trips/start": handlers.HandleCampusTransportTripStart,
+		"/api/campus/transport/trips/start":    handlers.HandleCampusTransportTripStart,
+		"/api/v1/campus/transport/trips/end":   handlers.HandleCampusTransportTripEnd,
+		"/api/campus/transport/trips/end":      handlers.HandleCampusTransportTripEnd,
+		"/api/v1/campus/transport/ping":        handlers.HandleCampusTransportPing,
+		"/api/campus/transport/ping":           handlers.HandleCampusTransportPing,
+		"/api/v1/campus/transport/boarding":    handlers.HandleCampusTransportBoarding,
+		"/api/campus/transport/boarding":       handlers.HandleCampusTransportBoarding,
 
 		// Biometric Attendance & Punctuality Engine
 		"/api/v1/campus/attendance/summary":  handlers.HandleCampusAttendanceSummary,
@@ -222,6 +234,9 @@ func main() {
 		"/api/v1/campus/voice/verify-parent":   handlers.HandleCampusVoiceVerifyParent,
 		"/api/v1/campus/voice/school-brief":    handlers.HandleCampusVoiceSchoolBrief,
 		"/api/public/campus/voice/school-brief": handlers.HandleCampusVoiceSchoolBrief,
+
+		// Public Website Campus Feed (no auth, tenant-scoped)
+		"/api/public/campus/feed": handlers.HandlePublicCampusFeed,
 	}
 
 	publicRoutes := map[string]bool{
@@ -229,6 +244,7 @@ func main() {
 		"/api/public/campus/webinar/register":  true,
 		"/api/public/campus/admissions/apply":  true,
 		"/api/public/campus/voice/school-brief": true,
+		"/api/public/campus/feed":              true,
 	}
 
 	for path, handler := range routes {
@@ -238,6 +254,17 @@ func main() {
 			mux.HandleFunc(path, middleware.RequireTenantScope(middleware.RequireAuth(handler)))
 		}
 	}
+
+	// Campus Social Feed (fail-closed verified tenant membership)
+	verifiedFeed := func(h http.HandlerFunc) http.HandlerFunc {
+		return middleware.RequireTenantScope(middleware.RequireAuth(middleware.RequireVerifiedTenantMember(h)))
+	}
+	mux.HandleFunc("/api/v1/campus/feed/posts", verifiedFeed(handlers.HandleCampusFeedPosts))
+	mux.HandleFunc("/api/v1/campus/feed/posts/", verifiedFeed(handlers.HandleCampusFeedPostByID))
+	mux.HandleFunc("/api/v1/campus/feed/comments/", verifiedFeed(handlers.HandleCampusFeedCommentByID))
+	mux.HandleFunc("/api/v1/campus/feed/reports", verifiedFeed(handlers.HandleCampusFeedReports))
+	mux.HandleFunc("/api/v1/campus/feed/moderation/reports", verifiedFeed(handlers.HandleCampusFeedModerationReports))
+	mux.HandleFunc("/api/v1/campus/feed/moderation/action", verifiedFeed(handlers.HandleCampusFeedModerationAction))
 
 	// Signed server-to-server settlement callback from service_users central checkout outbox
 	mux.HandleFunc("/api/internal/payments/settled", handlers.HandleInternalPaymentSettled)

@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/modern_page_chrome.dart';
+import '../../../home/presentation/widgets/dashboard_helpers.dart';
 import 'chat_page.dart';
 import 'new_chat_page.dart';
 
-import '../../../../core/widgets/modern_page_chrome.dart';
 class ParentMessagingPage extends StatefulWidget {
   final bool isTab;
   const ParentMessagingPage({super.key, this.isTab = false});
@@ -15,51 +16,9 @@ class ParentMessagingPage extends StatefulWidget {
 }
 
 class _ParentMessagingPageState extends State<ParentMessagingPage> {
-  String _selectedCategory = 'Teachers';
+  String _selectedCategory = 'All';
   bool _loading = false;
-
-  List<Map<String, dynamic>> _threads = [
-    {
-      'id': 'msg-1',
-      'category': 'Teachers',
-      'name': 'Mrs. Grace',
-      'role': 'Mathematics Teacher',
-      'message': 'Sarah did great on her quiz today!',
-      'time': '10:30 AM',
-      'unread': 2,
-      'avatar': 'assets/images/photo09.jpeg',
-    },
-    {
-      'id': 'msg-2',
-      'category': 'Teachers',
-      'name': 'Mr. Johnson',
-      'role': 'History Teacher',
-      'message': 'Please review the attached project details.',
-      'time': 'Yesterday',
-      'unread': 0,
-      'avatar': 'assets/images/photo01.jpeg',
-    },
-    {
-      'id': 'msg-3',
-      'category': 'Admin',
-      'name': 'Bursary Desk',
-      'role': 'School Administration',
-      'message': 'Term 2 fee schedule is now available.',
-      'time': 'Mon',
-      'unread': 0,
-      'avatar': 'assets/images/photo11.jpeg',
-    },
-    {
-      'id': 'msg-4',
-      'category': 'Admissions',
-      'name': 'Admissions Office',
-      'role': 'Enrollment & Intake',
-      'message': 'New sibling transfer window opens next week.',
-      'time': 'Fri',
-      'unread': 0,
-      'avatar': 'assets/images/photo10.jpeg',
-    },
-  ];
+  List<Map<String, dynamic>> _threads = <Map<String, dynamic>>[];
 
   @override
   void initState() {
@@ -69,40 +28,130 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
     }
   }
 
+  String _classifyCategory(String role) {
+    final r = role.toLowerCase();
+    if (r.contains('teacher') || r.contains('tutor') || r.contains('faculty')) {
+      return 'Teachers';
+    }
+    if (r.contains('parent') || r.contains('guardian')) {
+      return 'Parents';
+    }
+    return 'Admin';
+  }
+
+  String _formatTime(String raw) {
+    final dt = DateTime.tryParse(raw)?.toLocal();
+    if (dt == null) return raw;
+    final now = DateTime.now();
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
+      return '$hh:$mm';
+    }
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[dt.month - 1]} ${dt.day}';
+  }
+
   Future<void> _loadMessages() async {
+    if (!mounted) return;
     setState(() => _loading = true);
     try {
-      final resp = await SuiteServices.instance.campus.getMessages();
-      final raw = resp['messages'] ?? resp['threads'] ?? resp['data'];
-      if (raw is List && raw.isNotEmpty && mounted) {
-        setState(() {
-          _threads = raw.map((e) {
-            final m = Map<String, dynamic>.from(e as Map);
-            return {
-              'id': (m['id'] ?? m['recipient_id'] ?? '').toString(),
-              'category': (m['category'] ?? 'Teachers').toString(),
-              'name': (m['sender_name'] ?? m['recipient_name'] ?? 'Staff')
-                  .toString(),
-              'role': (m['role'] ?? 'School Staff').toString(),
-              'message': (m['body'] ?? m['message'] ?? '').toString(),
-              'time': (m['created_at'] ?? m['time'] ?? '').toString(),
-              'unread': (m['unread_count'] as num?)?.toInt() ?? 0,
-              'avatar': 'assets/images/photo09.jpeg',
-            };
-          }).toList();
-        });
+      final resp =
+          await SuiteServices.instance.campus.getMessages(scope: 'direct');
+      final raw = extractMapList(resp, ['messages', 'threads', 'data']);
+      final myId = SessionContext.instance.userId.trim();
+      final myEmail = SessionContext.instance.email.trim().toLowerCase();
+
+      final Map<String, Map<String, dynamic>> grouped = {};
+      for (final m in raw) {
+        final senderId = (m['sender_id'] ?? '').toString().trim();
+        final senderEmail =
+            (m['sender_email'] ?? '').toString().trim().toLowerCase();
+        final senderName = (m['sender_name'] ?? 'Staff').toString().trim();
+        final senderRole =
+            (m['sender_role'] ?? m['role'] ?? 'School Staff').toString();
+
+        final recipientId = (m['recipient_id'] ?? '').toString().trim();
+        final recipientEmail =
+            (m['recipient_email'] ?? '').toString().trim().toLowerCase();
+        final recipientName =
+            (m['recipient_name'] ?? 'Recipient').toString().trim();
+
+        final isMe = m['is_me'] == true ||
+            (myId.isNotEmpty && senderId == myId) ||
+            (myEmail.isNotEmpty && senderEmail == myEmail);
+
+        final peerId = isMe ? recipientId : senderId;
+        final peerEmail = isMe ? recipientEmail : senderEmail;
+        final peerName = isMe
+            ? (recipientName.isNotEmpty ? recipientName : 'Recipient')
+            : (senderName.isNotEmpty ? senderName : 'Staff');
+        final peerRole = isMe ? 'School Contact' : senderRole;
+
+        final threadKey = peerEmail.isNotEmpty
+            ? peerEmail
+            : (peerId.isNotEmpty ? peerId : peerName.toLowerCase());
+
+        if (grouped.containsKey(threadKey)) {
+          continue; // GET returns newest first (DESC)
+        }
+
+        grouped[threadKey] = {
+          'peerId': peerId,
+          'peerEmail': peerEmail,
+          'category': _classifyCategory(peerRole),
+          'name': peerName,
+          'role': peerRole,
+          'message': (m['body'] ?? m['message'] ?? '').toString(),
+          'time': _formatTime(
+              (m['created_at'] ?? m['time'] ?? '').toString()),
+          'unread': 0,
+          'avatar': 'assets/images/photo09.jpeg',
+        };
       }
-    } catch (_) {}
-    if (mounted) setState(() => _loading = false);
+
+      if (!mounted) return;
+      setState(() {
+        _threads = grouped.values.toList();
+      });
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _openNewChat() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const NewChatPage()),
+    );
+    if (mounted && SessionContext.instance.isAuthenticated) {
+      _loadMessages();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final visible = _threads
-        .where((t) =>
-            t['category'].toString().toLowerCase() ==
-            _selectedCategory.toLowerCase())
-        .toList();
+    final visible = _selectedCategory == 'All'
+        ? _threads
+        : _threads
+            .where((t) =>
+                t['category'].toString().toLowerCase() ==
+                _selectedCategory.toLowerCase())
+            .toList();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
@@ -123,59 +172,111 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
             child: Row(
               children: [
+                Expanded(child: _buildTab('All')),
+                const SizedBox(width: 8),
                 Expanded(child: _buildTab('Teachers')),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
                 Expanded(child: _buildTab('Admin')),
-                const SizedBox(width: 12),
-                Expanded(child: _buildTab('Admissions')),
+                const SizedBox(width: 8),
+                Expanded(child: _buildTab('Parents')),
               ],
             ),
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: ListView.separated(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              itemCount: visible.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 16),
-              itemBuilder: (context, index) {
-                final t = visible[index];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(24),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ChatPage(
-                          contactName: t['name'] as String,
-                          contactRole: t['role'] as String,
-                          avatarPath: t['avatar'] as String,
-                          recipientId: t['id'] as String,
-                        ),
+            child: !_loading && visible.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 48,
+                            color: AppColors.darkBlue.withValues(alpha: 0.25),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No direct conversations yet.',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.darkBlue.withValues(alpha: 0.75),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Tap below to start a private conversation with a teacher or school administrator.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.darkBlue.withValues(alpha: 0.5),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: _openNewChat,
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: const Text('Start a conversation'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.skyBlue,
+                              foregroundColor: Colors.white,
+                              shape: const StadiumBorder(),
+                            ),
+                          ),
+                        ],
                       ),
-                    );
-                  },
-                  child: _buildChatRow(
-                    t['name'] as String,
-                    t['role'] as String,
-                    t['message'] as String,
-                    t['time'] as String,
-                    t['unread'] as int,
-                    t['avatar'] as String,
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _loadMessages,
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      itemCount: visible.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 16),
+                      itemBuilder: (context, index) {
+                        final t = visible[index];
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(24),
+                          onTap: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ChatPage(
+                                  contactName: t['name'] as String,
+                                  contactRole: t['role'] as String,
+                                  avatarPath: t['avatar'] as String,
+                                  recipientId: t['peerId'] as String,
+                                  recipientEmail: t['peerEmail'] as String,
+                                ),
+                              ),
+                            );
+                            if (mounted &&
+                                SessionContext.instance.isAuthenticated) {
+                              _loadMessages();
+                            }
+                          },
+                          child: _buildChatRow(
+                            t['name'] as String,
+                            t['role'] as String,
+                            t['message'] as String,
+                            t['time'] as String,
+                            t['unread'] as int,
+                            t['avatar'] as String,
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const NewChatPage()),
-          );
-        },
+        onPressed: _openNewChat,
         backgroundColor: AppColors.skyBlue,
         foregroundColor: Colors.white,
         elevation: 4,
@@ -198,7 +299,7 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                      color: AppColors.skyBlue.withOpacity(0.3),
+                      color: AppColors.skyBlue.withValues(alpha: 0.3),
                       blurRadius: 10,
                       offset: const Offset(0, 4))
                 ]
@@ -207,8 +308,9 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
         child: Text(
           title,
           style: TextStyle(
-            color:
-                isSelected ? Colors.white : AppColors.darkBlue.withOpacity(0.6),
+            color: isSelected
+                ? Colors.white
+                : AppColors.darkBlue.withValues(alpha: 0.6),
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
             fontSize: 13,
           ),
@@ -226,7 +328,7 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 10,
               offset: const Offset(0, 5))
         ],
@@ -242,11 +344,15 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(name,
-                        style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.darkBlue)),
+                    Expanded(
+                      child: Text(name,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.darkBlue)),
+                    ),
+                    const SizedBox(width: 8),
                     Text(time,
                         style: TextStyle(
                             fontSize: 12,
@@ -262,7 +368,7 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
                 Text(role,
                     style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.skyBlue.withOpacity(0.8),
+                        color: AppColors.skyBlue.withValues(alpha: 0.8),
                         fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
                 Row(
@@ -273,7 +379,7 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
                         style: TextStyle(
                             fontSize: 13,
                             color: AppColors.darkBlue
-                                .withOpacity(unreadCount > 0 ? 0.9 : 0.5),
+                                .withValues(alpha: unreadCount > 0 ? 0.9 : 0.5),
                             fontWeight: unreadCount > 0
                                 ? FontWeight.w600
                                 : FontWeight.normal),

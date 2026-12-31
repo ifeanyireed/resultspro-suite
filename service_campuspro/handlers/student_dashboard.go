@@ -643,28 +643,52 @@ func HandleStudentDashboard(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 
-	// 15. Notices & School Circulars
+	// 15. Notices & School Circulars (prefer unified campus_feed_posts, fallback to campus_notices_and_events)
 	noticesList := []map[string]string{}
-	noticeRows, nErr := db.DB.Query(`
-		SELECT title, COALESCE(category, 'GENERAL'), COALESCE(priority, 'NORMAL'), created_at
-		FROM campus_notices_and_events
-		WHERE tenant_id = ? AND status = 'PUBLISHED'
-		ORDER BY created_at DESC
+	feedRows, fErr := db.DB.Query(`
+		SELECT title, COALESCE(post_type, 'NOTICE'), CASE WHEN is_pinned THEN 'HIGH' ELSE 'NORMAL' END, created_at
+		FROM campus_feed_posts
+		WHERE tenant_id = ? AND status = 'PUBLISHED' AND audience IN ('ALL', 'STUDENTS') AND is_official = TRUE
+		ORDER BY is_pinned DESC, created_at DESC
 		LIMIT 5
 	`, tenantID)
-
-	if nErr == nil {
-		defer noticeRows.Close()
-		for noticeRows.Next() {
+	if fErr == nil {
+		defer feedRows.Close()
+		for feedRows.Next() {
 			var t, cat, prio string
 			var cAt time.Time
-			_ = noticeRows.Scan(&t, &cat, &prio, &cAt)
-			noticesList = append(noticesList, map[string]string{
-				"title":    t,
-				"category": cat,
-				"priority": prio,
-				"date":     cAt.Format("Jan 02"),
-			})
+			if err := feedRows.Scan(&t, &cat, &prio, &cAt); err == nil {
+				noticesList = append(noticesList, map[string]string{
+					"title":    t,
+					"category": cat,
+					"priority": prio,
+					"date":     cAt.Format("Jan 02"),
+				})
+			}
+		}
+	}
+	if len(noticesList) == 0 {
+		noticeRows, nErr := db.DB.Query(`
+			SELECT title, COALESCE(category, 'GENERAL'), COALESCE(priority, 'NORMAL'), created_at
+			FROM campus_notices_and_events
+			WHERE tenant_id = ? AND COALESCE(status, 'PUBLISHED') = 'PUBLISHED' AND COALESCE(audience, 'ALL') IN ('ALL', 'STUDENTS')
+			ORDER BY is_pinned DESC, created_at DESC
+			LIMIT 5
+		`, tenantID)
+		if nErr == nil {
+			defer noticeRows.Close()
+			for noticeRows.Next() {
+				var t, cat, prio string
+				var cAt time.Time
+				if err := noticeRows.Scan(&t, &cat, &prio, &cAt); err == nil {
+					noticesList = append(noticesList, map[string]string{
+						"title":    t,
+						"category": cat,
+						"priority": prio,
+						"date":     cAt.Format("Jan 02"),
+					})
+				}
+			}
 		}
 	}
 	if len(noticesList) == 0 {

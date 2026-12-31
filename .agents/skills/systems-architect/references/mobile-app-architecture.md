@@ -11,14 +11,15 @@ Standardized companion Flutter app (**ResultsPro** display name, bundle ID `ng.s
 2. **Typed Multi-App Service Clients (`core/services/`)**:
    - `SuiteEndpoints` defaults to production `https://resultspro-service-{users,campuspro,classroompro,resultspro,tutorspro,examspro}.vercel.app` (`*.onrender.com` is dev; overridable via `--dart-define={USERS,CAMPUS,CLASSROOM,RESULTS,TUTORS,EXAMS}_API_URL`).
    - `UsersService` -> `service_users` (`/api/v1/auth/*`, `/api/v1/auth/{update-profile,change-password,change-email,logout-all,sso-code}`, `/api/v1/auth/mfa/{setup,verify,disable,challenge}`, `/api/v1/account/{overview,subscriptions/cancel}`, `/intelligence/profile/{userId}`, `/api/v1/family/*`, `/api/v1/subscriptions/entitlements/check`, `/api/v1/subscriptions/limits`, `/api/v1/public/referrals/resolve`, `/api/v1/public/agents/onboard`, `/api/v1/agent/dashboard`, `/api/v1/agent/referral-code`, `/api/v1/agents/{id}/{portfolio,commissions,payout}`)
-   - `CampusService` -> `service_campuspro` (`/api/v1/campus/*`, attendance, homework, transport, clinic, library, exeat, fees)
+   - `CampusService` -> `service_campuspro` (`/api/v1/campus/*`, attendance, homework, transport, transport live GPS/trips/ping/boarding/activity, clinic, library, exeat, fees)
+   - `DriverLocationService` (`core/services/driver_location_service.dart`) -> Uber-style foreground/background GPS streaming via `geolocator: ^13.0.2` (Android foreground notification service + iOS background `location` updates, accuracy filtering `<= 100m`, `5s`/`15m` throttling + `30s` stationary heartbeat, immediate stop on trip end)
    - `ClassroomService` -> `service_classroompro` (`/api/content/*`, `/api/sync/push`, `/api/sync/status`, `/api/packs/*`)
    - `ResultsService` -> `service_resultspro` (results, report cards, scratch cards, AI marksheet OCR/audit)
    - `TutorsService` -> `service_tutorspro` (`/api/public/*`, `/api/tutor/*`, `/api/student/*`, `/api/parent/*`, `/api/school/*`, `/api/v1/tutor/onboarding`)
    - `ExamsService` -> `service_examspro` (standalone Student CBT, WAEC/JAMB/NECO/ICAN prep, coin economy, live battles, syllabus & study notes)
 3. **Tenant, Campus & Role Session Context (`core/session/session_context.dart`)**:
    - Hydrated from `service_users` JWT `tenants` claims (`tenant_id`, `campus_id`, `role`, `enabled_modules`, `avatar_url`).
-   - Supports 6 canonical roles (`Student`, `Parent`, `Teacher`, `Tutor`, `School Admin`, `Agent`) and multi-role / multi-tenant switching (`TenantMembership` deduplication & `switchTenant()`).
+   - Supports 8 canonical roles (`Student`, `Parent`, `Teacher`, `Tutor`, `School Admin`, `Agent`, `Driver`, `Assistant Driver`) and multi-role / multi-tenant switching (`TenantMembership` deduplication & `switchTenant()`). `SuiteRole.isBusCrew` is true only for `Driver` and `Assistant Driver`.
 4. **Entitlement & Module Gating (`core/entitlements/`)**:
    - `EntitlementService.resolveSubscribedModules()` pre-dashboard middleware queries tenant modules, tenant subscriptions, and `/api/v1/account/overview` before `DashboardPage` renders, gating tabs, quick actions, and bottom-nav modules dynamically (`CAMPUSPRO`, `CLASSROOMPRO`, `RESULTSPRO`, `TUTORSPRO`, `PUZZLEPRO`, `EXAMSPRO`).
 5. **Offline Sync (`core/offline/`)**:
@@ -49,10 +50,12 @@ Standardized companion Flutter app (**ResultsPro** display name, bundle ID `ng.s
 - `SCR-103` Timetable & Daily Schedule (`timetable_page.dart`)
 - `SCR-104` Attendance Rollcall & Clock-In (`attendance_register_page.dart`)
 - `SCR-105` Bursary & Fee Management (`fee_management_page.dart`)
-- `SCR-106` Transport & Bus Tracking (`transport_tracking_page.dart`)
+- `SCR-106` Transport & Live Bus Tracking (`transport_tracking_page.dart` — 5s Redis-backed `/api/v1/campus/transport/live` polling, smooth marker gliding & heading rotation, multi-ward route chips, live signal freshness pill, speed/ETA, ward boarding status banner)
 - `SCR-107` Messaging, Circulars & Admissions (`parent_messaging_page.dart`, `chat_page.dart`, `new_chat_page.dart`, `communication_center_page.dart`)
 - `SCR-108` Student Campus Services (`campus_services_page.dart` — clinic, hostel exeat, library reserve, facility reports)
 - `SCR-109` Staff, Events & School Settings (`staff_management_page.dart`, `events_management_page.dart`, `school_settings_page.dart`, `subscription_billing_page.dart`)
+- `SCR-110` Principal Fleet & Trip Activity Oversight (`principal_transport_activity_page.dart` + `AdminHomeView` summary card — 10s polling of `/api/v1/campus/transport/activity`, multi-bus `Live Fleet` map, active boarding progress bars, `Trip Activity` log & student boarding feed, trip detail sheet)
+- `SCR-111` Driver / Assistant Driver Trip Console & Boarding Check-In (`driver_home_view.dart` — `Start/End Trip`, Morning Pickup / Afternoon Dropoff toggle, Uber-style background GPS broadcasting via `DriverLocationService`, live speed/accuracy/pings telemetry, student `Boarded`/`Dropped Off`/`Absent` manifest check-in, today's trip log)
 
 ### `MOD-02`: ClassroomPRO — Learning, Offline Packs & Mastery (`service_classroompro`)
 - `SCR-201` My Learning & NERDC Curriculum (`my_learning_page.dart`)
@@ -95,6 +98,7 @@ Standardized companion Flutter app (**ResultsPro** display name, bundle ID `ng.s
 | **Student / Parent / Teacher / School Admin** *(Subscription-gated Modular Suite)* | Home | Exams *(2nd tab, gated by `EXAMSPRO`)* | Classroom | Tutors | Puzzle | Results |
 | **Agent** *(Field Agent Hub)* | Home | Schools | Ledger | Referral | Onboard | — |
 | **Tutor** *(Independent Tutor)* | Home | Sessions (`SCR-404`) | Calendar (`SCR-406`) | Earnings (`SCR-407`) | Messages (`SCR-107`) | — |
+| **Driver / Assistant Driver** *(Bus Crew)* | Trip (`SCR-111`) | Riders (`SCR-111`) | Activity (`SCR-111`) | — | — | — |
 
 ---
 
@@ -104,4 +108,4 @@ Standardized companion Flutter app (**ResultsPro** display name, bundle ID `ng.s
   - `.github/workflows/mobile-apk.yml`: Builds release Android APK on Flutter `3.27.4` (`dev` / `main` pushes touching `scholars_ng/mobile_app/**`).
   - `codemagic.yaml`: `android-apk-dev` (Flutter `3.27.4`) and `ios-testflight` (bundle ID `ng.scholars.app`, Flutter `stable`, runs `flutter precache --ios`, `flutter pub get`, and `flutter build ios --release --config-only --no-codesign` before `pod install`, `xcode-project use-profiles`, `flutter build ipa --release`, and `submit_to_testflight: true`).
 - **Git Hygiene**: Generated iOS/Flutter files (`ios/Flutter/Generated.xcconfig`, `ios/Pods/`, `ios/.symlinks/`, `ios/Flutter/ephemeral/`, `ios/Runner/GeneratedPluginRegistrant.*`, `.dart_tool/`, `.flutter-plugins*`) and Apple signing files (`*.p8`, `*.p12`, `*.mobileprovision`) are untracked/gitignored so CI regenerates them cleanly.
-- **Automated Tests (`test/`)**: Includes `test/dashboard_rework_test.dart` (18 widget tests covering all 6 roles, `FloatingAmbientOrbs`, `SplashPage`, `TransportTrackingPage` Google Maps, `ModernSubpageAppBar`, and ResultsPro branding), `test/exams_pro_phase1_test.dart` (ExamsPRO 4-tab hub, Battle Mode E2E, 4-step Quiz Setup, Analytics welcome tab, Buy Coins redirect, subscription-gated `Exams` 2nd bottom tab), `test/profile_account_test.dart` (4-tab `/account` parity, 20-character avatar picker, MFA/account `UsersService` routes), `test/exams_offline_pack_test.dart` (`SqliteOfflineStore` v3 CRUD, `ExamsOfflineSyncEngine`, ClassroomPRO isolation, offline CBT fallback & answer queueing), plus `core_phase1_test.dart`, `phase2_wiring_test.dart`, `phase3_4_test.dart`, `onboarding_test.dart`, and `widget_test.dart`.
+- **Automated Tests (`test/`)**: Includes `test/dashboard_rework_test.dart` (18 widget tests covering all core roles, `FloatingAmbientOrbs`, `SplashPage`, `TransportTrackingPage` Google Maps, `ModernSubpageAppBar`, and ResultsPro branding), `test/transport_tracking_test.dart` (`SuiteRole.isBusCrew`, `DriverLocationService` accuracy filter/throttling/stop, `Driver`/`Assistant Driver` 3-tab Trip Console, `PrincipalTransportActivityPage` KPIs/map/activity tabs, `AdminHomeView` Fleet & Trip Activity card), `test/exams_pro_phase1_test.dart` (ExamsPRO 4-tab hub, Battle Mode E2E, 4-step Quiz Setup, Analytics welcome tab, Buy Coins redirect, subscription-gated `Exams` 2nd bottom tab), `test/profile_account_test.dart` (4-tab `/account` parity, 20-character avatar picker, MFA/account `UsersService` routes), `test/exams_offline_pack_test.dart` (`SqliteOfflineStore` v3 CRUD, `ExamsOfflineSyncEngine`, ClassroomPRO isolation, offline CBT fallback & answer queueing), plus `core_phase1_test.dart`, `phase2_wiring_test.dart`, `phase3_4_test.dart`, `onboarding_test.dart`, and `widget_test.dart`.
