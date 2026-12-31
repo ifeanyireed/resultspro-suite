@@ -877,12 +877,12 @@ func HandleCampusNotices(w http.ResponseWriter, r *http.Request) {
 		JSONError(w, http.StatusBadRequest, "Tenant context required")
 		return
 	}
-	seedTenantOperationalDataIfEmpty(tenantID)
 
 	switch r.Method {
 	case http.MethodGet:
+		seedTenantOperationalDataIfEmpty(tenantID)
 		rows, err := db.DB.Query(`
-			SELECT id, tenant_id, title, COALESCE(category, 'NOTICE'), COALESCE(audience, 'ALL'), COALESCE(event_date, ''), COALESCE(event_time, ''), COALESCE(location, ''), content, COALESCE(author_name, 'Administration'), is_pinned
+			SELECT id, tenant_id, title, COALESCE(category, 'NOTICE'), COALESCE(audience, 'ALL'), COALESCE(event_date, ''), COALESCE(event_time, ''), COALESCE(location, ''), COALESCE(NULLIF(content, ''), COALESCE(body, '')), COALESCE(author_name, 'Administration'), is_pinned, COALESCE(created_at, CURRENT_TIMESTAMP)
 			FROM campus_notices_and_events WHERE tenant_id = ? ORDER BY is_pinned DESC, created_at DESC`, tenantID)
 		if err != nil {
 			JSONError(w, http.StatusInternalServerError, "Failed to load notices")
@@ -894,7 +894,8 @@ func HandleCampusNotices(w http.ResponseWriter, r *http.Request) {
 		for rows.Next() {
 			var id, tID, title, cat, aud, date, tm, loc, content, author string
 			var pinned bool
-			if err := rows.Scan(&id, &tID, &title, &cat, &aud, &date, &tm, &loc, &content, &author, &pinned); err == nil {
+			var createdAt time.Time
+			if err := rows.Scan(&id, &tID, &title, &cat, &aud, &date, &tm, &loc, &content, &author, &pinned, &createdAt); err == nil {
 				items = append(items, map[string]interface{}{
 					"id":          id,
 					"tenant_id":   tID,
@@ -907,12 +908,17 @@ func HandleCampusNotices(w http.ResponseWriter, r *http.Request) {
 					"content":     content,
 					"author_name": author,
 					"is_pinned":   pinned,
+					"created_at":  createdAt.UTC().Format(time.RFC3339),
 				})
 			}
 		}
 		JSONResponse(w, http.StatusOK, items)
 
 	case http.MethodPost:
+		if !middleware.IsCampusStaffOrAdminRole(middleware.GetUserRoles(r)) {
+			JSONError(w, http.StatusForbidden, "Forbidden: staff or admin role required to publish notices")
+			return
+		}
 		var input struct {
 			Title      string `json:"title"`
 			Category   string `json:"category"`
@@ -924,25 +930,71 @@ func HandleCampusNotices(w http.ResponseWriter, r *http.Request) {
 			AuthorName string `json:"author_name"`
 			IsPinned   bool   `json:"is_pinned"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Title == "" {
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || strings.TrimSpace(input.Title) == "" {
 			JSONError(w, http.StatusBadRequest, "title is required")
 			return
 		}
+		seedTenantOperationalDataIfEmpty(tenantID)
 		id := uuid.New().String()
+		authorName := strings.TrimSpace(input.AuthorName)
+		if authorName == "" {
+			authorName, _, _ = resolveAuthorIdentity(r, tenantID, middleware.GetUserID(r), middleware.GetUserRoles(r))
+		}
+		cat := strings.TrimSpace(input.Category)
+		if cat == "" {
+			cat = "NOTICE"
+		}
+		aud := normalizeFeedAudience(input.Audience, true)
 		_, err := db.DB.Exec(`
 			INSERT INTO campus_notices_and_events (id, tenant_id, title, category, audience, event_date, event_time, location, content, author_name, is_pinned)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, tenantID, input.Title, input.Category, input.Audience, input.EventDate, input.EventTime, input.Location, input.Content, input.AuthorName, input.IsPinned,
+			id, tenantID, strings.TrimSpace(input.Title), cat, aud, strings.TrimSpace(input.EventDate), strings.TrimSpace(input.EventTime), strings.TrimSpace(input.Location), strings.TrimSpace(input.Content), authorName, input.IsPinned,
 		)
 		if err != nil {
 			JSONError(w, http.StatusInternalServerError, "Failed to publish notice")
 			return
 		}
+		// Mirror official notice into Campus Social Feed
+		feedType := "NOTICE"
+		rsvpEnabled := false
+		if strings.EqualFold(cat, "EVENT") {
+			feedType = "EVENT"
+			rsvpEnabled = true
+		}
+		_, _ = db.DB.Exec(`
+			INSERT INTO campus_feed_posts (
+				id, tenant_id, author_user_id, author_name, author_role,
+				post_type, audience, is_official, is_pinned, is_public_website,
+				title, body, media_json, event_date, event_time, location, rsvp_enabled, comments_enabled, status
+			) VALUES (?, ?, ?, ?, ?, ?, ?, TRUE, ?, FALSE, ?, ?, '[]', ?, ?, ?, ?, TRUE, 'PUBLISHED')
+		`, id, tenantID, middleware.GetUserID(r), authorName, middleware.CanonicalFeedRole(middleware.GetUserRoles(r)),
+			feedType, aud, input.IsPinned, strings.TrimSpace(input.Title), strings.TrimSpace(input.Content),
+			strings.TrimSpace(input.EventDate), strings.TrimSpace(input.EventTime), strings.TrimSpace(input.Location), rsvpEnabled)
+
+		noticeBody := strings.TrimSpace(input.Content)
+		if noticeBody == "" {
+			noticeBody = strings.TrimSpace(input.Title)
+		}
+		dispatchCampusPushAsync(tenantID, CampusPushRequest{
+			Roles:         rolesForNoticeAudience(aud),
+			Title:         strings.TrimSpace(input.Title),
+			Body:          noticeBody,
+			Route:         "community",
+			Type:          "campus_notice",
+			ReferenceID:   id,
+			ExcludeUserID: middleware.GetUserID(r),
+		})
 		JSONResponse(w, http.StatusCreated, map[string]interface{}{"id": id, "message": "Notice published"})
 
 	case http.MethodDelete:
+		if !middleware.IsCampusStaffOrAdminRole(middleware.GetUserRoles(r)) {
+			JSONError(w, http.StatusForbidden, "Forbidden: staff or admin role required to delete notices")
+			return
+		}
 		id := r.URL.Query().Get("id")
 		_, _ = db.DB.Exec("DELETE FROM campus_notices_and_events WHERE id = ? AND tenant_id = ?", id, tenantID)
+		_, _ = db.DB.Exec("UPDATE campus_feed_posts SET status = 'REMOVED', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tenant_id = ?", id, tenantID)
+		invalidatePublicFeedCache(r.Context(), tenantID)
 		JSONResponse(w, http.StatusOK, map[string]string{"message": "Notice deleted"})
 
 	default:
@@ -958,15 +1010,44 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 	}
 	seedTenantOperationalDataIfEmpty(tenantID)
 
+	authUserID := middleware.GetUserID(r)
+	authEmail := middleware.GetUserEmail(r)
+	authRoles := middleware.GetUserRoles(r)
+	callerStaffID, callerStaffName := resolveCallerStaffIdentity(tenantID, authEmail)
+
 	switch r.Method {
 	case http.MethodGet:
 		channelFilter := strings.TrimSpace(r.URL.Query().Get("channel"))
 		groupFilter := strings.TrimSpace(r.URL.Query().Get("recipient_group"))
 		search := strings.TrimSpace(r.URL.Query().Get("search"))
+		scope := strings.TrimSpace(r.URL.Query().Get("scope"))
+		peerID := strings.TrimSpace(r.URL.Query().Get("peer_id"))
+		peerEmail := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("peer_email")))
+		order := strings.TrimSpace(r.URL.Query().Get("order"))
+
+		if peerID != "" && peerEmail == "" {
+			resolvedEmail, _ := resolveStaffContactByID(tenantID, peerID)
+			if resolvedEmail != "" {
+				peerEmail = resolvedEmail
+			}
+		}
+
+		myIDs := make([]string, 0, 2)
+		if authUserID != "" {
+			myIDs = append(myIDs, authUserID)
+		}
+		if callerStaffID != "" && callerStaffID != authUserID {
+			myIDs = append(myIDs, callerStaffID)
+		}
+		peerIDs := make([]string, 0, 1)
+		if peerID != "" {
+			peerIDs = append(peerIDs, peerID)
+		}
+		hasPeerFilter := peerID != "" || peerEmail != ""
 
 		query := `
-			SELECT id, tenant_id, COALESCE(sender_id, ''), sender_name, COALESCE(sender_role, 'admin'),
-			       COALESCE(recipient_group, 'ALL_PARENTS'), COALESCE(recipient_id, ''), COALESCE(recipient_name, ''),
+			SELECT id, tenant_id, COALESCE(sender_id, ''), COALESCE(sender_email, ''), sender_name, COALESCE(sender_role, 'admin'),
+			       COALESCE(recipient_group, 'ALL_PARENTS'), COALESCE(recipient_id, ''), COALESCE(recipient_email, ''), COALESCE(recipient_name, ''),
 			       COALESCE(channel, 'IN_APP'), subject, COALESCE(body, message, ''),
 			       COALESCE(delivery_status, 'DELIVERED'), read_count, COALESCE(created_at, sent_at, CURRENT_TIMESTAMP)
 			FROM campus_messages WHERE tenant_id = ?`
@@ -986,7 +1067,11 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 			args = append(args, searchPattern, searchPattern, searchPattern, searchPattern)
 		}
 
-		query += ` ORDER BY created_at DESC`
+		if strings.EqualFold(order, "asc") {
+			query += ` ORDER BY created_at ASC`
+		} else {
+			query += ` ORDER BY created_at DESC`
+		}
 
 		rows, err := db.DB.Query(query, args...)
 		if err != nil {
@@ -997,24 +1082,38 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 
 		list := []map[string]interface{}{}
 		for rows.Next() {
-			var id, tID, senderID, sender, role, group, recipientID, recipientName, chanType, subj, body, status string
+			var id, tID, senderID, senderEmail, sender, role, group, recipientID, recipientEmail, recipientName, chanType, subj, body, status string
 			var reads int
 			var created time.Time
-			if err := rows.Scan(&id, &tID, &senderID, &sender, &role, &group, &recipientID, &recipientName, &chanType, &subj, &body, &status, &reads, &created); err == nil {
+			if err := rows.Scan(&id, &tID, &senderID, &senderEmail, &sender, &role, &group, &recipientID, &recipientEmail, &recipientName, &chanType, &subj, &body, &status, &reads, &created); err == nil {
+				direct := isDirectMessage(group, recipientID, recipientEmail)
+				senderMatches := matchesMessageIdentity(senderID, senderEmail, myIDs, authEmail)
+				recipientMatches := matchesMessageIdentity(recipientID, recipientEmail, myIDs, authEmail)
+				matchesPeer := false
+				if hasPeerFilter {
+					matchesPeer = matchesMessageIdentity(senderID, senderEmail, peerIDs, peerEmail) ||
+						matchesMessageIdentity(recipientID, recipientEmail, peerIDs, peerEmail)
+				}
+				if !shouldIncludeMessageForCaller(scope, direct, senderMatches, recipientMatches, matchesPeer, hasPeerFilter) {
+					continue
+				}
 				list = append(list, map[string]interface{}{
 					"id":              id,
 					"tenant_id":       tID,
 					"sender_id":       senderID,
+					"sender_email":    senderEmail,
 					"sender_name":     sender,
 					"sender_role":     role,
 					"recipient_group": group,
 					"recipient_id":    recipientID,
+					"recipient_email": recipientEmail,
 					"recipient_name":  recipientName,
 					"channel":         chanType,
 					"subject":         subj,
 					"body":            body,
 					"delivery_status": status,
 					"read_count":      reads,
+					"is_me":           senderMatches,
 					"created_at":      created.Format(time.RFC3339),
 				})
 			}
@@ -1024,10 +1123,12 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPost:
 		var input struct {
 			SenderID       string `json:"sender_id"`
+			SenderEmail    string `json:"sender_email"`
 			SenderName     string `json:"sender_name"`
 			SenderRole     string `json:"sender_role"`
 			RecipientGroup string `json:"recipient_group"`
 			RecipientID    string `json:"recipient_id"`
+			RecipientEmail string `json:"recipient_email"`
 			RecipientName  string `json:"recipient_name"`
 			Channel        string `json:"channel"`
 			Subject        string `json:"subject"`
@@ -1035,22 +1136,59 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 			DeliveryStatus string `json:"delivery_status"`
 			ReadCount      int    `json:"read_count"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Body == "" {
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || strings.TrimSpace(input.Body) == "" {
 			JSONError(w, http.StatusBadRequest, "body is required")
 			return
 		}
-		if input.Subject == "" {
-			input.Subject = "Campus Notice"
+		input.Body = strings.TrimSpace(input.Body)
+		if authUserID != "" {
+			input.SenderID = authUserID
 		}
-		if input.SenderName == "" {
-			input.SenderName = "School Administration"
+		if authEmail != "" {
+			input.SenderEmail = authEmail
 		}
-		if input.SenderRole == "" {
-			input.SenderRole = "admin"
+		if strings.TrimSpace(input.SenderName) == "" {
+			if callerStaffName != "" {
+				input.SenderName = callerStaffName
+			} else if authEmail != "" {
+				input.SenderEmail = authEmail
+				input.SenderName = authEmail
+			} else {
+				input.SenderName = "School Administration"
+			}
 		}
-		if input.RecipientGroup == "" {
-			input.RecipientGroup = "ALL_PARENTS"
+		if strings.TrimSpace(input.SenderRole) == "" {
+			if len(authRoles) > 0 {
+				input.SenderRole = authRoles[0]
+			} else {
+				input.SenderRole = "admin"
+			}
 		}
+
+		direct := isDirectMessage(input.RecipientGroup, input.RecipientID, input.RecipientEmail)
+		if direct {
+			input.RecipientGroup = "DIRECT"
+			if strings.TrimSpace(input.Subject) == "" {
+				input.Subject = "Direct Message"
+			}
+			if strings.TrimSpace(input.RecipientEmail) == "" && strings.TrimSpace(input.RecipientID) != "" {
+				resolvedEmail, resolvedName := resolveStaffContactByID(tenantID, input.RecipientID)
+				if resolvedEmail != "" {
+					input.RecipientEmail = resolvedEmail
+				}
+				if strings.TrimSpace(input.RecipientName) == "" && resolvedName != "" {
+					input.RecipientName = resolvedName
+				}
+			}
+		} else {
+			if strings.TrimSpace(input.Subject) == "" {
+				input.Subject = "Campus Notice"
+			}
+			if strings.TrimSpace(input.RecipientGroup) == "" {
+				input.RecipientGroup = "ALL_PARENTS"
+			}
+		}
+
 		if input.Channel == "" {
 			input.Channel = "IN_APP"
 		}
@@ -1062,15 +1200,54 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 		}
 		id := uuid.New().String()
 		_, err := db.DB.Exec(`
-			INSERT INTO campus_messages (id, tenant_id, sender_id, sender_name, sender_role, recipient_group, recipient_id, recipient_name, channel, subject, body, message, delivery_status, read_count, created_at, sent_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-			id, tenantID, input.SenderID, input.SenderName, input.SenderRole, input.RecipientGroup, input.RecipientID, input.RecipientName, input.Channel, input.Subject, input.Body, input.Body, input.DeliveryStatus, input.ReadCount,
+			INSERT INTO campus_messages (id, tenant_id, sender_id, sender_email, sender_name, sender_role, recipient_group, recipient_id, recipient_email, recipient_name, channel, subject, body, message, delivery_status, read_count, created_at, sent_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+			id, tenantID, input.SenderID, strings.ToLower(strings.TrimSpace(input.SenderEmail)), input.SenderName, input.SenderRole, input.RecipientGroup, input.RecipientID, strings.ToLower(strings.TrimSpace(input.RecipientEmail)), input.RecipientName, input.Channel, input.Subject, input.Body, input.Body, input.DeliveryStatus, input.ReadCount,
 		)
 		if err != nil {
 			JSONError(w, http.StatusInternalServerError, "Failed to dispatch message")
 			return
 		}
-		JSONResponse(w, http.StatusCreated, map[string]interface{}{"id": id, "message": "Broadcast message dispatched"})
+		if direct {
+			var targetIDs, targetEmails []string
+			if strings.TrimSpace(input.RecipientID) != "" {
+				targetIDs = []string{strings.TrimSpace(input.RecipientID)}
+			}
+			if strings.TrimSpace(input.RecipientEmail) != "" {
+				targetEmails = []string{strings.ToLower(strings.TrimSpace(input.RecipientEmail))}
+			}
+			dispatchCampusPushAsync(tenantID, CampusPushRequest{
+				UserIDs:       targetIDs,
+				Emails:        targetEmails,
+				Title:         "New message from " + input.SenderName,
+				Body:          input.Body,
+				Route:         "messaging",
+				Type:          "direct_message",
+				ReferenceID:   id,
+				ExcludeUserID: authUserID,
+			})
+		} else {
+			dispatchCampusPushAsync(tenantID, CampusPushRequest{
+				Roles:         rolesForMessageGroup(input.RecipientGroup),
+				Title:         input.Subject,
+				Body:          input.Body,
+				Route:         "notifications",
+				Type:          "campus_broadcast",
+				ReferenceID:   id,
+				ExcludeUserID: authUserID,
+			})
+		}
+		JSONResponse(w, http.StatusCreated, map[string]interface{}{
+			"id":              id,
+			"sender_id":       input.SenderID,
+			"sender_email":    strings.ToLower(strings.TrimSpace(input.SenderEmail)),
+			"sender_name":     input.SenderName,
+			"recipient_id":    input.RecipientID,
+			"recipient_email": strings.ToLower(strings.TrimSpace(input.RecipientEmail)),
+			"recipient_group": input.RecipientGroup,
+			"created_at":      time.Now().UTC().Format(time.RFC3339),
+			"message":         "Broadcast message dispatched",
+		})
 
 	case http.MethodPatch, http.MethodPut:
 		var input struct {

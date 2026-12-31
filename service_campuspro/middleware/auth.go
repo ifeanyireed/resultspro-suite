@@ -15,7 +15,14 @@ import (
 	"service_campuspro.resultspro.ng/config"
 )
 
-const UserContextKey contextKey = "current_user_id"
+const (
+	UserContextKey           contextKey = "current_user_id"
+	UserRolesContextKey      contextKey = "current_user_roles"
+	UserEmailContextKey      contextKey = "current_user_email"
+	UserNameContextKey       contextKey = "current_user_name"
+	UserAvatarContextKey     contextKey = "current_user_avatar"
+	TenantVerifiedContextKey contextKey = "current_tenant_verified"
+)
 
 // GetUserID extracts the authenticated user ID from context.
 func GetUserID(r *http.Request) string {
@@ -23,6 +30,163 @@ func GetUserID(r *http.Request) string {
 		return val
 	}
 	return ""
+}
+
+// GetUserRoles extracts the deduplicated, lowercased role list from context.
+func GetUserRoles(r *http.Request) []string {
+	if val, ok := r.Context().Value(UserRolesContextKey).([]string); ok {
+		return val
+	}
+	return nil
+}
+
+// GetUserEmail extracts the authenticated user email from context.
+func GetUserEmail(r *http.Request) string {
+	if val, ok := r.Context().Value(UserEmailContextKey).(string); ok {
+		return val
+	}
+	return ""
+}
+
+// GetUserName extracts the authenticated user's display name from context.
+func GetUserName(r *http.Request) string {
+	if val, ok := r.Context().Value(UserNameContextKey).(string); ok {
+		return val
+	}
+	return ""
+}
+
+// GetUserAvatar extracts the authenticated user's avatar URL from context.
+func GetUserAvatar(r *http.Request) string {
+	if val, ok := r.Context().Value(UserAvatarContextKey).(string); ok {
+		return val
+	}
+	return ""
+}
+
+// IsVerifiedTenantMember returns true when the JWT explicitly carried a matching tenant claim (or platform admin).
+func IsVerifiedTenantMember(r *http.Request) bool {
+	if val, ok := r.Context().Value(TenantVerifiedContextKey).(bool); ok {
+		return val
+	}
+	return false
+}
+
+// normalizeRoleKey lowercases and trims a role string for consistent comparison.
+func normalizeRoleKey(role string) string {
+	return strings.ToLower(strings.TrimSpace(role))
+}
+
+// IsTransportCrewRole returns true ONLY for bus driver / assistant driver / attendant roles.
+func IsTransportCrewRole(roles []string) bool {
+	for _, r := range roles {
+		switch normalizeRoleKey(r) {
+		case "driver", "bus_driver", "bus driver",
+			"assistant_driver", "ass_driver", "assistant-driver",
+			"assistant driver", "ass driver",
+			"bus_attendant", "bus attendant", "attendant":
+			return true
+		}
+	}
+	return false
+}
+
+// IsPrincipalOrAdminRole returns true for school admin / principal / platform admin roles.
+func IsPrincipalOrAdminRole(roles []string) bool {
+	for _, r := range roles {
+		switch normalizeRoleKey(r) {
+		case "admin", "school_admin", "school admin",
+			"tenant-admin", "tenant_admin",
+			"principal", "super-admin", "platform-admin":
+			return true
+		}
+	}
+	return false
+}
+
+// IsCampusStaffOrAdminRole returns true for school admin, principal, teacher, and campus staff roles.
+func IsCampusStaffOrAdminRole(roles []string) bool {
+	if IsPrincipalOrAdminRole(roles) {
+		return true
+	}
+	for _, r := range roles {
+		switch normalizeRoleKey(r) {
+		case "teacher", "staff", "form_teacher", "hod", "head_of_department", "registrar", "bursar":
+			return true
+		}
+	}
+	return false
+}
+
+// CanonicalFeedRole maps JWT roles to a single canonical display role for campus feed posts/comments.
+func CanonicalFeedRole(roles []string) string {
+	if IsPrincipalOrAdminRole(roles) {
+		return "admin"
+	}
+	if IsCampusStaffOrAdminRole(roles) {
+		return "teacher"
+	}
+	for _, r := range roles {
+		switch normalizeRoleKey(r) {
+		case "parent", "guardian":
+			return "parent"
+		}
+	}
+	return "student"
+}
+
+func extractRolesFromClaims(claims map[string]interface{}, requestedTenantID string) []string {
+	seen := make(map[string]bool)
+	var out []string
+	add := func(raw string) {
+		norm := normalizeRoleKey(raw)
+		if norm != "" && !seen[norm] {
+			seen[norm] = true
+			out = append(out, norm)
+		}
+	}
+
+	if rolesSlice, ok := claims["roles"].([]interface{}); ok {
+		for _, item := range rolesSlice {
+			if s, ok := item.(string); ok {
+				add(s)
+			}
+		}
+	}
+	if singleRole, ok := claims["role"].(string); ok {
+		add(singleRole)
+	}
+
+	if tenantsMap, ok := claims["tenants"].(map[string]interface{}); ok && len(tenantsMap) > 0 {
+		canonicalReq := ""
+		if requestedTenantID != "" {
+			canonicalReq = ResolveCanonicalTenantID(requestedTenantID)
+		}
+		for k, v := range tenantsMap {
+			entry, ok := v.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			matches := canonicalReq == "" || ResolveCanonicalTenantID(k) == canonicalReq
+			if !matches {
+				if idStr, ok := entry["id"].(string); ok && strings.TrimSpace(idStr) != "" {
+					matches = ResolveCanonicalTenantID(idStr) == canonicalReq
+				}
+			}
+			if !matches {
+				if slugStr, ok := entry["slug"].(string); ok && strings.TrimSpace(slugStr) != "" {
+					matches = ResolveCanonicalTenantID(slugStr) == canonicalReq
+				}
+			}
+			if matches {
+				if roleStr, ok := entry["role"].(string); ok {
+					add(roleStr)
+				}
+			}
+		}
+	}
+
+	return out
 }
 
 func extractAccessToken(r *http.Request) string {
@@ -114,9 +278,12 @@ func isPlatformAdmin(claims map[string]interface{}) bool {
 	return false
 }
 
-func userAuthorizedForTenant(claims map[string]interface{}, requestedTenantID string) bool {
-	if requestedTenantID == "" || isPlatformAdmin(claims) {
-		return true
+func checkTenantAuthorization(claims map[string]interface{}, requestedTenantID string) (allowed bool, explicitlyVerified bool) {
+	if isPlatformAdmin(claims) {
+		return true, true
+	}
+	if requestedTenantID == "" {
+		return true, false
 	}
 
 	canonicalReq := ResolveCanonicalTenantID(requestedTenantID)
@@ -125,7 +292,7 @@ func userAuthorizedForTenant(claims map[string]interface{}, requestedTenantID st
 	if tid, ok := claims["tenant_id"].(string); ok && strings.TrimSpace(tid) != "" {
 		hasTenantClaim = true
 		if ResolveCanonicalTenantID(tid) == canonicalReq {
-			return true
+			return true, true
 		}
 	}
 
@@ -133,17 +300,17 @@ func userAuthorizedForTenant(claims map[string]interface{}, requestedTenantID st
 		hasTenantClaim = true
 		for k, v := range tenantsMap {
 			if ResolveCanonicalTenantID(k) == canonicalReq {
-				return true
+				return true, true
 			}
 			if entry, ok := v.(map[string]interface{}); ok {
 				if idStr, ok := entry["id"].(string); ok && strings.TrimSpace(idStr) != "" {
 					if ResolveCanonicalTenantID(idStr) == canonicalReq {
-						return true
+						return true, true
 					}
 				}
 				if slugStr, ok := entry["slug"].(string); ok && strings.TrimSpace(slugStr) != "" {
 					if ResolveCanonicalTenantID(slugStr) == canonicalReq {
-						return true
+						return true, true
 					}
 				}
 			}
@@ -151,7 +318,37 @@ func userAuthorizedForTenant(claims map[string]interface{}, requestedTenantID st
 	}
 
 	// If the JWT carries explicit tenant claims and none match the requested tenant, deny access.
-	return !hasTenantClaim
+	if hasTenantClaim {
+		return false, false
+	}
+	// Preserve legacy non-feed route compatibility when JWT has no tenant claims, but mark as unverified.
+	return true, false
+}
+
+func userAuthorizedForTenant(claims map[string]interface{}, requestedTenantID string) bool {
+	allowed, _ := checkTenantAuthorization(claims, requestedTenantID)
+	return allowed
+}
+
+func extractDisplayNameFromClaims(claims map[string]interface{}, email string) string {
+	for _, key := range []string{"full_name", "name"} {
+		if val, ok := claims[key].(string); ok && strings.TrimSpace(val) != "" {
+			return strings.TrimSpace(val)
+		}
+	}
+	if idx := strings.Index(email, "@"); idx > 0 {
+		return email[:idx]
+	}
+	return ""
+}
+
+func extractAvatarFromClaims(claims map[string]interface{}) string {
+	for _, key := range []string{"avatar_url", "avatarUrl"} {
+		if val, ok := claims[key].(string); ok && strings.TrimSpace(val) != "" {
+			return strings.TrimSpace(val)
+		}
+	}
+	return ""
 }
 
 func writeJSONError(w http.ResponseWriter, status int, msg string) {
@@ -180,13 +377,40 @@ func RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		requestedTenant := GetTenantID(r)
-		if !userAuthorizedForTenant(claims, requestedTenant) {
+		allowed, explicitlyVerified := checkTenantAuthorization(claims, requestedTenant)
+		if !allowed {
 			writeJSONError(w, http.StatusForbidden, "Forbidden: user does not belong to requested tenant")
 			return
 		}
 
 		sub, _ := claims["sub"].(string)
+		emailRaw, _ := claims["email"].(string)
+		email := strings.ToLower(strings.TrimSpace(emailRaw))
+		roles := extractRolesFromClaims(claims, requestedTenant)
+		userName := extractDisplayNameFromClaims(claims, email)
+		avatarURL := extractAvatarFromClaims(claims)
+
 		ctx := context.WithValue(r.Context(), UserContextKey, strings.TrimSpace(sub))
+		ctx = context.WithValue(ctx, UserRolesContextKey, roles)
+		ctx = context.WithValue(ctx, UserEmailContextKey, email)
+		ctx = context.WithValue(ctx, UserNameContextKey, userName)
+		ctx = context.WithValue(ctx, UserAvatarContextKey, avatarURL)
+		ctx = context.WithValue(ctx, TenantVerifiedContextKey, explicitlyVerified)
 		next(w, r.WithContext(ctx))
+	}
+}
+
+// RequireVerifiedTenantMember fails closed when the caller does not have an explicit tenant membership claim.
+func RequireVerifiedTenantMember(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if strings.TrimSpace(GetTenantID(r)) == "" {
+			writeJSONError(w, http.StatusBadRequest, "Tenant context required")
+			return
+		}
+		if !IsVerifiedTenantMember(r) {
+			writeJSONError(w, http.StatusForbidden, "Forbidden: verified tenant membership required")
+			return
+		}
+		next(w, r)
 	}
 }

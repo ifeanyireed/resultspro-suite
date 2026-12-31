@@ -623,6 +623,21 @@ func HandleCampusAttendanceClock(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		if strings.EqualFold(prof.PersonType, "STUDENT") {
+			parentEmails, parentUserIDs := resolveStudentParentContacts(tenantID, prof.PersonID, prof.PersonName)
+			if len(parentEmails) > 0 || len(parentUserIDs) > 0 {
+				dispatchCampusPushAsync(tenantID, CampusPushRequest{
+					UserIDs:     parentUserIDs,
+					Emails:      parentEmails,
+					Title:       fmt.Sprintf("%s arrived at school", prof.PersonName),
+					Body:        fmt.Sprintf("Checked in at %s at %s (%s).", terminal, nowTime, status),
+					Route:       "notifications",
+					Type:        "student_arrived",
+					ReferenceID: logID,
+				})
+			}
+		}
+
 		JSONResponse(w, http.StatusOK, map[string]interface{}{
 			"action":      "CLOCK_IN",
 			"person_name": prof.PersonName,
@@ -643,6 +658,21 @@ func HandleCampusAttendanceClock(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			JSONError(w, http.StatusInternalServerError, "Failed to register clock-out")
 			return
+		}
+
+		if strings.EqualFold(prof.PersonType, "STUDENT") {
+			parentEmails, parentUserIDs := resolveStudentParentContacts(tenantID, prof.PersonID, prof.PersonName)
+			if len(parentEmails) > 0 || len(parentUserIDs) > 0 {
+				dispatchCampusPushAsync(tenantID, CampusPushRequest{
+					UserIDs:     parentUserIDs,
+					Emails:      parentEmails,
+					Title:       fmt.Sprintf("%s departed school", prof.PersonName),
+					Body:        fmt.Sprintf("Checked out at %s at %s.", terminal, nowTime),
+					Route:       "notifications",
+					Type:        "student_departed",
+					ReferenceID: existingLogID,
+				})
+			}
 		}
 
 		JSONResponse(w, http.StatusOK, map[string]interface{}{

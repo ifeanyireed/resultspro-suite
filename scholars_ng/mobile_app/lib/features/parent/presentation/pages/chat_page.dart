@@ -11,6 +11,7 @@ class ChatPage extends StatefulWidget {
   final String contactRole;
   final String avatarPath;
   final String recipientId;
+  final String recipientEmail;
 
   const ChatPage({
     super.key,
@@ -18,6 +19,7 @@ class ChatPage extends StatefulWidget {
     required this.contactRole,
     required this.avatarPath,
     this.recipientId = '',
+    this.recipientEmail = '',
   });
 
   @override
@@ -26,6 +28,7 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final TextEditingController _msgController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   bool _sending = false;
   bool _loading = false;
   Timer? _pollTimer;
@@ -47,31 +50,83 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
+  String _formatTime(String raw) {
+    final dt = DateTime.tryParse(raw)?.toLocal();
+    if (dt == null) return raw.isEmpty ? 'Synced' : raw;
+    final now = DateTime.now();
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
+      return '$hh:$mm';
+    }
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[dt.month - 1]} ${dt.day}, $hh:$mm';
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   Future<void> _loadMessages() async {
     if (!mounted) return;
     if (_messages.isEmpty) setState(() => _loading = true);
     try {
-      final resp = await SuiteServices.instance.campus.getMessages();
+      final resp = await SuiteServices.instance.campus.getMessages(
+        scope: 'direct',
+        peerId: widget.recipientId,
+        peerEmail: widget.recipientEmail,
+        order: 'asc',
+      );
       final raw = extractMapList(resp, ['messages', 'data']);
-      final myId = SessionContext.instance.userId;
-      final filtered = raw.where((m) {
-        if (widget.recipientId.isEmpty) return true;
-        final senderId = (m['sender_id'] ?? '').toString();
-        final recipientId = (m['recipient_id'] ?? '').toString();
-        return senderId == widget.recipientId || recipientId == widget.recipientId;
-      }).map((m) {
-        final senderId = (m['sender_id'] ?? '').toString();
-        return {
-          'text': (m['body'] ?? m['message'] ?? '').toString(),
-          'isMe': myId.isNotEmpty && senderId == myId,
-          'time': (m['created_at'] ?? m['time'] ?? 'Synced').toString(),
-        };
-      }).where((m) => (m['text'] as String).isNotEmpty).toList();
+      final myId = SessionContext.instance.userId.trim();
+      final myEmail = SessionContext.instance.email.trim().toLowerCase();
+
+      final mapped = raw
+          .map((m) {
+            final senderId = (m['sender_id'] ?? '').toString().trim();
+            final senderEmail =
+                (m['sender_email'] ?? '').toString().trim().toLowerCase();
+            final isMe = m['is_me'] == true ||
+                (myId.isNotEmpty && senderId == myId) ||
+                (myEmail.isNotEmpty && senderEmail == myEmail);
+            return {
+              'text': (m['body'] ?? m['message'] ?? '').toString(),
+              'isMe': isMe,
+              'time': _formatTime(
+                  (m['created_at'] ?? m['time'] ?? '').toString()),
+            };
+          })
+          .where((m) => (m['text'] as String).isNotEmpty)
+          .toList();
 
       if (!mounted) return;
+      final shouldScroll = mapped.length != _messages.length;
       setState(() {
-        _messages = filtered;
+        _messages = mapped;
       });
+      if (shouldScroll) {
+        _scrollToBottom();
+      }
     } catch (_) {
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -82,6 +137,7 @@ class _ChatPageState extends State<ChatPage> {
   void dispose() {
     _pollTimer?.cancel();
     _msgController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -93,12 +149,24 @@ class _ChatPageState extends State<ChatPage> {
       _messages.add({'text': text, 'isMe': true, 'time': 'Now'});
       _sending = true;
     });
+    _scrollToBottom();
+
     try {
+      final session = SessionContext.instance;
       await SuiteServices.instance.campus.sendMessage({
+        'sender_id': session.userId,
+        'sender_email': session.email,
+        'sender_name': session.fullName.isNotEmpty
+            ? session.fullName
+            : (session.email.isNotEmpty ? session.email : 'Mobile User'),
+        'sender_role': session.role.label.toLowerCase(),
+        'recipient_group': 'DIRECT',
         'recipient_id': widget.recipientId,
+        'recipient_email': widget.recipientEmail,
         'recipient_name': widget.contactName,
         'body': text,
       });
+      await _loadMessages();
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -127,19 +195,23 @@ class _ChatPageState extends State<ChatPage> {
             CircleAvatar(
                 radius: 18, backgroundImage: AssetImage(widget.avatarPath)),
             const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.contactName,
-                    style: const TextStyle(
-                        color: AppColors.darkBlue,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900)),
-                Text(widget.contactRole,
-                    style: TextStyle(
-                        color: AppColors.darkBlue.withOpacity(0.5),
-                        fontSize: 12)),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.contactName,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: AppColors.darkBlue,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900)),
+                  Text(widget.contactRole,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: AppColors.darkBlue.withValues(alpha: 0.5),
+                          fontSize: 12)),
+                ],
+              ),
             ),
           ],
         ),
@@ -163,6 +235,7 @@ class _ChatPageState extends State<ChatPage> {
                     ),
                   )
                 : ListView.separated(
+                    controller: _scrollController,
                     padding: const EdgeInsets.all(24),
                     physics: const BouncingScrollPhysics(),
                     itemCount: _messages.length,
@@ -199,7 +272,7 @@ class _ChatPageState extends State<ChatPage> {
           ),
           boxShadow: [
             BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4)),
           ],
@@ -220,8 +293,9 @@ class _ChatPageState extends State<ChatPage> {
             Text(
               time,
               style: TextStyle(
-                color:
-                    isMe ? Colors.white70 : AppColors.darkBlue.withOpacity(0.4),
+                color: isMe
+                    ? Colors.white70
+                    : AppColors.darkBlue.withValues(alpha: 0.4),
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
               ),
@@ -239,7 +313,7 @@ class _ChatPageState extends State<ChatPage> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 20,
               offset: const Offset(0, -5))
         ],
@@ -259,7 +333,7 @@ class _ChatPageState extends State<ChatPage> {
                     borderSide: BorderSide.none,
                   ),
                   filled: true,
-                  fillColor: AppColors.darkBlue.withOpacity(0.05),
+                  fillColor: AppColors.darkBlue.withValues(alpha: 0.05),
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 ),

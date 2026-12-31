@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import Footer from '@/components/Footer';
 import { MotionRise, MotionStagger } from '@/components/ScrollRiseProvider';
 import { useTenant } from '@/components/TenantProvider';
 import { useLandingConfig } from '@/lib/landingConfig';
+import { fetchPublicCampusFeed, type PublicFeedPost } from '@/lib/campusFeedApi';
 import api from '@/lib/api';
 import {
   IconBrain,
@@ -42,6 +43,16 @@ export default function Home() {
   });
   const [submittingApp, setSubmittingApp] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [publicFeedPosts, setPublicFeedPosts] = useState<PublicFeedPost[]>([]);
+
+  useEffect(() => {
+    if (!tenant?.id && !tenantSlug) return;
+    fetchPublicCampusFeed().then((items) => {
+      if (items.length > 0) {
+        setPublicFeedPosts(items);
+      }
+    });
+  }, [tenant?.id, tenantSlug]);
 
   // If the user visited a specific tenant subdomain/custom domain that did not resolve,
   // show a clean Not Found / Unavailable state instead of the platform demo directory.
@@ -539,7 +550,21 @@ export default function Home() {
     }
   };
 
-  const notices = Array.isArray(config.notices) ? config.notices : [];
+  const staticNotices = Array.isArray(config.notices) ? config.notices : [];
+  const livePublicNotices = publicFeedPosts.map((p) => ({
+    id: p.id,
+    title: p.title,
+    summary: p.body,
+    tag: p.post_type || 'NOTICE',
+    category: (p.post_type === 'EVENT' ? 'events' : 'academic') as 'academic' | 'admissions' | 'events',
+    date: p.event_date || (p.created_at ? new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent'),
+    pinned: p.is_pinned,
+  }));
+  const liveTitleSet = new Set(livePublicNotices.map((n) => n.title.trim().toLowerCase()));
+  const notices = [
+    ...livePublicNotices,
+    ...staticNotices.filter((n) => !liveTitleSet.has((n.title || '').trim().toLowerCase())),
+  ];
   const filteredNotices = noticeFilter === 'all' ? notices : notices.filter(n => n.category === noticeFilter);
   const facilities = Array.isArray(config.facilities) ? config.facilities : [];
   const admissionSteps = Array.isArray(config.admissionSteps) ? config.admissionSteps : [];

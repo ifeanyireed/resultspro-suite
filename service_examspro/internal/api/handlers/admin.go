@@ -2161,9 +2161,24 @@ func (h *AdminHandler) UpdatePayoutStatus(c *gin.Context) {
 		return
 	}
 
+	var withdrawal models.Withdrawal
+	_ = database.DB.Where("id = ?", id).First(&withdrawal).Error
+
 	if err := database.DB.Model(&models.Withdrawal{}).Where("id = ?", id).Update("status", input.Status).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update status"})
 		return
+	}
+	if withdrawal.UserID != "" {
+		_ = utils.SendNotificationWithRef(
+			withdrawal.UserID,
+			"Payout Status Updated",
+			fmt.Sprintf("Your payout request of ₦%d is now %s.", withdrawal.AmountNgn, input.Status),
+			models.NotificationTypeInfo,
+			models.NotificationRouteBoth,
+			"exams",
+			"exams_payout_update",
+			id,
+		)
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Payout status updated"})
 }

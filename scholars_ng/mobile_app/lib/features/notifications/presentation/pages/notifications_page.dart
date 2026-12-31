@@ -5,6 +5,12 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../community/data/campus_feed_models.dart';
+import '../../../community/presentation/pages/community_page.dart';
+import '../../../community/presentation/pages/moderation_queue_page.dart';
+import '../../../parent/presentation/pages/parent_messaging_page.dart';
+import '../../../parent/presentation/pages/transport_tracking_page.dart';
+import '../../../student/presentation/pages/exam_center_page.dart';
 
 import '../../../../core/widgets/modern_page_chrome.dart';
 class NotificationsPage extends StatefulWidget {
@@ -65,13 +71,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
         setState(() {
           _items = raw.map((e) {
             final m = Map<String, dynamic>.from(e as Map);
+            final type = (m['type'] ?? '').toString().toLowerCase();
+            final visual = _visualForType(type);
             return {
+              'type': type,
               'title': (m['title'] ?? 'Notification').toString(),
               'message': (m['message'] ?? m['body'] ?? '').toString(),
               'time': (m['created_at'] ?? m['time'] ?? 'Just now').toString(),
               'unread': m['is_read'] != true,
-              'icon': Icons.notifications_active_outlined,
-              'color': AppColors.skyBlue,
+              'icon': visual.$1,
+              'color': visual.$2,
             };
           }).toList();
         });
@@ -201,6 +210,66 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
+  (IconData, Color) _visualForType(String type) {
+    if (type.contains('sos') || type.contains('security')) {
+      return (Icons.sos_rounded, Colors.redAccent);
+    }
+    if (type.startsWith('bus_')) {
+      return (Icons.directions_bus_rounded, AppColors.warning);
+    }
+    if (type == 'student_arrived' || type == 'student_departed') {
+      return (Icons.verified_user_outlined, AppColors.success);
+    }
+    if (type == 'student_absent') {
+      return (Icons.warning_amber_rounded, AppColors.warning);
+    }
+    if (type == 'direct_message') {
+      return (Icons.chat_bubble_outline_rounded, AppColors.skyBlue);
+    }
+    if (type.startsWith('campus_feed') || type == 'campus_notice') {
+      return (Icons.forum_outlined, const Color(0xFF4F46E5));
+    }
+    if (type.startsWith('exams_battle') || type == 'battle') {
+      return (Icons.sports_esports_rounded, AppColors.warning);
+    }
+    if (type.startsWith('exams_tournament') ||
+        type.startsWith('exams_live') ||
+        type.startsWith('exams_reward') ||
+        type == 'reward' ||
+        type == 'achievement') {
+      return (Icons.emoji_events_rounded, AppColors.gold);
+    }
+    if (type.startsWith('exams_payout')) {
+      return (Icons.account_balance_wallet_outlined, AppColors.success);
+    }
+    if (type.startsWith('exams')) {
+      return (Icons.quiz_outlined, AppColors.skyBlue);
+    }
+    return (Icons.notifications_active_outlined, AppColors.skyBlue);
+  }
+
+  void _openItemTarget(String type) {
+    Widget? target;
+    if (type.startsWith('bus_')) {
+      target = const TransportTrackingPage();
+    } else if (type == 'direct_message') {
+      target = const ParentMessagingPage();
+    } else if (type == 'campus_feed_report' &&
+        isFeedStaffRole(SessionContext.instance.role)) {
+      target = const ModerationQueuePage();
+    } else if (type.startsWith('campus_feed') || type == 'campus_notice') {
+      target = CommunityPage(role: SessionContext.instance.role.label);
+    } else if (type.startsWith('exams') ||
+        type == 'battle' ||
+        type == 'reward' ||
+        type == 'achievement') {
+      target = const ExamCenterPage();
+    }
+    if (target != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => target!));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -214,7 +283,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
             onPressed: _triggerSosDialog,
           ),
           TextButton(
-            onPressed: () => setState(() => _allRead = true),
+            onPressed: () {
+              setState(() => _allRead = true);
+              SuiteServices.instance.users
+                  .markAllNotificationsRead()
+                  .catchError((_) => <String, dynamic>{});
+            },
             child: const Text(
               'Mark all read',
               style: TextStyle(
@@ -236,10 +310,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
         children: [
           if (_loading) const LinearProgressIndicator(),
           Expanded(
-            child: ListView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              children: [
+            child: RefreshIndicator(
+              onRefresh: _loadNotifications,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                children: [
                 if (_reminders.isNotEmpty) ...[
                   const Text(
                     'Smart Reminders',
@@ -277,17 +355,23 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 ],
                 ..._items.map((item) => Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: _buildNotificationItem(
-                        title: item['title'] as String,
-                        message: item['message'] as String,
-                        time: item['time'] as String,
-                        isUnread: !_allRead && (item['unread'] == true),
-                        icon: item['icon'] as IconData,
-                        iconColor: item['color'] as Color,
+                      child: InkWell(
+                        onTap: () =>
+                            _openItemTarget((item['type'] ?? '').toString()),
+                        borderRadius: BorderRadius.circular(24),
+                        child: _buildNotificationItem(
+                          title: item['title'] as String,
+                          message: item['message'] as String,
+                          time: item['time'] as String,
+                          isUnread: !_allRead && (item['unread'] == true),
+                          icon: item['icon'] as IconData,
+                          iconColor: item['color'] as Color,
+                        ),
                       ),
                     )),
               ],
             ),
+          ),
           ),
         ],
       ),
@@ -305,14 +389,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isUnread ? Colors.white : Colors.white.withOpacity(0.75),
+        color: isUnread ? Colors.white : Colors.white.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(24),
         border: isUnread
-            ? Border.all(color: AppColors.skyBlue.withOpacity(0.3), width: 1.5)
+            ? Border.all(color: AppColors.skyBlue.withValues(alpha: 0.3), width: 1.5)
             : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -324,7 +408,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
+              color: iconColor.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: iconColor, size: 22),
@@ -354,7 +438,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         fontSize: 11,
                         color: isUnread
                             ? AppColors.skyBlue
-                            : AppColors.darkBlue.withOpacity(0.4),
+                            : AppColors.darkBlue.withValues(alpha: 0.4),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -365,7 +449,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   message,
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.darkBlue.withOpacity(0.65),
+                    color: AppColors.darkBlue.withValues(alpha: 0.65),
                     height: 1.4,
                   ),
                 ),

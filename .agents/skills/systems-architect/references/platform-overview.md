@@ -93,10 +93,11 @@ All subscription handlers, checkout sessions, Paystack webhooks, pack/world enti
   - Go services: `github.com/redis/go-redis/v9` (`REDIS_URL`, `REDIS_MAX_RETRIES=3`, `REDIS_DIAL_TIMEOUT=3s`, `REDIS_READ_TIMEOUT=2s`, `REDIS_WRITE_TIMEOUT=2s`) via `pkg/redis` / `internal/cache`.
   - Next.js Edge: `@upstash/redis` via HTTPS REST (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`; never `NEXT_PUBLIC_`).
 - **Key Namespace**: `resultspro:{env}:{service}:{tenant_scope}:{resource}:{identifier}`
-  - `{service}`: `users` | `results` | `classroom` | `courses` | `exams` | `tutors` | `puzzle`
+  - `{service}`: `users` | `campus` | `results` | `classroom` | `courses` | `exams` | `tutors` | `puzzle`
   - `{tenant_scope}`: `global` | `school_{tenant_id}` | `tenant_{tenant_id}`
 - **TTLs & Use Cases**:
   - `users`: tenant domain (`24h`), role membership (`30m`), subscription limits (`2h`), `token_blacklist:{jti}` (remaining token TTL), login brute-force (`5` fails / `5m`), OTP (`10m`), phone SMS OTP (`phone_otp` `10m`, `phone_otp_cooldown` `45s`, `ratelimit:phone_otp` `5`/`15m`, `ratelimit:phone_otp_ip` `20`/`15m`, `phone_verified`/`phone_verif_token` `1h`).
+  - `campus`: live school bus telemetry `transport_live:{route_id}` (`10m` TTL, cleared immediately on trip end; throttled Neon trip snapshot persistence every `30s`).
   - `results`: broadsheets (`1h`), report summaries (`2h`), scratch card PIN brute-force (`5` fails / `15m`), `queue:pdf_generation`.
   - `classroom`: NERDC topics (`7d`), published notes (`12h`).
   - `tutors`: verified public directory (`directory:v2`, `4h`; skips caching empty results), booking slot mutex (`SET NX EX 600` = `10m`).

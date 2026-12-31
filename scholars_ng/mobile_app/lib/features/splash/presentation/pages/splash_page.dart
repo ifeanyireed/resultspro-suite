@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:school_hub_flutter/core/entitlements/entitlement_service.dart';
+import 'package:school_hub_flutter/core/notifications/push_notification_service.dart';
 import 'package:school_hub_flutter/core/session/session_context.dart';
 import 'package:school_hub_flutter/core/widgets/framer_motion.dart';
 import 'package:school_hub_flutter/features/home/presentation/pages/dashboard_page.dart';
@@ -132,6 +133,7 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
     final restored = await SessionContext.instance.restoreFromStorage();
     if (!restored || !mounted) return;
     await EntitlementService.instance.resolveSubscribedModules();
+    unawaited(PushNotificationService.instance.syncDeviceToken());
     if (!mounted) return;
     Navigator.pushReplacement(
       context,

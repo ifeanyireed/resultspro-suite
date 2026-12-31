@@ -299,22 +299,43 @@ func HandleParentDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	notices := []NoticeItem{}
-	nRows, nErr := db.DB.Query(`
-		SELECT id, title, COALESCE(category, 'GENERAL'), COALESCE(event_date, ''), COALESCE(content, ''), COALESCE(author_name, 'Principal Office'), COALESCE(priority, 'NORMAL')
-		FROM campus_notices_and_events
-		WHERE tenant_id = ?
-		ORDER BY created_at DESC
+	feedRows, feedErr := db.DB.Query(`
+		SELECT id, title, COALESCE(post_type, 'NOTICE'), COALESCE(NULLIF(event_date, ''), to_char(created_at, 'Mon DD')), COALESCE(body, ''), COALESCE(author_name, 'Principal Office'), CASE WHEN is_pinned THEN 'HIGH' ELSE 'NORMAL' END
+		FROM campus_feed_posts
+		WHERE tenant_id = ? AND status = 'PUBLISHED' AND audience IN ('ALL', 'PARENTS') AND is_official = TRUE
+		ORDER BY is_pinned DESC, created_at DESC
 		LIMIT 6
 	`, tenantID)
-	if nErr == nil && nRows != nil {
-		defer nRows.Close()
-		for nRows.Next() {
+	if feedErr == nil && feedRows != nil {
+		defer feedRows.Close()
+		for feedRows.Next() {
 			var n NoticeItem
-			if err := nRows.Scan(&n.ID, &n.Title, &n.Category, &n.Date, &n.Summary, &n.Author, &n.Priority); err == nil {
+			if err := feedRows.Scan(&n.ID, &n.Title, &n.Category, &n.Date, &n.Summary, &n.Author, &n.Priority); err == nil {
 				if n.Date == "" {
 					n.Date = "This Week"
 				}
 				notices = append(notices, n)
+			}
+		}
+	}
+	if len(notices) == 0 {
+		nRows, nErr := db.DB.Query(`
+			SELECT id, title, COALESCE(category, 'GENERAL'), COALESCE(event_date, ''), COALESCE(NULLIF(content, ''), COALESCE(body, '')), COALESCE(author_name, 'Principal Office'), COALESCE(priority, 'NORMAL')
+			FROM campus_notices_and_events
+			WHERE tenant_id = ? AND COALESCE(audience, 'ALL') IN ('ALL', 'PARENTS')
+			ORDER BY is_pinned DESC, created_at DESC
+			LIMIT 6
+		`, tenantID)
+		if nErr == nil && nRows != nil {
+			defer nRows.Close()
+			for nRows.Next() {
+				var n NoticeItem
+				if err := nRows.Scan(&n.ID, &n.Title, &n.Category, &n.Date, &n.Summary, &n.Author, &n.Priority); err == nil {
+					if n.Date == "" {
+						n.Date = "This Week"
+					}
+					notices = append(notices, n)
+				}
 			}
 		}
 	}

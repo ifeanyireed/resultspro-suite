@@ -106,4 +106,9 @@ AGENT.md
 .agents/AGENT.md
 .agents/skills/qa-orchestrator/.todoist_sync_state.json
 
+# Local developer setup, signing keys & credentials
+dev-setup/
+*.jks
+*.keystore
+
 

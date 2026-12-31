@@ -18,6 +18,7 @@ import '../../../tutors/presentation/pages/tutor_earnings_page.dart';
 
 import '../widgets/admin_home_view.dart';
 import '../widgets/agent_home_view.dart';
+import '../widgets/driver_home_view.dart';
 import '../widgets/parent_home_view.dart';
 import '../widgets/student_home_view.dart';
 import '../widgets/teacher_home_view.dart';
@@ -43,12 +44,16 @@ class _DashboardPageState extends State<DashboardPage> {
   String _searchQuery = '';
   bool _verifyingAccess = false;
 
+  bool get _isBusCrew =>
+      widget.role == 'Driver' || widget.role == 'Assistant Driver';
+
   bool get _usesModularSuiteBottomNav =>
       widget.role == 'Student' ||
       widget.role == 'Parent' ||
       widget.role == 'Teacher' ||
       widget.role == 'School Admin' ||
-      widget.role == 'Agent';
+      widget.role == 'Agent' ||
+      _isBusCrew;
 
   @override
   void initState() {
@@ -175,6 +180,34 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   List<_NavEntry> _getNavEntries() {
+    if (_isBusCrew) {
+      return const [
+        _NavEntry(
+          0,
+          BottomNavigationBarItem(
+            icon: Icon(Icons.navigation_outlined, size: 22),
+            activeIcon: Icon(Icons.navigation_rounded, size: 22),
+            label: 'Trip',
+          ),
+        ),
+        _NavEntry(
+          1,
+          BottomNavigationBarItem(
+            icon: Icon(Icons.fact_check_outlined, size: 22),
+            activeIcon: Icon(Icons.fact_check_rounded, size: 22),
+            label: 'Riders',
+          ),
+        ),
+        _NavEntry(
+          2,
+          BottomNavigationBarItem(
+            icon: Icon(Icons.history_outlined, size: 22),
+            activeIcon: Icon(Icons.history_rounded, size: 22),
+            label: 'Activity',
+          ),
+        ),
+      ];
+    }
     if (widget.role == 'Agent') {
       return const [
         _NavEntry(
@@ -458,6 +491,14 @@ class _DashboardPageState extends State<DashboardPage> {
           onSelectTab: selectTab,
           searchQuery: _searchQuery,
           activeTabIndex: _selectedIndex,
+        );
+      case 'Driver':
+      case 'Assistant Driver':
+        return DriverHomeView(
+          onSelectTab: selectTab,
+          searchQuery: _searchQuery,
+          activeTabIndex: _selectedIndex,
+          roleLabel: widget.role,
         );
       case 'Tutor':
         return TutorHomeView(onSelectTab: selectTab, searchQuery: _searchQuery);

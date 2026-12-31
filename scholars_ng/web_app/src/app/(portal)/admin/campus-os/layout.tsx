@@ -26,6 +26,7 @@ import {
   IdentificationIcon,
   BuildingOfficeIcon,
   PhoneIcon,
+  MegaphoneIcon,
 } from '@heroicons/react/24/outline';
 import { MotionRise } from '@/components/ScrollRiseProvider';
 import { useTenant } from '@/components/TenantProvider';
@@ -126,6 +127,7 @@ export default function CampusOSLayout({
     { id: 'inventory', label: 'Inventory', icon: ArchiveBoxIcon, badge: summaryCounts.inventory_items ? `${summaryCounts.inventory_items} SKUs` : 'Store', href: '/admin/campus-os/inventory' },
     { id: 'transportation', label: 'Transportation', icon: TruckIcon, badge: summaryCounts.transport_routes ? `${summaryCounts.transport_routes} Routes` : 'Fleet', href: '/admin/campus-os/transportation' },
     { id: 'admission', label: 'Admission', icon: ClipboardDocumentCheckIcon, badge: summaryCounts.inquiries ? `${summaryCounts.inquiries} Leads` : 'Pipeline', href: '/admin/campus-os/admission' },
+    { id: 'feed', label: 'Campus Feed', icon: MegaphoneIcon, badge: 'Social', href: '/admin/campus-os/feed' },
     { id: 'messaging', label: 'Messaging', icon: ChatBubbleLeftRightIcon, badge: summaryCounts.notices ? `${summaryCounts.notices} Notices` : 'Broadcast', href: '/admin/campus-os/messaging' },
     { id: 'clinic', label: 'Clinic', icon: HeartIcon, badge: 'Sick Bay', href: '/admin/campus-os/clinic' },
     { id: 'hostel', label: 'Hostel & Exeat', icon: BuildingOffice2Icon, badge: summaryCounts.hostel_occupants ? `${summaryCounts.hostel_occupants} Beds` : 'Boarding', href: '/admin/campus-os/hostel' },

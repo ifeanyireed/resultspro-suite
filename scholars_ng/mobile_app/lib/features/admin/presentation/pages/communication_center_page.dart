@@ -30,7 +30,7 @@ class _CommunicationCenterPageState extends State<CommunicationCenterPage> {
     if (!mounted) return;
     setState(() => _loading = true);
     try {
-      final resp = await SuiteServices.instance.campus.getMessages();
+      final resp = await SuiteServices.instance.campus.getMessages(scope: 'broadcast');
       if (!mounted) return;
       setState(() {
         _messages = extractMapList(resp, ['messages', 'data']);

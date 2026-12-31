@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/entitlements/entitlement_service.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -478,6 +479,7 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
     if (confirm != true) return;
+    await PushNotificationService.instance.unregisterDeviceToken();
     try {
       await _users.logoutAllDevices();
     } catch (_) {}

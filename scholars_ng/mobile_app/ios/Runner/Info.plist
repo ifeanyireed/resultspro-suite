@@ -56,7 +56,14 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ResultsPro accesses your photo library to attach assignment files, marksheets, and profile images.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>ResultsPro uses location services to display live school bus tracking on the map.</string>
+	<string>ResultsPro uses your location to display live school bus tracking on the map and share bus location during active school trips.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>ResultsPro allows assigned school bus drivers and assistant drivers to continue sharing live bus location while an active school trip is in progress, even when the screen is locked. Location sharing stops immediately when the trip ends.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

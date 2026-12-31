@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../features/community/data/campus_feed_cache.dart';
 
 /// Canonical user roles supported by the Scholars.ng Connected Suite mobile app.
 enum SuiteRole {
@@ -9,10 +10,17 @@ enum SuiteRole {
   teacher('Teacher'),
   tutor('Tutor'),
   schoolAdmin('School Admin'),
-  agent('Agent');
+  agent('Agent'),
+  driver('Driver'),
+  assistantDriver('Assistant Driver');
 
   final String label;
   const SuiteRole(this.label);
+
+  /// True only for bus crew roles authorized to start trips, broadcast GPS,
+  /// and record student boarding/drop-off events.
+  bool get isBusCrew =>
+      this == SuiteRole.driver || this == SuiteRole.assistantDriver;
 
   static SuiteRole fromString(String value) {
     switch (value.trim().toLowerCase()) {
@@ -28,12 +36,26 @@ enum SuiteRole {
       case 'tenant-admin':
       case 'tenant_admin':
       case 'admin':
+      case 'principal':
         return SuiteRole.schoolAdmin;
       case 'agent':
       case 'field_agent':
       case 'sales_agent':
       case 'partner':
         return SuiteRole.agent;
+      case 'driver':
+      case 'bus_driver':
+      case 'bus driver':
+        return SuiteRole.driver;
+      case 'assistant_driver':
+      case 'assistant driver':
+      case 'ass_driver':
+      case 'ass driver':
+      case 'assistant-driver':
+      case 'bus_attendant':
+      case 'bus attendant':
+      case 'attendant':
+        return SuiteRole.assistantDriver;
       default:
         return SuiteRole.student;
     }
@@ -342,6 +364,9 @@ class SessionContext extends ChangeNotifier {
     entitlementsHydrated = false;
     try {
       await _storage.delete(key: _storageKey);
+    } catch (_) {}
+    try {
+      await CampusFeedCache.instance.clearAll();
     } catch (_) {}
     notifyListeners();
   }

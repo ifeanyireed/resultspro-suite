@@ -154,8 +154,48 @@ class UsersService {
   Future<Map<String, dynamic>> getNotifications() =>
       _client.get('/api/v1/notifications');
 
+  Future<Map<String, dynamic>> markAllNotificationsRead() =>
+      _client.post('/api/v1/notifications/read-all');
+
+  Future<Map<String, dynamic>> registerPushToken({
+    required String token,
+    required String platform,
+    String tenantId = '',
+    String role = '',
+  }) =>
+      _client.post('/api/v1/mobile-accounts/push-token', body: {
+        'token': token,
+        'platform': platform,
+        if (tenantId.isNotEmpty) 'tenant_id': tenantId,
+        if (role.isNotEmpty) 'role': role,
+      });
+
+  Future<Map<String, dynamic>> unregisterPushToken({String token = ''}) =>
+      _client.delete('/api/v1/mobile-accounts/push-token',
+          query: token.isNotEmpty ? {'token': token} : null);
+
   Future<Map<String, dynamic>> resolveTenant(String domain) =>
       _client.get('/api/public/tenant/resolve', query: {'domain': domain});
+
+  Future<Map<String, dynamic>> previewMobileInvite(String code) => _client.get(
+        '/api/v1/public/mobile-invites/preview',
+        query: {'code': code.trim().toUpperCase()},
+      );
+
+  Future<Map<String, dynamic>> redeemMobileInvite({
+    required String inviteCode,
+    String? newPassword,
+    String? password,
+    String? devicePlatform,
+  }) =>
+      _client.post('/api/v1/public/mobile-invites/redeem', body: {
+        'invite_code': inviteCode.trim().toUpperCase(),
+        if (newPassword != null && newPassword.isNotEmpty)
+          'new_password': newPassword,
+        if (password != null && password.isNotEmpty) 'password': password,
+        if (devicePlatform != null && devicePlatform.isNotEmpty)
+          'device_platform': devicePlatform,
+      });
 
   Future<Map<String, dynamic>> checkEntitlement({
     required String userId,
@@ -246,6 +286,17 @@ class UsersService {
         if (password != null && password.isNotEmpty) 'password': password,
         if (mfaCode != null && mfaCode.isNotEmpty) 'mfa_code': mfaCode,
       });
+
+  Future<Map<String, dynamic>> uploadCampusFeedFile(String filePath) =>
+      _client.postMultipart(
+        '/api/v1/upload',
+        fileField: 'file',
+        filePath: filePath,
+        fields: const {
+          'scope': 'campus_feed',
+          'folder': 'uploads/campus-feed',
+        },
+      );
 }
 
 class CampusService {
@@ -277,8 +328,68 @@ class CampusService {
   Future<Map<String, dynamic>> getTransportRoutes() =>
       _client.get('/api/v1/campus/transport');
 
-  Future<Map<String, dynamic>> getMessages() =>
-      _client.get('/api/v1/campus/messages');
+  Future<Map<String, dynamic>> getTransportLive({
+    String? routeId,
+    String? studentId,
+  }) =>
+      _client.get('/api/v1/campus/transport/live', query: {
+        if (routeId != null && routeId.isNotEmpty) 'route_id': routeId,
+        if (studentId != null && studentId.isNotEmpty) 'student_id': studentId,
+      });
+
+  Future<Map<String, dynamic>> getTransportActivity({
+    String? date,
+    String? routeId,
+    int limit = 30,
+  }) =>
+      _client.get('/api/v1/campus/transport/activity', query: {
+        if (date != null && date.isNotEmpty) 'date': date,
+        if (routeId != null && routeId.isNotEmpty) 'route_id': routeId,
+        'limit': '$limit',
+      });
+
+  Future<Map<String, dynamic>> getTransportRiders({String? routeId}) =>
+      _client.get('/api/v1/campus/transport/riders', query: {
+        if (routeId != null && routeId.isNotEmpty) 'route_id': routeId,
+      });
+
+  Future<Map<String, dynamic>> startTransportTrip(
+          Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/transport/trips/start', body: payload);
+
+  Future<Map<String, dynamic>> endTransportTrip(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/transport/trips/end', body: payload);
+
+  Future<Map<String, dynamic>> sendTransportPing(
+          Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/transport/ping', body: payload);
+
+  Future<Map<String, dynamic>> recordTransportBoarding(
+          Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/transport/boarding', body: payload);
+
+  Future<Map<String, dynamic>> getMessages({
+    String? scope,
+    String? peerId,
+    String? peerEmail,
+    String? order,
+  }) {
+    final params = <String>[];
+    if (scope != null && scope.isNotEmpty) {
+      params.add('scope=${Uri.encodeQueryComponent(scope)}');
+    }
+    if (peerId != null && peerId.isNotEmpty) {
+      params.add('peer_id=${Uri.encodeQueryComponent(peerId)}');
+    }
+    if (peerEmail != null && peerEmail.isNotEmpty) {
+      params.add('peer_email=${Uri.encodeQueryComponent(peerEmail)}');
+    }
+    if (order != null && order.isNotEmpty) {
+      params.add('order=${Uri.encodeQueryComponent(order)}');
+    }
+    final qs = params.isEmpty ? '' : '?${params.join('&')}';
+    return _client.get('/api/v1/campus/messages$qs');
+  }
 
   Future<Map<String, dynamic>> sendMessage(Map<String, dynamic> payload) =>
       _client.post('/api/v1/campus/messages', body: payload);
@@ -288,6 +399,116 @@ class CampusService {
 
   Future<Map<String, dynamic>> createNotice(Map<String, dynamic> payload) =>
       _client.post('/api/v1/campus/notices', body: payload);
+
+  // ── Campus Social Feed ─────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> getFeedPosts({
+    String? type,
+    bool official = false,
+    bool saved = false,
+    String? cursor,
+    String? query,
+    int limit = 20,
+    bool includeHidden = false,
+  }) =>
+      _client.get('/api/v1/campus/feed/posts', query: {
+        'limit': '$limit',
+        if (type != null && type.isNotEmpty) 'type': type,
+        if (official) 'official': 'true',
+        if (saved) 'saved': 'true',
+        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+        if (query != null && query.isNotEmpty) 'q': query,
+        if (includeHidden) 'include_hidden': 'true',
+      });
+
+  Future<Map<String, dynamic>> getFeedPost(String postId) =>
+      _client.get('/api/v1/campus/feed/posts/$postId');
+
+  Future<Map<String, dynamic>> createFeedPost(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/campus/feed/posts', body: payload);
+
+  Future<Map<String, dynamic>> updateFeedPost(
+    String postId,
+    Map<String, dynamic> payload,
+  ) =>
+      _client.patch('/api/v1/campus/feed/posts/$postId', body: payload);
+
+  Future<Map<String, dynamic>> deleteFeedPost(String postId) =>
+      _client.delete('/api/v1/campus/feed/posts/$postId');
+
+  Future<Map<String, dynamic>> setFeedReaction(
+    String postId,
+    String reactionType,
+  ) =>
+      _client.put(
+        '/api/v1/campus/feed/posts/$postId/reaction',
+        body: {'type': reactionType},
+      );
+
+  Future<Map<String, dynamic>> setFeedBookmark(
+    String postId,
+    bool bookmarked,
+  ) =>
+      bookmarked
+          ? _client.post('/api/v1/campus/feed/posts/$postId/bookmark')
+          : _client.delete('/api/v1/campus/feed/posts/$postId/bookmark');
+
+  Future<Map<String, dynamic>> getFeedComments(String postId) =>
+      _client.get('/api/v1/campus/feed/posts/$postId/comments');
+
+  Future<Map<String, dynamic>> createFeedComment(
+    String postId, {
+    required String body,
+    String? parentCommentId,
+  }) =>
+      _client.post('/api/v1/campus/feed/posts/$postId/comments', body: {
+        'body': body,
+        if (parentCommentId != null && parentCommentId.isNotEmpty)
+          'parent_comment_id': parentCommentId,
+      });
+
+  Future<Map<String, dynamic>> deleteFeedComment(String commentId) =>
+      _client.delete('/api/v1/campus/feed/comments/$commentId');
+
+  Future<Map<String, dynamic>> setEventRsvp(String postId, String status) =>
+      _client.put(
+        '/api/v1/campus/feed/posts/$postId/rsvp',
+        body: {'status': status},
+      );
+
+  Future<Map<String, dynamic>> voteInPoll(String postId, String optionId) =>
+      _client.post(
+        '/api/v1/campus/feed/posts/$postId/vote',
+        body: {'option_id': optionId},
+      );
+
+  Future<Map<String, dynamic>> reportFeedItem({
+    required String targetType,
+    required String targetId,
+    required String reason,
+    String? details,
+  }) =>
+      _client.post('/api/v1/campus/feed/reports', body: {
+        'target_type': targetType,
+        'target_id': targetId,
+        'reason': reason,
+        if (details != null && details.isNotEmpty) 'details': details,
+      });
+
+  Future<Map<String, dynamic>> getModerationReports() =>
+      _client.get('/api/v1/campus/feed/moderation/reports');
+
+  Future<Map<String, dynamic>> submitModerationAction({
+    required String targetType,
+    required String targetId,
+    required String action,
+    String? reason,
+  }) =>
+      _client.post('/api/v1/campus/feed/moderation/action', body: {
+        'target_type': targetType,
+        'target_id': targetId,
+        'action': action,
+        if (reason != null && reason.isNotEmpty) 'reason': reason,
+      });
 
   Future<Map<String, dynamic>> getTutors() =>
       _client.get('/api/v1/campus/tutors');

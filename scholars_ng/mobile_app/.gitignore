@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Android Release Keystore & Signing Secrets (NEVER commit)
+android/key.properties
+*.jks
+*.keystore
+pubspec_overrides.yaml

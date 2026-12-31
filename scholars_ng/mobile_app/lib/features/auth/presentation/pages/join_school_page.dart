@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/entitlements/entitlement_service.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -62,6 +64,42 @@ class _JoinSchoolPageState extends State<JoinSchoolPage> {
   }
 
   Future<void> _joinSchool() async {
+    final inviteCode = _inviteCodeCtrl.text.trim();
+    if (inviteCode.isNotEmpty) {
+      setState(() => _busy = true);
+      try {
+        final resp = await SuiteServices.instance.users.redeemMobileInvite(
+          inviteCode: inviteCode,
+          devicePlatform: 'ResultsPro Mobile',
+        );
+        SessionContext.instance.hydrateFromAuthResponse(resp);
+        await EntitlementService.instance.refreshTenantModules();
+        unawaited(PushNotificationService.instance.syncDeviceToken());
+        if (!mounted) return;
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                DashboardPage(role: SessionContext.instance.role.label),
+          ),
+          (route) => false,
+        );
+        return;
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+        return;
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Invite redemption failed: $e')));
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+    }
+
     if (_resolvedId == null || _resolvedId!.isEmpty) {
       await _lookupSchool();
       if (_resolvedId == null || _resolvedId!.isEmpty) return;
@@ -193,6 +231,7 @@ class _JoinSchoolPageState extends State<JoinSchoolPage> {
               ('student', 'Student'),
               ('parent', 'Parent'),
               ('teacher', 'Teacher'),
+              ('driver', 'Driver'),
             ].map((item) {
               final selected = _selectedRole == item.$1;
               return ChoiceChip(

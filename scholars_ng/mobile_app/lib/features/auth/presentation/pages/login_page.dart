@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/entitlements/entitlement_service.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -48,6 +50,7 @@ class _LoginPageState extends State<LoginPage> {
       fallbackRole: SuiteRole.fromString(widget.role ?? 'Student'),
     );
     await EntitlementService.instance.refreshTenantModules();
+    unawaited(PushNotificationService.instance.syncDeviceToken());
     if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
@@ -56,6 +59,183 @@ class _LoginPageState extends State<LoginPage> {
             DashboardPage(role: SessionContext.instance.role.label),
       ),
       (route) => false,
+    );
+  }
+
+  Future<void> _showInviteCodeDialog() async {
+    final codeCtrl = TextEditingController();
+    final passwordCtrl = TextEditingController();
+    Map<String, dynamic>? preview;
+    String? inlineError;
+    bool busy = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('School Invite Code'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Enter the invite code sent by your school admin (e.g. MOB-PRN-XXXXXX).',
+                  style: TextStyle(fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: codeCtrl,
+                  textCapitalization: TextCapitalization.characters,
+                  enabled: preview == null && !busy,
+                  decoration: const InputDecoration(
+                    labelText: 'Invite Code',
+                    hintText: 'MOB-PRN-...',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                if (preview != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Welcome, ${preview!['full_name'] ?? 'User'} (${preview!['role'] ?? ''}) at ${preview!['school_name'] ?? preview!['tenant_slug'] ?? 'School'}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0A2E70),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: passwordCtrl,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: preview!['requires_password_setup'] == true
+                          ? 'Create Password (min 6 chars)'
+                          : 'Enter Your Password',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                if (inlineError != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    inlineError!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFFDC2626),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            if (preview == null)
+              ElevatedButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final code = codeCtrl.text.trim();
+                        if (code.isEmpty) {
+                          setDialogState(
+                              () => inlineError = 'Enter your invite code.');
+                          return;
+                        }
+                        setDialogState(() {
+                          busy = true;
+                          inlineError = null;
+                        });
+                        try {
+                          final resp = await SuiteServices.instance.users
+                              .previewMobileInvite(code);
+                          setDialogState(() {
+                            preview = resp;
+                            busy = false;
+                          });
+                        } on ApiException catch (e) {
+                          setDialogState(() {
+                            busy = false;
+                            inlineError = e.message;
+                          });
+                        } catch (e) {
+                          setDialogState(() {
+                            busy = false;
+                            inlineError = 'Verification failed: $e';
+                          });
+                        }
+                      },
+                child: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Verify Code'),
+              )
+            else
+              ElevatedButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final pw = passwordCtrl.text.trim();
+                        final needsSetup =
+                            preview!['requires_password_setup'] == true;
+                        if (pw.length < (needsSetup ? 6 : 1)) {
+                          setDialogState(() => inlineError = needsSetup
+                              ? 'Password must be at least 6 characters.'
+                              : 'Enter your password.');
+                          return;
+                        }
+                        setDialogState(() {
+                          busy = true;
+                          inlineError = null;
+                        });
+                        try {
+                          final authResp = await SuiteServices.instance.users
+                              .redeemMobileInvite(
+                            inviteCode: codeCtrl.text.trim(),
+                            newPassword: needsSetup ? pw : null,
+                            password: needsSetup ? null : pw,
+                            devicePlatform: 'ResultsPro Mobile',
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          await _completeAuthenticatedNavigation(authResp);
+                        } on ApiException catch (e) {
+                          setDialogState(() {
+                            busy = false;
+                            inlineError = e.message;
+                          });
+                        } catch (e) {
+                          setDialogState(() {
+                            busy = false;
+                            inlineError = 'Activation failed: $e';
+                          });
+                        }
+                      },
+                child: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Activate & Sign In'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -454,7 +634,26 @@ class _LoginPageState extends State<LoginPage> {
               : (_otpSent ? _handleVerifyPhoneOtp : _handleSendPhoneOtp),
         ),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
+        Center(
+          child: TextButton.icon(
+            onPressed: _isLoading ? null : _showInviteCodeDialog,
+            icon: const Icon(
+              Icons.confirmation_number_outlined,
+              size: 18,
+              color: Color(0xFF146EF5),
+            ),
+            label: const Text(
+              'Have a School Invite Code? Activate Account',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF146EF5),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
