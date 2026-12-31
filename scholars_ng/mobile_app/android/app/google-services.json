@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "225370449172",
+    "project_id": "resultspro-suite",
+    "storage_bucket": "resultspro-suite.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:225370449172:android:917672a3fb49c3ff674e01",
+        "android_client_info": {
+          "package_name": "ng.scholars.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAZ3ePugEg8RVFFMHqWNVxYUzQi9lxu4ck"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
