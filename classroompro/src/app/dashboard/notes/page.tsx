@@ -86,7 +86,7 @@ export default function NotesListPage() {
           loadedNotes = sourceLessons.map((l: any) => ({
             id: l.content_id,
             title: `Week ${l.week}: ${l.topic} — ${l.subtopic}`,
-            content: l.markdown_content,
+            content: l.resolved_markdown || l.markdown_content,
             readingTime: l.estimated_minutes || 35,
             isRead: true,
             topic: {

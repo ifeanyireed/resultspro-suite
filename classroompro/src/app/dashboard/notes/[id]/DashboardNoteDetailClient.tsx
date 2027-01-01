@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import api from "../../../../lib/api";
 import { toast } from "../../../../lib/toast";
 import { AskAITutorDrawer } from "../../../../components/voice/AskAITutorDrawer";
+import { MarkdownLessonRenderer } from "../../../../components/MarkdownLessonRenderer";
 
 export default function DashboardNoteDetailClient() {
   const { id } = useParams();
@@ -20,14 +21,31 @@ export default function DashboardNoteDetailClient() {
     const fetchNote = async () => {
       try {
         const response = await api.get(`/notes/${id}`);
-        setNote(response.data);
+        const noteData = response.data?.note || response.data;
+        if (noteData) {
+          setNote(noteData);
+        }
 
         // Check if bookmarked
         const bookmarksRes = await api.get('/bookmarks?type=NOTE');
         const bookmarks = Array.isArray(bookmarksRes.data) ? bookmarksRes.data : [];
         setIsBookmarked(bookmarks.some((b: any) => b.contentId === id));
       } catch (error) {
-        console.error("Error fetching note details:", error);
+        try {
+          const { offlineDb } = await import("../../../../lib/offlineDb");
+          const localLessons = await offlineDb.getAllLessons();
+          const found = localLessons.find((l) => l.content_id === id);
+          if (found) {
+            setNote({
+              id: found.content_id,
+              title: `Week ${found.week}: ${found.topic} — ${found.subtopic}`,
+              content: found.resolved_markdown || found.markdown_content,
+              resolved_assets: found.resolved_assets,
+            });
+          }
+        } catch {
+          console.error("Error fetching note details:", error);
+        }
       } finally {
         setLoading(false);
       }
@@ -136,7 +154,10 @@ export default function DashboardNoteDetailClient() {
                    </div>
                 </div>
 
-                <div className="text-gray-900/80 leading-relaxed text-lg" dangerouslySetInnerHTML={{ __html: note.content }} />
+                <MarkdownLessonRenderer
+                  content={note.content || note.markdown_content || ""}
+                  resolvedAssets={note.resolved_assets}
+                />
              </article>
 
              {/* Pagination */}

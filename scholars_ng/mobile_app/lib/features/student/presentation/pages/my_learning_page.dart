@@ -3,7 +3,7 @@ import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/framer_motion.dart';
-
+import '../../../../core/widgets/markdown_lesson_view.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 class MyLearningPage extends StatefulWidget {
   final bool isTab;
@@ -95,17 +95,24 @@ class _MyLearningPageState extends State<MyLearningPage> {
       final resp = await SuiteServices.instance.classroom.getNotes();
       final raw = resp['notes'] ?? resp['data'];
       if (raw is List && raw.isNotEmpty) {
+        final subjId = subject['id'].toString().toLowerCase();
+        final subjTitle = subject['title'].toString().toLowerCase();
         final match = raw.cast<Map>().firstWhere(
-              (n) => (n['subject'] ?? n['subject_name'] ?? '')
-                  .toString()
-                  .toLowerCase()
-                  .contains(subject['title'].toString().toLowerCase()),
+              (n) {
+                final sId = (n['subject_id'] ?? '').toString().toLowerCase();
+                final sName =
+                    (n['subject'] ?? n['subject_name'] ?? '').toString().toLowerCase();
+                return (subjId.isNotEmpty && sId == subjId) ||
+                    sName.contains(subjTitle);
+              },
               orElse: () => raw.first as Map,
             );
         noteTitle = (match['title'] ?? match['topic'] ?? noteTitle).toString();
-        noteBody =
-            (match['content'] ?? match['markdown_content'] ?? noteBody)
-                .toString();
+        noteBody = (match['resolved_markdown'] ??
+                match['content'] ??
+                match['markdown_content'] ??
+                noteBody)
+            .toString();
       }
     } catch (_) {}
 
@@ -134,14 +141,7 @@ class _MyLearningPageState extends State<MyLearningPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                noteBody,
-                style: const TextStyle(
-                  fontSize: 15,
-                  height: 1.6,
-                  color: AppColors.darkBlue,
-                ),
-              ),
+              MarkdownLessonView(content: noteBody),
             ],
           ),
         ),

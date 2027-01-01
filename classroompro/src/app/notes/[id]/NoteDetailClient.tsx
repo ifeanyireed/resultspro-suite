@@ -11,6 +11,7 @@ import api from "@/lib/api";
 import { useAuthStore } from "@/store/useAuthStore";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
+import { MarkdownLessonRenderer } from "@/components/MarkdownLessonRenderer";
 
 export default function PublicNoteDetailClient() {
   const { id } = useParams();
@@ -23,7 +24,7 @@ export default function PublicNoteDetailClient() {
     const fetchNote = async () => {
       try {
         const response = await api.get(`/notes/${id}`);
-        setNote(response.data);
+        setNote(response.data?.note || response.data);
       } catch (error) {
         console.error("Error fetching note:", error);
       } finally {
@@ -126,8 +127,11 @@ export default function PublicNoteDetailClient() {
                )}
 
                {/* Note Content */}
-               <article className="relative z-10 prose prose-lg max-w-none">
-                  <div className="text-lg text-gray-700 leading-relaxed font-normal mb-10" dangerouslySetInnerHTML={{ __html: note.content }} />
+               <article className="relative z-10 max-w-none mb-10">
+                  <MarkdownLessonRenderer
+                    content={note.content || note.markdown_content || ""}
+                    resolvedAssets={note.resolved_assets}
+                  />
                </article>
 
                {!isAuthenticated && (

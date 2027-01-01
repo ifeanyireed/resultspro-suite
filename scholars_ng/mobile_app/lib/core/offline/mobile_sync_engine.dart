@@ -57,10 +57,17 @@ class MobileSyncEngine {
         : decoded;
     final lessons = rawPkg['lessons'] as List<dynamic>? ?? [];
     final pkgId = (rawPkg['package_id'] ?? packageId).toString();
+    final topRegistry = decoded['asset_registry'] is Map
+        ? Map<String, dynamic>.from(decoded['asset_registry'] as Map)
+        : (rawPkg['asset_registry'] is Map
+            ? Map<String, dynamic>.from(rawPkg['asset_registry'] as Map)
+            : <String, dynamic>{});
 
     for (final rawLesson in lessons) {
       final l = rawLesson as Map<String, dynamic>;
       final contentId = (l['content_id'] ?? '').toString();
+      final resolvedMd = (l['resolved_markdown'] as String?) ?? '';
+      final rawMd = (l['markdown_content'] as String?) ?? '';
       final lessonModel = LocalLessonModel(
         contentId: contentId,
         packageId: pkgId,
@@ -72,20 +79,33 @@ class MobileSyncEngine {
         subtopic: (l['subtopic'] as String?) ?? '',
         version: (l['version'] as num?)?.toInt() ?? 1,
         checksumSha256: (l['checksum_sha256'] as String?) ?? '',
-        markdownContent: (l['markdown_content'] as String?) ?? '',
+        markdownContent: resolvedMd.isNotEmpty ? resolvedMd : rawMd,
         youtubeId: (l['youtube_id'] as String?) ?? '',
         youtubeUrl: (l['youtube_url'] as String?) ?? '',
       );
       await store.saveLesson(lessonModel);
 
       // Best-effort download of diagram/image assets to device filesystem.
+      final lessonResolvedAssets = l['resolved_assets'] is Map
+          ? Map<String, dynamic>.from(l['resolved_assets'] as Map)
+          : <String, dynamic>{};
       final assets = l['assets'];
       if (assets is List) {
         for (final rawAsset in assets) {
-          if (rawAsset is! Map) continue;
-          final assetId = (rawAsset['asset_id'] ?? '').toString();
-          final url =
-              (rawAsset['cloudinary_url'] ?? rawAsset['url'] ?? '').toString();
+          var assetId = '';
+          var url = '';
+          if (rawAsset is String) {
+            assetId = rawAsset;
+            url = (lessonResolvedAssets[assetId] ?? '').toString();
+            if (url.isEmpty && topRegistry[assetId] is Map) {
+              final meta = topRegistry[assetId] as Map;
+              url = (meta['delivery_url'] ?? meta['url'] ?? '').toString();
+            }
+          } else if (rawAsset is Map) {
+            assetId = (rawAsset['asset_id'] ?? '').toString();
+            url =
+                (rawAsset['cloudinary_url'] ?? rawAsset['url'] ?? '').toString();
+          }
           if (assetId.isEmpty || url.isEmpty) continue;
           try {
             final imgRes = await _http.get(Uri.parse(url));
@@ -107,6 +127,11 @@ class MobileSyncEngine {
     await store.savePackageManifest({
       ...rawPkg,
       'package_id': pkgId,
+    });
+    await store.savePackBundle(pkgId, {
+      ...rawPkg,
+      'package_id': pkgId,
+      if (topRegistry.isNotEmpty) 'asset_registry': topRegistry,
     });
   }
 

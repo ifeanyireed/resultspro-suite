@@ -280,6 +280,7 @@ class SqliteOfflineStore {
   final String appDocumentsDirectory;
   Database? _db;
   final Map<String, Map<String, dynamic>> _packagesTable = {};
+  final Map<String, Map<String, dynamic>> _packBundlesTable = {};
   final Map<String, LocalLessonModel> _lessonsTable = {};
   final Map<String, String> _assetFilePaths = {};
   final Map<String, PendingSyncOpModel> _syncQueueTable = {};
@@ -310,11 +311,17 @@ class SqliteOfflineStore {
         for (final stmt in ClassroomProSqliteSchema.createTableStatements) {
           await db.execute(stmt);
         }
+        await db.execute(
+          'CREATE TABLE IF NOT EXISTS pack_bundles (package_id TEXT PRIMARY KEY, bundle_json TEXT NOT NULL, updated_at TEXT NOT NULL)',
+        );
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         for (final stmt in ClassroomProSqliteSchema.createTableStatements) {
           await db.execute(stmt);
         }
+        await db.execute(
+          'CREATE TABLE IF NOT EXISTS pack_bundles (package_id TEXT PRIMARY KEY, bundle_json TEXT NOT NULL, updated_at TEXT NOT NULL)',
+        );
       },
     );
   }
@@ -411,6 +418,52 @@ class SqliteOfflineStore {
         ...row,
       };
     }
+  }
+
+  Future<void> savePackBundle(
+    String packageId,
+    Map<String, dynamic> bundle,
+  ) async {
+    final now = DateTime.now().toUtc().toIso8601String();
+    final copy = Map<String, dynamic>.from(bundle);
+    if (_db != null) {
+      await _db!.execute(
+        'CREATE TABLE IF NOT EXISTS pack_bundles (package_id TEXT PRIMARY KEY, bundle_json TEXT NOT NULL, updated_at TEXT NOT NULL)',
+      );
+      await _db!.insert(
+        'pack_bundles',
+        {
+          'package_id': packageId,
+          'bundle_json': jsonEncode(copy),
+          'updated_at': now,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } else {
+      _packBundlesTable[packageId] = copy;
+    }
+  }
+
+  Future<Map<String, dynamic>?> getPackBundle(String packageId) async {
+    if (_db != null) {
+      try {
+        final rows = await _db!.query(
+          'pack_bundles',
+          where: 'package_id = ?',
+          whereArgs: [packageId],
+          limit: 1,
+        );
+        if (rows.isEmpty) return null;
+        final raw = rows.first['bundle_json']?.toString() ?? '';
+        if (raw.isEmpty) return null;
+        final decoded = jsonDecode(raw);
+        return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+    final mem = _packBundlesTable[packageId];
+    return mem != null ? Map<String, dynamic>.from(mem) : null;
   }
 
   Future<List<Map<String, dynamic>>> getDownloadedPackages() async {
@@ -568,8 +621,12 @@ class SqliteOfflineStore {
       await _db!.delete('downloaded_lessons', where: 'package_id = ?', whereArgs: [packageId]);
       await _db!.delete('offline_quizzes', where: 'package_id = ?', whereArgs: [packageId]);
       await _db!.delete('downloaded_packages', where: 'package_id = ?', whereArgs: [packageId]);
+      try {
+        await _db!.delete('pack_bundles', where: 'package_id = ?', whereArgs: [packageId]);
+      } catch (_) {}
     } else {
       _packagesTable.remove(packageId);
+      _packBundlesTable.remove(packageId);
       _lessonsTable.removeWhere((_, lesson) => lesson.packageId == packageId);
     }
   }
