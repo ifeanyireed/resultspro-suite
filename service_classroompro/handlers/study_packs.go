@@ -1178,7 +1178,7 @@ func GetRevokedPackIDsForStudent(studentID string) []string {
 // GetStudyPacksCatalog serves the filterable study packs catalog with per-child entitlement status
 // Route: GET /api/packs/catalog
 func (h *Handler) GetStudyPacksCatalog(c *gin.Context) {
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 
 	classFilter := strings.TrimSpace(c.Query("class_code"))
 	subjectFilter := strings.TrimSpace(c.Query("subject_id"))
@@ -1311,7 +1311,7 @@ func (h *Handler) GetStudyPacksCatalog(c *gin.Context) {
 // GetStudyPackBySlugOrID returns a single Study Pack's full scheme-of-work, items, badges, and entitlement state
 // Route: GET /api/packs/:slug
 func (h *Handler) GetStudyPackBySlugOrID(c *gin.Context) {
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	slugOrID := strings.TrimSpace(c.Param("slug"))
 	studentID := resolveCurrentStudentID(c)
 
@@ -1351,7 +1351,7 @@ func (h *Handler) GetStudyPackBySlugOrID(c *gin.Context) {
 // GetMyStudyPacks returns the student's or parent's linked wards' entitled packs, earned badges, and revoked pack IDs
 // Route: GET /api/packs/me
 func (h *Handler) GetMyStudyPacks(c *gin.Context) {
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	studentID := resolveCurrentStudentID(c)
 	revokedIDs := GetRevokedPackIDsForStudent(studentID)
 	linkedWards, _ := fetchCampusLinkedWards(c)
@@ -1791,6 +1791,19 @@ func (h *Handler) ModerateStudyPack(c *gin.Context) {
 		studyPackBundles[packID] = bundle
 	}
 
+	if strings.TrimSpace(pack.CreatorID) != "" {
+		dispatchClassroomPushAsync(ClassroomPushRequest{
+			TenantID:      pack.TenantID,
+			UserIDs:       []string{pack.CreatorID},
+			Title:         "Study Pack Moderation Update",
+			Body:          fmt.Sprintf("'%s' status is now %s.", truncateClassroomPushBody(pack.Title, 90), pack.ModerationStatus),
+			Route:         "classroom_packs",
+			Type:          "classroom_pack_moderated",
+			ReferenceID:   pack.PackID,
+			ExcludeUserID: resolveClassroomUserID(c),
+		})
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Study pack moderation & pricing updated",
 		"pack":    pack,
@@ -2030,6 +2043,17 @@ func (h *Handler) HandlePaystackPackWebhook(c *gin.Context) {
 					GrantedAt:            now,
 				}
 			}
+			if len(stuIDs) > 0 {
+				dispatchClassroomPushAsync(ClassroomPushRequest{
+					TenantID:    ord.TenantID,
+					UserIDs:     stuIDs,
+					Title:       "Study Pack Unlocked",
+					Body:        "Your Study Pack is now unlocked for offline & online learning.",
+					Route:       "classroom_packs",
+					Type:        "classroom_pack_unlocked",
+					ReferenceID: ord.PackID,
+				})
+			}
 		} else if event.Event == "refund.processed" {
 			ord.Status = "REFUNDED"
 			ord.RefundedAt = &now
@@ -2102,6 +2126,19 @@ func (h *Handler) RevokePackEntitlement(c *gin.Context) {
 	if revokedEnt == nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Entitlement not found"})
 		return
+	}
+
+	if strings.TrimSpace(revokedEnt.BeneficiaryStudentID) != "" {
+		dispatchClassroomPushAsync(ClassroomPushRequest{
+			TenantID:      revokedEnt.TenantID,
+			UserIDs:       []string{revokedEnt.BeneficiaryStudentID},
+			Title:         "Study Pack Access Revoked",
+			Body:          truncateClassroomPushBody(revokedEnt.RevokeReason, 140),
+			Route:         "classroom_packs",
+			Type:          "classroom_pack_revoked",
+			ReferenceID:   revokedEnt.PackID,
+			ExcludeUserID: resolveClassroomUserID(c),
+		})
 	}
 
 	c.JSON(http.StatusOK, gin.H{

@@ -1,8 +1,8 @@
 # Scholars.ng / ResultsPRO Suite — Interactive Frontend Test Report (Phase Four)
 
-**Last Updated:** 2026-12-29  
+**Last Updated:** 2027-01-01  
 **Target Environment:** Production (`*.scholars.ng`, `app.resultspro.ng`, `classroom.resultspro.ng`, `tutors.resultspro.ng`, `games.resultspro.ng`, `exams.resultspro.ng`, Flutter Mobile)  
-**Status:** `IN PROGRESS` — `FT-001`–`FT-007` `PASSED`; `FT-008`–`FT-011` pending developer run (incl. paired Desktop + Mobile batches)
+**Status:** `IN PROGRESS` — `FT-001`–`FT-007` `PASSED`; `FT-008`–`FT-014` pending developer run (incl. paired Desktop + Mobile batches)
 
 ---
 
@@ -20,7 +20,10 @@
 | `FT-008` | `puzzlepro` | Landing Page, Code Studio (`/studio`), Auth & Legal Pages | `PENDING` | Verifies `/`, `/studio`, `/about`, `/codes`, `/schools`, `/families`, `/contact`, `/privacy`, `/terms` |
 | `FT-009` | `admin` | Super-Admin Login, Auth & Overview Telemetry | `PENDING` | Verifies `/login` (`ResultsPRO Edu Suite`) and `/overview` |
 | `FT-010` | `scholars_ng/web_app, scholars_ng/mobile_app` | Side-by-Side Subscription Middleware & Modular Bottom Nav (`Exams` Tab) | `PENDING` | Verify `EntitlementService.resolveSubscribedModules()` hides unsubscribed suites on both Desktop and Mobile and shows Student `Exams` tab only when `EXAMSPRO` is subscribed |
-| `FT-011` | `examspro, scholars_ng/mobile_app` | Side-by-Side Student ExamsPRO Hub, Battle Arena & iOS Buy Coins Web Redirect | `PENDING` | Verify 5-tab mobile `ExamCenterPage` (`Practice`, `AI Tutor`, `Analytics`, `Leaderboard`, `Arena`) parity with `exams.resultspro.ng`, coin/rank sync, and iOS `Buy Coins` SSO redirect to `https://exams.resultspro.ng/shop` |
+| `FT-011` | `examspro, scholars_ng/mobile_app` | Side-by-Side Student ExamsPRO Hub, Battle Mode & iOS Buy Coins Web Redirect | `PENDING` | Verify 4-tab mobile `ExamCenterPage` (`Analytics` welcome tab -> `Practice` 4-step CBT -> `Battle Mode` E2E -> `AI Tutor`), `flutter_math_fork` LaTeX rendering, `ExamsOfflineSyncEngine` offline packs, coin/rank sync, and iOS `Buy Coins` SSO redirect to `https://exams.resultspro.ng/shop` |
+| `FT-012` | `scholars_ng/web_app, scholars_ng/mobile_app` | Mobile Account Provisioning, `/invite` Activation & Direct Chat | `PENDING` | Verify `/admin/campus-os/mobile-app` live search + create/suspend/revoke (`/v1/mobile-accounts`), `/invite?code=MOB-*` & mobile `LoginPage` invite modal, and strict 1-to-1 Direct Chat (`scope=direct&order=asc`) across `ParentMessagingPage`, `ChatPage` & web Messaging |
+| `FT-013` | `scholars_ng/web_app, scholars_ng/mobile_app` | Live Bus Tracking (Driver/Parent/Principal) & Campus Social Feed | `PENDING` | Verify `DriverHomeView` (`SCR-111`) foreground GPS trip lifecycle (`trips/start`, `ping`, `boarding`, `trips/end`), Parent `TransportTrackingPage` live map, `PrincipalTransportActivityPage` (`SCR-110`), and tenant-isolated Campus Social Feed across web portals & mobile `CommunityPage` |
+| `FT-014` | `scholars_ng/mobile_app, service_users, service_campuspro, service_examspro` | Direct FCM HTTP v1 Push Notifications, Smart Reminders & Store Builds | `PENDING` | Verify signed TestFlight (iOS) & Play Internal (Android API 36) builds for `ng.scholars.app`: push-token registration, lock-screen FCM alerts & tap routing (chat, bus, SOS, notices, feed, ExamsPRO battles/payouts), and automated/custom reminders |
 
 ---
 
@@ -51,4 +54,12 @@
 ## Batch 4 — Side-by-Side Desktop + Mobile Parity (`PENDING`)
 
 - **FT-010 (`PENDING`):** `scholars_ng/web_app` + `scholars_ng/mobile_app` — Sign into the same tenant/student account on Desktop and Mobile; confirm `EntitlementService.resolveSubscribedModules()` gates unsubscribed modular suites before `DashboardPage` renders and exposes the Student `Exams` bottom nav tab only when `EXAMSPRO` is subscribed.
-- **FT-011 (`PENDING`):** `examspro` (`https://exams.resultspro.ng`) + `scholars_ng/mobile_app` — Verify all 5 `ExamCenterPage` tabs (`Practice`, `AI Tutor`, `Analytics`, `Leaderboard`, `Arena`), coin/rank sync, and iOS App Store 3.1.1 **Buy Coins** SSO redirect to `https://exams.resultspro.ng/shop`.
+- **FT-011 (`PENDING`):** `examspro` (`https://exams.resultspro.ng`) + `scholars_ng/mobile_app` — Verify the 4-tab `ExamCenterPage` (`Analytics` welcome tab -> `Practice` 4-step CBT -> `Battle Mode` E2E -> `AI Tutor`), `flutter_math_fork` LaTeX rendering, `ExamsOfflineSyncEngine` offline packs, coin/rank sync, and iOS App Store 3.1.1 **Buy Coins** SSO redirect to `https://exams.resultspro.ng/shop`.
+
+---
+
+## Batch 5 — Mobile Provisioning, Messaging/Feed, Live Bus & Direct FCM Push (`PENDING`)
+
+- **FT-012 (`PENDING`):** `scholars_ng/web_app` + `scholars_ng/mobile_app` — Verify `/admin/campus-os/mobile-app` live search + create/suspend/revoke (`/v1/mobile-accounts`), `/invite?code=MOB-*` & mobile `LoginPage` invite modal, and strict 1-to-1 Direct Chat (`scope=direct&order=asc`) across `ParentMessagingPage`, `ChatPage` & web Messaging.
+- **FT-013 (`PENDING`):** `scholars_ng/web_app` + `scholars_ng/mobile_app` — Verify `DriverHomeView` (`SCR-111`) foreground GPS trip lifecycle (`trips/start`, `ping`, `boarding`, `trips/end`), Parent `TransportTrackingPage` live map, `PrincipalTransportActivityPage` (`SCR-110`), and tenant-isolated Campus Social Feed across web portals & mobile `CommunityPage`.
+- **FT-014 (`PENDING`):** `scholars_ng/mobile_app` + `service_users` + `service_campuspro` + `service_examspro` — Verify signed TestFlight (iOS) & Play Internal (Android API 36) builds for `ng.scholars.app`: push-token registration, lock-screen Direct FCM HTTP v1 alerts & tap routing (chat, bus, SOS, notices, feed, ExamsPRO battles/payouts), and automated/custom Smart Reminders.

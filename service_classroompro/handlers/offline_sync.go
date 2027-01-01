@@ -39,22 +39,29 @@ type AssetMetaEntry struct {
 }
 
 type PackageEntry struct {
-	PackageID      string              `json:"package_id"`
-	Curriculum     string              `json:"curriculum"`
-	EducationLevel string              `json:"education_level"`
-	ClassCode      string              `json:"class_code"`
-	ClassLabel     string              `json:"class_label"`
-	SubjectID      string              `json:"subject_id"`
-	SubjectName    string              `json:"subject_name"`
-	Term           string              `json:"term"`
-	TermLabel      string              `json:"term_label"`
-	PackageVersion int                 `json:"package_version"`
-	SizeBytes      int64               `json:"size_bytes"`
-	ChecksumSHA256 string              `json:"checksum_sha256"`
-	UpdatedAt      string              `json:"updated_at"`
-	Lessons        []LessonEntry       `json:"lessons"`
-	Quizzes        []OfflineQuizEntry  `json:"quizzes"`
-	Flashcards     []OfflineCardEntry  `json:"flashcards"`
+	PackageID      string             `json:"package_id"`
+	Title          string             `json:"title,omitempty"`
+	Subtitle       string             `json:"subtitle,omitempty"`
+	Description    string             `json:"description,omitempty"`
+	PricingType    string             `json:"pricing_type,omitempty"`
+	PriceKobo      int64              `json:"price_kobo,omitempty"`
+	BundleURL      string             `json:"bundle_url,omitempty"`
+	BundlePath     string             `json:"bundle_path,omitempty"`
+	Curriculum     string             `json:"curriculum"`
+	EducationLevel string             `json:"education_level"`
+	ClassCode      string             `json:"class_code"`
+	ClassLabel     string             `json:"class_label"`
+	SubjectID      string             `json:"subject_id"`
+	SubjectName    string             `json:"subject_name"`
+	Term           string             `json:"term"`
+	TermLabel      string             `json:"term_label"`
+	PackageVersion int                `json:"package_version"`
+	SizeBytes      int64              `json:"size_bytes"`
+	ChecksumSHA256 string             `json:"checksum_sha256"`
+	UpdatedAt      string             `json:"updated_at"`
+	Lessons        []LessonEntry      `json:"lessons"`
+	Quizzes        []OfflineQuizEntry `json:"quizzes"`
+	Flashcards     []OfflineCardEntry `json:"flashcards"`
 }
 
 type LessonEntry struct {
@@ -118,15 +125,24 @@ func resolveClassroomContentDir() string {
 }
 
 func loadNERDCManifest() (*NERDCManifestFile, error) {
-	baseDir := resolveClassroomContentDir()
-	manifestPath := filepath.Join(baseDir, "content-manifests", "nerdc-manifest.json")
-	raw, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return nil, err
-	}
 	var m NERDCManifestFile
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, err
+	loadedRemote := false
+	if getRemoteContentBaseURL() != "" || getRemoteContentFallbackURL() != "" {
+		if remoteManifest, err := loadRemoteNERDCManifest(); err == nil && remoteManifest != nil {
+			m = *remoteManifest
+			loadedRemote = true
+		}
+	}
+	if !loadedRemote {
+		baseDir := resolveClassroomContentDir()
+		manifestPath := filepath.Join(baseDir, "content-manifests", "nerdc-manifest.json")
+		raw, err := os.ReadFile(manifestPath)
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(raw, &m); err != nil {
+			return nil, err
+		}
 	}
 
 	// Merge any runtime-published version overrides so incremental update checks immediately see bumped versions
@@ -194,7 +210,7 @@ func (h *Handler) GetContentManifests(c *gin.Context) {
 	}
 
 	// Merge any creator-published Study Packs from studyPacksStore into /api/content/manifests
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	packsMu.RLock()
 	for packID, bundle := range studyPackBundles {
 		if seenPkg[packID] {
@@ -254,7 +270,7 @@ func (h *Handler) GetContentManifests(c *gin.Context) {
 // Route: GET /api/content/packages/:packageId
 func (h *Handler) GetContentPackage(c *gin.Context) {
 	packageID := strings.TrimSpace(c.Param("packageId"))
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 
 	// 1. Check if packageId is a Study Pack in studyPacksStore (with CanAccessPack entitlement gate)
 	studentID := resolveCurrentStudentID(c)
@@ -341,7 +357,41 @@ func (h *Handler) GetContentPackage(c *gin.Context) {
 		return
 	}
 
-	// Hydrate each lesson's portable Markdown content from disk (or runtime published version) and resolve asset:// references
+	// If this manifest entry points to a compiled remote bundle (GitHub/jsDelivr CDN), serve it directly in 1 fetch
+	if targetPkg.BundleURL != "" || targetPkg.BundlePath != "" {
+		if remoteBundle, bErr := loadRemoteCompiledBundle(*targetPkg, manifest); bErr == nil && remoteBundle != nil {
+			offlineMu.RLock()
+			for i := range remoteBundle.Lessons {
+				lesson := &remoteBundle.Lessons[i]
+				if versions, ok := publishedVersions[lesson.ContentID]; ok && len(versions) > 0 {
+					latest := versions[len(versions)-1]
+					if latest.MarkdownBody != "" {
+						lesson.MarkdownContent = latest.MarkdownBody
+					}
+					if latest.Version > lesson.Version {
+						remoteBundle.PackVersion += (latest.Version - lesson.Version)
+						remoteBundle.PackageVersion = remoteBundle.PackVersion
+						lesson.Version = latest.Version
+					}
+					lesson.ChecksumSHA256 = latest.ChecksumSHA256
+				}
+			}
+			offlineMu.RUnlock()
+			resolveBundleAssets(remoteBundle, manifest)
+			if db.GlobalRedis != nil {
+				nsKey := db.GlobalRedis.BuildNamespaceKey("lessons", "package:"+packageID)
+				_ = db.GlobalRedis.SetJSON(c.Request.Context(), nsKey, remoteBundle, 300)
+			}
+			c.JSON(http.StatusOK, gin.H{
+				"package":        remoteBundle,
+				"asset_registry": manifest.AssetRegistry,
+				"downloaded_at":  time.Now().UTC().Format(time.RFC3339),
+			})
+			return
+		}
+	}
+
+	// Hydrate each lesson's portable Markdown content from disk (or remote CDN / runtime published version) and resolve asset:// references
 	for i := range targetPkg.Lessons {
 		lesson := &targetPkg.Lessons[i]
 		mdPath := filepath.Join(baseDir, filepath.FromSlash(lesson.Path))
@@ -349,6 +399,10 @@ func (h *Handler) GetContentPackage(c *gin.Context) {
 		mdText := ""
 		if readErr == nil {
 			mdText = string(rawBytes)
+		} else if (getRemoteContentBaseURL() != "" || getRemoteContentFallbackURL() != "") && lesson.Path != "" {
+			if remoteBytes, rErr := fetchRemoteBytes(lesson.Path); rErr == nil {
+				mdText = string(remoteBytes)
+			}
 		}
 
 		// Check if there is a newer published version in memory or DB
@@ -533,6 +587,17 @@ func (h *Handler) PublishLessonContent(c *gin.Context) {
 		_ = db.GlobalRedis.Delete(c.Request.Context(), db.GlobalRedis.BuildNamespaceKey("curriculum", fmt.Sprintf("manifests:%s::", input.ClassCode)))
 		_ = db.GlobalRedis.SetJSON(c.Request.Context(), db.GlobalRedis.BuildNamespaceKey("lessons", input.ContentID), lv, 600)
 	}
+
+	dispatchClassroomPushAsync(ClassroomPushRequest{
+		TenantID:      resolveClassroomTenantForPush(c),
+		Roles:         []string{"student"},
+		Title:         "New Lesson Published",
+		Body:          truncateClassroomPushBody(lv.Topic, 140),
+		Route:         "classroom_learning",
+		Type:          "classroom_note_published",
+		ReferenceID:   lv.ContentID,
+		ExcludeUserID: resolveClassroomUserID(c),
+	})
 
 	c.JSON(http.StatusCreated, gin.H{
 		"message":        "Lesson content validated and published",

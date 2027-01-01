@@ -106,6 +106,17 @@ func (h *Handler) CreateNote(c *gin.Context) {
 		_ = db.GlobalRedis.Delete(c.Request.Context(), db.GlobalRedis.BuildKey(tenantScope, "notes", "subj_"+input.SubjectID))
 	}
 
+	dispatchClassroomPushAsync(ClassroomPushRequest{
+		TenantID:      resolveClassroomTenantForPush(c),
+		Roles:         []string{"student"},
+		Title:         "New Study Note Published",
+		Body:          truncateClassroomPushBody(note.Title, 140),
+		Route:         "classroom_learning",
+		Type:          "classroom_note_published",
+		ReferenceID:   note.ID,
+		ExcludeUserID: resolveClassroomUserID(c),
+	})
+
 	c.JSON(http.StatusCreated, gin.H{"note": note})
 }
 
@@ -130,15 +141,17 @@ func (h *Handler) GetNotes(c *gin.Context) {
 	}
 
 	var notes []models.Note
-	query := db.DB
-	if subjectID != "" {
-		query = query.Where("subject_id = ?", subjectID)
+	if db.DB != nil {
+		query := db.DB
+		if subjectID != "" {
+			query = query.Where("subject_id = ?", subjectID)
+		}
+
+		query.Order("created_at DESC").Find(&notes)
 	}
 
-	query.Order("created_at DESC").Find(&notes)
-
 	if len(notes) == 0 {
-		EnsureSampleStudyPacksSeeded()
+		EnsureCatalogHydrated()
 		packsMu.RLock()
 		for _, bundle := range studyPackBundles {
 			if subjectID != "" && !strings.EqualFold(bundle.SubjectID, subjectID) && !strings.EqualFold("sub-"+bundle.SubjectID[:3], subjectID) {
@@ -189,7 +202,7 @@ func (h *Handler) GetNoteByID(c *gin.Context) {
 
 	var note models.Note
 	if db.DB == nil || db.WithTenant(c).First(&note, "id = ?", id).Error != nil {
-		EnsureSampleStudyPacksSeeded()
+		EnsureCatalogHydrated()
 		packsMu.RLock()
 		found := false
 		for _, bundle := range studyPackBundles {
@@ -275,6 +288,17 @@ func (h *Handler) CreateQuiz(c *gin.Context) {
 		_ = db.GlobalRedis.Delete(c.Request.Context(), db.GlobalRedis.BuildKey(tenantScope, "quizzes", "subj_"+input.SubjectID))
 	}
 
+	dispatchClassroomPushAsync(ClassroomPushRequest{
+		TenantID:      resolveClassroomTenantForPush(c),
+		Roles:         []string{"student"},
+		Title:         "New Classroom Quiz",
+		Body:          fmt.Sprintf("%s (%d min)", truncateClassroomPushBody(quiz.Title, 100), quiz.DurationMin),
+		Route:         "classroom_quizzes",
+		Type:          "classroom_quiz_published",
+		ReferenceID:   quiz.ID,
+		ExcludeUserID: resolveClassroomUserID(c),
+	})
+
 	c.JSON(http.StatusCreated, gin.H{"quiz": quiz})
 }
 
@@ -299,15 +323,17 @@ func (h *Handler) GetQuizzes(c *gin.Context) {
 	}
 
 	var quizzes []models.Quiz
-	query := db.DB
-	if subjectID != "" {
-		query = query.Where("subject_id = ?", subjectID)
+	if db.DB != nil {
+		query := db.DB
+		if subjectID != "" {
+			query = query.Where("subject_id = ?", subjectID)
+		}
+
+		query.Order("created_at DESC").Find(&quizzes)
 	}
 
-	query.Order("created_at DESC").Find(&quizzes)
-
 	if len(quizzes) == 0 {
-		EnsureSampleStudyPacksSeeded()
+		EnsureCatalogHydrated()
 		packsMu.RLock()
 		for _, bundle := range studyPackBundles {
 			if subjectID != "" && !strings.EqualFold(bundle.SubjectID, subjectID) {
@@ -359,7 +385,7 @@ func (h *Handler) GetQuizByID(c *gin.Context) {
 
 	var quiz models.Quiz
 	if db.DB == nil || db.WithTenant(c).First(&quiz, "id = ?", id).Error != nil {
-		EnsureSampleStudyPacksSeeded()
+		EnsureCatalogHydrated()
 		packsMu.RLock()
 		found := false
 		for _, bundle := range studyPackBundles {
@@ -432,21 +458,36 @@ func (h *Handler) CreateFlashcard(c *gin.Context) {
 		return
 	}
 
+	tenantID := resolveClassroomTenantForPush(c)
+	if claimClassroomPushDebounce(c.Request.Context(), tenantID, "flashcard:"+input.SubjectID, 3600) {
+		dispatchClassroomPushAsync(ClassroomPushRequest{
+			TenantID:      tenantID,
+			Roles:         []string{"student"},
+			Title:         "New Flashcards Added",
+			Body:          truncateClassroomPushBody("New revision flashcards are ready: "+card.Front, 140),
+			Route:         "classroom_flashcards",
+			Type:          "classroom_flashcard_added",
+			ReferenceID:   card.ID,
+			ExcludeUserID: resolveClassroomUserID(c),
+		})
+	}
+
 	c.JSON(http.StatusCreated, gin.H{"flashcard": card})
 }
 
 func (h *Handler) GetFlashcards(c *gin.Context) {
 	subjectID := c.Query("subject_id")
 	var cards []models.Flashcard
+	if db.DB != nil {
+		query := db.DB
+		if subjectID != "" {
+			query = query.Where("subject_id = ?", subjectID)
+		}
 
-	query := db.DB
-	if subjectID != "" {
-		query = query.Where("subject_id = ?", subjectID)
+		query.Order("created_at DESC").Find(&cards)
 	}
-
-	query.Order("created_at DESC").Find(&cards)
 	if len(cards) == 0 {
-		EnsureSampleStudyPacksSeeded()
+		EnsureCatalogHydrated()
 		packsMu.RLock()
 		for _, bundle := range studyPackBundles {
 			if subjectID != "" && !strings.EqualFold(bundle.SubjectID, subjectID) {

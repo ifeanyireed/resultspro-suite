@@ -111,11 +111,11 @@ All subscription handlers, checkout sessions, Paystack webhooks, pack/world enti
 
 ## 6. Content, Media Storage & Offline-First Sync
 
-- **Markdown Curriculum**: `classroom-content/curriculum/nerdc/{primary,junior-secondary,senior-secondary}/<class>/<subject>/<term>/week-XX.md`; Postgres stores searchable metadata & versions.
+- **GitHub Markdown Library + Cloudinary CDN (`ifeanyireed/classnotes`)**: National NERDC curriculum content (`curriculum/nerdc/{primary,junior-secondary,senior-secondary}/<class>/<subject>/<term>/{week-XX.md,quizzes.json,flashcards.json,videos.json,exam.json}`) and compiled Study Pack bundles (`dist/packs/<package_id>.json`, indexed by `content-manifests/nerdc-manifest.json`) are authored by the `classroompro-content-agent` in `ifeanyireed/classnotes` and delivered to `service_classroompro` over **jsDelivr / GitHub Raw CDN** (`CLASSROOM_CONTENT_BASE_URL` + `CLASSROOM_CONTENT_FALLBACK_URL`) with Redis/in-memory TTL caching and `POST /api/admin/content/refresh` — **zero Postgres reads** for national curriculum content. Postgres stores thin metadata, `PackEntitlement`/`PackOrder`, student attempts/progress, and teacher-private overrides.
 - **YouTube Video Lessons**: Curated YouTube URLs/IDs + duration + offline summary/transcript only (**zero raw video uploads**).
 - **Cloudinary & Neon Object Storage**:
-  - Website CMS & tenant logos upload to Cloudinary via `service_users` (`POST /api/v1/upload`, `uploads/website/<section>/<tenantSlug>`).
-  - Published Study Packs compile into immutable JSON bundles in Neon Object Storage (`packs/{tenant_or_global}/{pack_id}/v{version}/bundle.json` with `checksum_sha256`), delivered via presigned URLs.
+  - Curriculum & Website CMS images upload to Cloudinary (`asset://cld-*` WebP `f_auto,q_auto,w_800` / `w_320` in `content-manifests/asset-registry.json`, or `POST /api/v1/upload` for Website CMS).
+  - Teacher-authored Study Packs can compile into `CompiledStudyPackBundle` (`packs/{tenant_or_global}/{pack_id}/v{version}/bundle.json` with `checksum_sha256`).
 - **Offline Stores**:
   - Web (`classroompro`): PWA Service Worker + IndexedDB (`offlineDb.ts`, `DB_VERSION = 2`: `packages`, `lessons`, `assets`, `quizzes`, `flashcards`, `progress`, `bookmarks`, `sync_queue`, `videos`, `exams`, `badges`).
   - Mobile (`scholars_ng/mobile_app`): SQLite for structured content/attempts/sync queue; local file storage for binary images.
@@ -129,5 +129,6 @@ All subscription handlers, checkout sessions, Paystack webhooks, pack/world enti
 - **Email Client Logo Compatibility**: Email clients (Gmail, Apple Mail, Outlook) reject `.avif` and `.webp`. Store permanent **`.png`** (or `.jpg`) Cloudinary URLs directly in `tenants.logo_url`.
 - **Static Fallback Assets (`scholars_ng/web_app/public/`)**: Resize/compress JPEGs (`max 1600px`, ~78% quality, `<550 KB`); hero uses `loading="eager" fetchPriority="high"`; below-the-fold uses `loading="lazy"`.
 - **SMS OTP (`service_users/services/termii.go`, `handlers/sms.go`)**: Uses Termii (`https://api.ng.termii.com/api/sms/send`) with Sender ID `ResultsPRO` and default channel `generic` (for active NG SMS routing). Never send unsolicited SMS OTPs to real user phone numbers during testing.
+- **Direct FCM HTTP v1 Push Notifications (`service_users/services/fcm.go`, `handlers/push_notifications.go`, `service_campuspro/handlers/push_client.go`, `service_examspro/internal/utils/push.go`)**: Uses Google FCM HTTP v1 (`$0` unlimited Android + iOS via APNs `.p8`) with `FIREBASE_SERVICE_ACCOUNT_JSON` (RS256 OAuth2) on `service_users` and shared `INTERNAL_PUSH_SECRET` across `service_users`, `service_campuspro`, and `service_examspro`. Never commit service-account JSONs or `.p8` keys; client-side Firebase configs (`google-services.json`, `GoogleService-Info.plist`) and `Runner.entitlements` (`aps-environment: production`) are wired in `scholars_ng/mobile_app`.
 - **HQ Address, Legal Jurisdiction & Typography**: Official corporate/platform HQ address across all apps is `4th Floor, Tower C, Churchgate Plaza, Constitution Avenue, Central Business District, Abuja, Nigeria` (governing law: Abuja, FCT, Nigeria). Suite-wide UI typography uses `Dropa` (`Dropa-Regular.woff2` / `nets.css` / `globals.css`).
 - **Logging Security**: Never log raw scratch card PINs, passwords, JWTs, Redis credentials, or unencrypted PII.
