@@ -2,15 +2,18 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../community/data/campus_feed_models.dart';
 import '../../../community/presentation/pages/community_page.dart';
 import '../../../community/presentation/pages/moderation_queue_page.dart';
+import '../../../parent/presentation/pages/fee_management_page.dart';
 import '../../../parent/presentation/pages/parent_messaging_page.dart';
 import '../../../parent/presentation/pages/transport_tracking_page.dart';
 import '../../../student/presentation/pages/exam_center_page.dart';
+import '../../../student/presentation/pages/timetable_page.dart';
 
 import '../../../../core/widgets/modern_page_chrome.dart';
 class NotificationsPage extends StatefulWidget {
@@ -26,7 +29,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   bool _allRead = false;
   bool _loading = false;
-  List<Map<String, String>> _reminders = [];
+  List<Map<String, dynamic>> _reminders = [];
 
   List<Map<String, dynamic>> _items = const [];
 
@@ -48,10 +51,24 @@ class _NotificationsPageState extends State<NotificationsPage> {
           setState(() {
             _reminders = decoded
                 .whereType<Map>()
-                .map((e) => e.map((k, v) => MapEntry('$k', '$v')))
+                .map((e) => Map<String, dynamic>.from(e))
                 .toList();
           });
         }
+      }
+    } catch (_) {}
+
+    if (!SessionContext.instance.isAuthenticated) return;
+    try {
+      final resp = await SuiteServices.instance.users.getReminders();
+      final remote = resp['reminders'];
+      if (remote is List && mounted) {
+        final list = remote
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        setState(() => _reminders = list);
+        await _saveReminders();
       }
     } catch (_) {}
   }
@@ -154,37 +171,127 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Future<void> _addReminderDialog() async {
     final titleCtrl = TextEditingController();
-    String category = 'Fee Payment';
+    final notesCtrl = TextEditingController();
+    String category = 'FEE_PAYMENT';
+    String repeatRule = 'NONE';
+    DateTime selectedDate = DateTime.now().add(const Duration(days: 1));
+    TimeOfDay selectedTime = const TimeOfDay(hour: 8, minute: 30);
 
     final added = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('Add Smart Reminder'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                value: category,
-                items: const [
-                  DropdownMenuItem(value: 'Fee Payment', child: Text('Fee Payment')),
-                  DropdownMenuItem(value: 'Class Session', child: Text('Class Session')),
-                  DropdownMenuItem(value: 'School Event', child: Text('School Event')),
-                  DropdownMenuItem(value: 'Custom', child: Text('Custom')),
-                ],
-                onChanged: (v) {
-                  if (v != null) setDialogState(() => category = v);
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(
-                  hintText: 'Reminder title (e.g. Pay Term 2 Tuition)',
-                  border: OutlineInputBorder(),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: category,
+                  decoration: const InputDecoration(
+                    labelText: 'Category',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'FEE_PAYMENT',
+                      child: Text('Fee Payment'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'CLASS_SESSION',
+                      child: Text('Class Session'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'SCHOOL_EVENT',
+                      child: Text('School Event'),
+                    ),
+                    DropdownMenuItem(value: 'EXAM', child: Text('Exam')),
+                    DropdownMenuItem(value: 'CUSTOM', child: Text('Custom')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => category = v);
+                  },
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Reminder Title',
+                    hintText: 'e.g. Pay Term 2 Tuition',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: notesCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Notes (optional)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: ctx,
+                            initialDate: selectedDate,
+                            firstDate: DateTime.now(),
+                            lastDate:
+                                DateTime.now().add(const Duration(days: 365)),
+                          );
+                          if (picked != null) {
+                            setDialogState(() => selectedDate = picked);
+                          }
+                        },
+                        icon: const Icon(Icons.calendar_today, size: 15),
+                        label: Text(
+                          '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final picked = await showTimePicker(
+                            context: ctx,
+                            initialTime: selectedTime,
+                          );
+                          if (picked != null) {
+                            setDialogState(() => selectedTime = picked);
+                          }
+                        },
+                        icon: const Icon(Icons.access_time, size: 15),
+                        label: Text(
+                          selectedTime.format(ctx),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: repeatRule,
+                  decoration: const InputDecoration(
+                    labelText: 'Repeat',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'NONE', child: Text('Once')),
+                    DropdownMenuItem(value: 'DAILY', child: Text('Daily')),
+                    DropdownMenuItem(value: 'WEEKLY', child: Text('Weekly')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => repeatRule = v);
+                  },
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -193,7 +300,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Save'),
+              child: const Text('Schedule'),
             ),
           ],
         ),
@@ -201,13 +308,69 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
 
     final title = titleCtrl.text.trim();
+    final notes = notesCtrl.text.trim();
     titleCtrl.dispose();
-    if (added == true && title.isNotEmpty && mounted) {
-      setState(() {
-        _reminders.insert(0, {'category': category, 'title': title});
-      });
-      await _saveReminders();
+    notesCtrl.dispose();
+    if (added != true || title.isEmpty || !mounted) return;
+
+    final scheduledAt = DateTime(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day,
+      selectedTime.hour,
+      selectedTime.minute,
+    );
+
+    Map<String, dynamic> created = {
+      'id': 'local_${DateTime.now().millisecondsSinceEpoch}',
+      'category': category,
+      'title': title,
+      'notes': notes,
+      'remind_at': scheduledAt.toUtc().toIso8601String(),
+      'repeat_rule': repeatRule,
+      'is_completed': false,
+    };
+
+    if (SessionContext.instance.isAuthenticated) {
+      try {
+        final resp = await SuiteServices.instance.users.createReminder({
+          'tenant_id': SessionContext.instance.tenantId,
+          'category': category,
+          'title': title,
+          'notes': notes,
+          'remind_at': scheduledAt.toUtc().toIso8601String(),
+          'repeat_rule': repeatRule,
+        });
+        if (resp['reminder'] is Map) {
+          created = Map<String, dynamic>.from(resp['reminder'] as Map);
+        }
+      } catch (_) {}
     }
+
+    await PushNotificationService.instance.scheduleLocalReminder(
+      reminderId: (created['id'] ?? '').toString(),
+      title: title,
+      body: notes,
+      scheduledAt: scheduledAt,
+      category: category,
+      repeatRule: repeatRule,
+    );
+
+    if (!mounted) return;
+    setState(() => _reminders.insert(0, created));
+    await _saveReminders();
+  }
+
+  String _formatReminderSubtitle(Map<String, dynamic> r) {
+    final cat = (r['category'] ?? 'CUSTOM').toString().replaceAll('_', ' ');
+    final rep = (r['repeat_rule'] ?? 'NONE').toString();
+    final dt = DateTime.tryParse((r['remind_at'] ?? '').toString())?.toLocal();
+    final when = dt == null
+        ? ''
+        : '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} '
+            '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    return [cat, if (when.isNotEmpty) when, if (rep != 'NONE') rep]
+        .join(' · ');
   }
 
   (IconData, Color) _visualForType(String type) {
@@ -239,10 +402,21 @@ class _NotificationsPageState extends State<NotificationsPage> {
         type == 'achievement') {
       return (Icons.emoji_events_rounded, AppColors.gold);
     }
+    if (type.startsWith('fee') || type == 'reminder_fee_payment') {
+      return (Icons.receipt_long_outlined, AppColors.warning);
+    }
+    if (type.startsWith('class_session') ||
+        type == 'reminder_class_session') {
+      return (Icons.schedule_rounded, AppColors.skyBlue);
+    }
+    if (type.startsWith('event_reminder') ||
+        type == 'reminder_school_event') {
+      return (Icons.event_available_outlined, const Color(0xFF4F46E5));
+    }
     if (type.startsWith('exams_payout')) {
       return (Icons.account_balance_wallet_outlined, AppColors.success);
     }
-    if (type.startsWith('exams')) {
+    if (type.startsWith('exams') || type == 'reminder_exam') {
       return (Icons.quiz_outlined, AppColors.skyBlue);
     }
     return (Icons.notifications_active_outlined, AppColors.skyBlue);
@@ -252,17 +426,26 @@ class _NotificationsPageState extends State<NotificationsPage> {
     Widget? target;
     if (type.startsWith('bus_')) {
       target = const TransportTrackingPage();
+    } else if (type.startsWith('fee') || type == 'reminder_fee_payment') {
+      target = const FeeManagementPage();
+    } else if (type.startsWith('class_session') ||
+        type == 'reminder_class_session') {
+      target = const TimetablePage();
     } else if (type == 'direct_message') {
       target = const ParentMessagingPage();
     } else if (type == 'campus_feed_report' &&
         isFeedStaffRole(SessionContext.instance.role)) {
       target = const ModerationQueuePage();
-    } else if (type.startsWith('campus_feed') || type == 'campus_notice') {
+    } else if (type.startsWith('campus_feed') ||
+        type == 'campus_notice' ||
+        type.startsWith('event_reminder') ||
+        type == 'reminder_school_event') {
       target = CommunityPage(role: SessionContext.instance.role.label);
     } else if (type.startsWith('exams') ||
         type == 'battle' ||
         type == 'reward' ||
-        type == 'achievement') {
+        type == 'achievement' ||
+        type == 'reminder_exam') {
       target = const ExamCenterPage();
     }
     if (target != null) {
@@ -331,21 +514,58 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   ..._reminders.asMap().entries.map((entry) {
                     final idx = entry.key;
                     final r = entry.value;
+                    final id = (r['id'] ?? '').toString();
+                    final isDone = r['is_completed'] == true;
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: ListTile(
-                        leading: const Icon(Icons.alarm, color: AppColors.skyBlue),
-                        title: Text(r['title'] ?? '',
-                            style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text(r['category'] ?? 'Reminder'),
+                        leading: Checkbox(
+                          value: isDone,
+                          onChanged: (val) async {
+                            final next = val == true;
+                            setState(() => _reminders[idx]['is_completed'] = next);
+                            await _saveReminders();
+                            if (next && id.isNotEmpty) {
+                              await PushNotificationService.instance
+                                  .cancelLocalReminder(id);
+                            }
+                            if (id.isNotEmpty &&
+                                !id.startsWith('local_') &&
+                                SessionContext.instance.isAuthenticated) {
+                              await SuiteServices.instance.users
+                                  .updateReminder(id, {'is_completed': next})
+                                  .catchError((_) => <String, dynamic>{});
+                            }
+                          },
+                        ),
+                        title: Text(
+                          (r['title'] ?? '').toString(),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            decoration:
+                                isDone ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
+                        subtitle: Text(_formatReminderSubtitle(r)),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline, size: 20),
                           onPressed: () async {
                             setState(() => _reminders.removeAt(idx));
                             await _saveReminders();
+                            if (id.isNotEmpty) {
+                              await PushNotificationService.instance
+                                  .cancelLocalReminder(id);
+                            }
+                            if (id.isNotEmpty &&
+                                !id.startsWith('local_') &&
+                                SessionContext.instance.isAuthenticated) {
+                              await SuiteServices.instance.users
+                                  .deleteReminder(id)
+                                  .catchError((_) => <String, dynamic>{});
+                            }
                           },
                         ),
                       ),

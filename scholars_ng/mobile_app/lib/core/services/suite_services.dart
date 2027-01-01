@@ -157,6 +157,21 @@ class UsersService {
   Future<Map<String, dynamic>> markAllNotificationsRead() =>
       _client.post('/api/v1/notifications/read-all');
 
+  Future<Map<String, dynamic>> getReminders() =>
+      _client.get('/api/v1/reminders');
+
+  Future<Map<String, dynamic>> createReminder(Map<String, dynamic> payload) =>
+      _client.post('/api/v1/reminders', body: payload);
+
+  Future<Map<String, dynamic>> updateReminder(
+    String id,
+    Map<String, dynamic> payload,
+  ) =>
+      _client.patch('/api/v1/reminders/$id', body: payload);
+
+  Future<Map<String, dynamic>> deleteReminder(String id) =>
+      _client.delete('/api/v1/reminders/$id');
+
   Future<Map<String, dynamic>> registerPushToken({
     required String token,
     required String platform,
