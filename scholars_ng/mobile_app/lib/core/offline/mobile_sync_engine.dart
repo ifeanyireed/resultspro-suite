@@ -128,6 +128,11 @@ class MobileSyncEngine {
       ...rawPkg,
       'package_id': pkgId,
     });
+    await store.savePackBundle(pkgId, {
+      ...rawPkg,
+      'package_id': pkgId,
+      if (topRegistry.isNotEmpty) 'asset_registry': topRegistry,
+    });
   }
 
   /// Queues an offline quiz attempt in SQLite with a deterministic idempotent operation_id

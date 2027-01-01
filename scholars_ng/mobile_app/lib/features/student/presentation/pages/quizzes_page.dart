@@ -1,11 +1,37 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../../../core/offline/mobile_sync_engine.dart';
 import '../../../../core/offline/sqlite_offline_store.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-
+import '../../../../core/widgets/math_text.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
+
+/// Parses quiz questions from either a List or a JSON-encoded String
+/// (as returned by `service_classroompro` `GET /api/quizzes`).
+List<Map<String, dynamic>> parseQuizQuestions(dynamic rawQuestions) {
+  dynamic decoded = rawQuestions;
+  if (rawQuestions is String && rawQuestions.trim().isNotEmpty) {
+    try {
+      decoded = jsonDecode(rawQuestions);
+    } catch (_) {
+      return const [];
+    }
+  }
+  if (decoded is! List) return const [];
+  return decoded.whereType<Map>().map((q) {
+    final m = Map<String, dynamic>.from(q);
+    return {
+      'prompt': (m['prompt'] ?? m['question'] ?? '').toString(),
+      'options':
+          (m['options'] as List? ?? []).map((o) => o.toString()).toList(),
+      'correct': (m['correct_index'] as num?)?.toInt() ?? 0,
+      'explanation': (m['explanation'] ?? '').toString(),
+    };
+  }).where((q) => (q['prompt'] as String).isNotEmpty && (q['options'] as List).isNotEmpty).toList();
+}
+
 /// SCR-204: Formative Quizzes & CBT Practice (`service_classroompro`).
 class QuizzesPage extends StatefulWidget {
   final bool embedded;
@@ -23,27 +49,31 @@ class _QuizzesPageState extends State<QuizzesPage> {
   bool _finished = false;
   bool _syncing = false;
   String? _syncStatusMsg;
+  List<Map<String, dynamic>> _availableQuizzes = [];
 
   List<Map<String, dynamic>> _questions = [
     {
-      'prompt': 'Solve the quadratic equation: x² - 5x + 6 = 0',
+      'prompt': r'Solve the quadratic equation: $x^2 - 5x + 6 = 0$',
       'options': [
-        'x = 2 or x = 3',
-        'x = -2 or x = -3',
-        'x = 1 or x = 6',
-        'x = -1 or x = -6',
+        r'$x = 2$ or $x = 3$',
+        r'$x = -2$ or $x = -3$',
+        r'$x = 1$ or $x = 6$',
+        r'$x = -1$ or $x = -6$',
       ],
       'correct': 0,
+      'explanation': r'Factoring gives $(x - 2)(x - 3) = 0$.',
     },
     {
-      'prompt': 'What is the gradient of the line y = 3x - 7?',
+      'prompt': r'What is the gradient of the line $y = 3x - 7$?',
       'options': ['-7', '3', '7', '-3'],
       'correct': 1,
+      'explanation': r'In $y = mx + c$, the gradient is $m = 3$.',
     },
     {
-      'prompt': 'Simplify: (2x³) × (3x²)',
-      'options': ['5x⁵', '6x⁶', '6x⁵', '5x⁶'],
+      'prompt': r'Simplify: $(2x^3) \times (3x^2)$',
+      'options': [r'$5x^5$', r'$6x^6$', r'$6x^5$', r'$5x^6$'],
       'correct': 2,
+      'explanation': r'Multiply coefficients ($2 \times 3 = 6$) and add powers ($3 + 2 = 5$).',
     },
   ];
 
@@ -60,24 +90,36 @@ class _QuizzesPageState extends State<QuizzesPage> {
       final resp = await SuiteServices.instance.classroom.getQuizzes();
       final raw = resp['quizzes'] ?? resp['data'];
       if (raw is List && raw.isNotEmpty) {
-        final first = Map<String, dynamic>.from(raw.first as Map);
-        final qs = first['questions'];
-        if (qs is List && qs.isNotEmpty && mounted) {
+        final parsed = <Map<String, dynamic>>[];
+        for (final item in raw.whereType<Map>()) {
+          final m = Map<String, dynamic>.from(item);
+          final qs = parseQuizQuestions(m['questions'] ?? m['Questions']);
+          if (qs.isNotEmpty) {
+            parsed.add({
+              'id': (m['id'] ?? m['quiz_id'] ?? '').toString(),
+              'title': (m['title'] ?? m['subject'] ?? 'Quiz').toString(),
+              'questions': qs,
+            });
+          }
+        }
+        if (parsed.isNotEmpty && mounted) {
           setState(() {
-            _quizId = (first['id'] ?? first['quiz_id'] ?? _quizId).toString();
-            _subject = (first['subject'] ?? first['title'] ?? _subject).toString();
-            _questions = qs.map((q) {
-              final m = Map<String, dynamic>.from(q as Map);
-              return {
-                'prompt': (m['prompt'] ?? m['question'] ?? '').toString(),
-                'options': (m['options'] as List? ?? []).map((o) => o.toString()).toList(),
-                'correct': (m['correct_index'] as num?)?.toInt() ?? 0,
-              };
-            }).toList();
+            _availableQuizzes = parsed;
+            _selectQuiz(parsed.first);
           });
         }
       }
     } catch (_) {}
+  }
+
+  void _selectQuiz(Map<String, dynamic> quiz) {
+    _quizId = quiz['id'].toString();
+    _subject = quiz['title'].toString();
+    _questions = List<Map<String, dynamic>>.from(quiz['questions'] as List);
+    _currentIdx = 0;
+    _answers.clear();
+    _finished = false;
+    _syncStatusMsg = null;
   }
 
   Future<void> _submitQuiz() async {
@@ -111,11 +153,13 @@ class _QuizzesPageState extends State<QuizzesPage> {
       answers: payloadAnswers,
     );
 
-    String statusText = 'Scored $score/${_questions.length}. Queued offline for sync.';
+    String statusText =
+        'Scored $score/${_questions.length}. Queued offline for sync.';
     try {
       final pushed = await engine.synchronizePendingOperations();
       if (pushed > 0) {
-        statusText = 'Scored $score/${_questions.length}. Synced to ClassroomPRO!';
+        statusText =
+            'Scored $score/${_questions.length}. Synced to ClassroomPRO!';
       }
     } catch (_) {}
 
@@ -132,18 +176,44 @@ class _QuizzesPageState extends State<QuizzesPage> {
     final options = (q['options'] as List).cast<String>();
     final selected = _answers[_currentIdx];
     final isLast = _currentIdx == _questions.length - 1;
+    final explanation = (q['explanation'] ?? '').toString();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FC),
-      appBar: widget.embedded ? null : ModernSubpageAppBar(
-        title: 'Formative Quiz',
-      ),
+      appBar: widget.embedded
+          ? null
+          : const ModernSubpageAppBar(
+              title: 'Formative Quiz',
+            ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (_availableQuizzes.length > 1) ...[
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _availableQuizzes.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (ctx, idx) {
+                    final qz = _availableQuizzes[idx];
+                    return ChoiceChip(
+                      label: Text(
+                        qz['title'].toString(),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      selected: qz['id'] == _quizId,
+                      onSelected: (_) => setState(() => _selectQuiz(qz)),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Container(
+              width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -161,7 +231,7 @@ class _QuizzesPageState extends State<QuizzesPage> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  MathText(
                     q['prompt'] as String,
                     style: const TextStyle(
                       fontSize: 18,
@@ -173,37 +243,59 @@ class _QuizzesPageState extends State<QuizzesPage> {
               ),
             ),
             const SizedBox(height: 16),
-            ...List.generate(options.length, (i) {
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: RadioListTile<int>(
-                  value: i,
-                  groupValue: selected,
-                  activeColor: AppColors.skyBlue,
-                  title: Text(options[i],
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  onChanged: _finished
-                      ? null
-                      : (v) => setState(() => _answers[_currentIdx] = v!),
-                ),
-              );
-            }),
-            if (_syncStatusMsg != null)
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  _syncStatusMsg!,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
+            Expanded(
+              child: ListView(
+                children: [
+                  ...List.generate(options.length, (i) {
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: RadioListTile<int>(
+                        value: i,
+                        groupValue: selected,
+                        activeColor: AppColors.skyBlue,
+                        title: MathText(
+                          options[i],
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        onChanged: _finished
+                            ? null
+                            : (v) => setState(() => _answers[_currentIdx] = v!),
+                      ),
+                    );
+                  }),
+                  if (_finished && explanation.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F6FC),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: MathText(
+                        explanation,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  if (_syncStatusMsg != null)
+                    Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        _syncStatusMsg!,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                ],
               ),
-            const Spacer(),
+            ),
+            const SizedBox(height: 10),
             Row(
               children: [
                 if (_currentIdx > 0) ...[
