@@ -180,7 +180,7 @@ void main() {
     await tester.tap(find.text('Results'));
     await tester.pumpAndSettle();
     expect(find.text('ResultsPRO Hub'), findsOneWidget);
-    expect(find.text('Term Broadsheet'), findsWidgets);
+    expect(find.text('Term Report Card'), findsWidgets);
     expect(find.text('PIN Checker'), findsOneWidget);
   });
 
@@ -383,7 +383,7 @@ void main() {
 
     expect(find.byType(GoogleMap), findsOneWidget);
     expect(find.text('Transport Tracking'), findsOneWidget);
-    expect(find.text('Bus #42 - Morning Route'), findsOneWidget);
+    expect(find.text('Assigned School Bus'), findsOneWidget);
   });
 
   testWidgets('Teacher, Results, Billing, Fees, and Chat pages render cleanly without legacy demo stubs', (tester) async {
