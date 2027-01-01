@@ -147,6 +147,25 @@ func shouldDispatchBusApproachingAlert(ctx context.Context, tenantID, tripID str
 	return true
 }
 
+func shouldDispatchBusStopApproachingAlert(ctx context.Context, tenantID, tripID, stopName string, distKm float64, etaMins int) bool {
+	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tripID) == "" || strings.TrimSpace(stopName) == "" {
+		return false
+	}
+	if etaMins > 5 && distKm > 1.2 {
+		return false
+	}
+	if db.GlobalRedis == nil {
+		return true
+	}
+	normStop := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(stopName), " ", "_"))
+	key := db.GlobalRedis.BuildKey(tenantID, "bus_stop_approaching", tripID+":"+normStop)
+	if _, exists := db.GlobalRedis.Get(ctx, key); exists {
+		return false
+	}
+	_ = db.GlobalRedis.Set(ctx, key, "1", 7200)
+	return true
+}
+
 func dispatchCampusPushAsync(tenantID string, req CampusPushRequest) {
 	if db.DB == nil || strings.EqualFold(strings.TrimSpace(os.Getenv("DISABLE_PUSH_DISPATCH")), "true") {
 		return

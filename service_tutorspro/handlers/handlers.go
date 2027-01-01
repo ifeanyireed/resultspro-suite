@@ -193,6 +193,17 @@ func (h *Handler) TutorOnboarding(c *gin.Context) {
 		return
 	}
 
+	dispatchTutorsPushAsync(TutorsPushRequest{
+		TenantID:      tutor.TenantID,
+		Roles:         []string{"school_admin", "admin"},
+		Title:         "New Tutor Onboarded",
+		Body:          fmt.Sprintf("%s joined TutorsPRO (%s).", tutor.Headline, strings.Join(subjects, ", ")),
+		Route:         "tutors",
+		Type:          "tutor_onboarded",
+		ReferenceID:   tutor.ID,
+		ExcludeUserID: userIDStr,
+	})
+
 	// Invalidate public directory cache
 	_ = db.Delete(c.Request.Context(), db.BuildKey("tutors", "global", "directory:v2", "all"))
 
@@ -297,6 +308,25 @@ func (h *Handler) CreateBooking(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create booking"})
 		return
 	}
+
+	callerID := ""
+	if uid, exists := c.Get("user_id"); exists && uid != nil {
+		callerID, _ = uid.(string)
+	}
+	parentID := ""
+	if booking.ParentID != nil {
+		parentID = *booking.ParentID
+	}
+	dispatchTutorsPushAsync(TutorsPushRequest{
+		TenantID:      booking.TenantID,
+		UserIDs:       dedupeTutorsUserIDs(resolveTutorUserID(booking.TutorID), parentID),
+		Title:         fmt.Sprintf("New %s Tutoring Booking", booking.Subject),
+		Body:          fmt.Sprintf("Session requested for %s at %s.", booking.ScheduledDate.Format("Jan 02"), booking.StartTime),
+		Route:         "tutor_sessions",
+		Type:          "tutor_booking_created",
+		ReferenceID:   booking.ID,
+		ExcludeUserID: callerID,
+	})
 
 	c.JSON(http.StatusCreated, gin.H{"booking": booking})
 }
@@ -496,6 +526,17 @@ func (h *Handler) CreateReview(c *gin.Context) {
 	_ = db.Delete(c.Request.Context(), db.BuildKey("tutors", "global", "directory:v2", "all"))
 	_ = db.Delete(c.Request.Context(), db.BuildKey("tutors", "global", "tutor:profile", input.TutorID))
 
+	dispatchTutorsPushAsync(TutorsPushRequest{
+		TenantID:      review.TenantID,
+		UserIDs:       dedupeTutorsUserIDs(resolveTutorUserID(input.TutorID)),
+		Title:         fmt.Sprintf("New %d-Star Review Received", input.Rating),
+		Body:          truncateTutorsPushBody(input.Comment, 140),
+		Route:         "tutor_sessions",
+		Type:          "tutor_review_received",
+		ReferenceID:   review.ID,
+		ExcludeUserID: userID.(string),
+	})
+
 	c.JSON(http.StatusCreated, gin.H{"review": review})
 }
 
@@ -534,6 +575,17 @@ func (h *Handler) RequestPayout(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create payout request"})
 		return
 	}
+
+	dispatchTutorsPushAsync(TutorsPushRequest{
+		TenantID:      payout.TenantID,
+		Roles:         []string{"school_admin", "admin"},
+		Title:         "Tutor Payout Requested",
+		Body:          fmt.Sprintf("NGN %.0f payout requested to %s (%s).", payout.Amount, payout.BankName, payout.AccountName),
+		Route:         "tutor_earnings",
+		Type:          "tutor_payout_requested",
+		ReferenceID:   payout.ID,
+		ExcludeUserID: userID.(string),
+	})
 
 	c.JSON(http.StatusCreated, gin.H{"payout": payout})
 }

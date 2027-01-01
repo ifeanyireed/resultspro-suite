@@ -16,8 +16,15 @@ class NewChatPage extends StatefulWidget {
 class _NewChatPageState extends State<NewChatPage> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  String _directoryTab = 'STAFF';
   bool _loading = false;
-  List<Map<String, String>> _contacts = <Map<String, String>>[];
+  List<Map<String, String>> _staffContacts = <Map<String, String>>[];
+  List<Map<String, String>> _parentContacts = <Map<String, String>>[];
+
+  bool get _isStaffCaller {
+    final r = SessionContext.instance.role.label.toLowerCase();
+    return r == 'teacher' || r == 'school admin' || r == 'tutor';
+  }
 
   @override
   void initState() {
@@ -31,36 +38,55 @@ class _NewChatPageState extends State<NewChatPage> {
     if (!mounted) return;
     setState(() => _loading = true);
     try {
-      final resp = await SuiteServices.instance.campus.getStaff();
-      final raw = extractMapList(resp, ['staff', 'data']);
+      final staffFuture = SuiteServices.instance.campus.getStaff();
+      final parentsFuture = _isStaffCaller
+          ? SuiteServices.instance.campus
+              .getParents()
+              .catchError((_) => <String, dynamic>{})
+          : Future.value(<String, dynamic>{});
+
+      final responses = await Future.wait([staffFuture, parentsFuture]);
+      final raw = extractMapList(responses[0], ['staff', 'data']);
+      final rawParents = extractMapList(responses[1], ['parents', 'data']);
       final myId = SessionContext.instance.userId.trim();
       final myEmail = SessionContext.instance.email.trim().toLowerCase();
 
-      final mapped = raw
-          .map((m) {
-            final userId = (m['user_id'] ?? '').toString().trim();
-            final rowId = (m['id'] ?? '').toString().trim();
-            final email = (m['email'] ?? '').toString().trim().toLowerCase();
-            final effectiveId = userId.isNotEmpty ? userId : rowId;
-            return {
-              'id': effectiveId,
-              'email': email,
-              'name': (m['full_name'] ?? m['name'] ?? 'Staff').toString(),
-              'role': (m['designation'] ?? m['role'] ?? 'School Staff').toString(),
-              'avatar': 'assets/images/photo09.jpeg',
-            };
-          })
-          .where((c) {
-            if (c['id']!.isEmpty && c['email']!.isEmpty) return false;
-            if (myId.isNotEmpty && c['id'] == myId) return false;
-            if (myEmail.isNotEmpty && c['email'] == myEmail) return false;
-            return true;
-          })
-          .toList();
+      List<Map<String, String>> mapList(
+        List<Map<String, dynamic>> items,
+        String defaultRole,
+      ) {
+        return items
+            .map((m) {
+              final userId = (m['user_id'] ?? '').toString().trim();
+              final rowId = (m['id'] ?? '').toString().trim();
+              final email =
+                  (m['email'] ?? '').toString().trim().toLowerCase();
+              final effectiveId = userId.isNotEmpty ? userId : rowId;
+              return {
+                'id': effectiveId,
+                'email': email,
+                'name': (m['full_name'] ?? m['name'] ?? defaultRole).toString(),
+                'role': (m['designation'] ??
+                        m['relationship_type'] ??
+                        m['role'] ??
+                        defaultRole)
+                    .toString(),
+                'avatar': 'assets/images/photo09.jpeg',
+              };
+            })
+            .where((c) {
+              if (c['id']!.isEmpty && c['email']!.isEmpty) return false;
+              if (myId.isNotEmpty && c['id'] == myId) return false;
+              if (myEmail.isNotEmpty && c['email'] == myEmail) return false;
+              return true;
+            })
+            .toList();
+      }
 
       if (!mounted) return;
       setState(() {
-        _contacts = mapped;
+        _staffContacts = mapList(raw, 'School Staff');
+        _parentContacts = mapList(rawParents, 'Parent / Guardian');
       });
     } catch (_) {
     } finally {
@@ -76,8 +102,10 @@ class _NewChatPageState extends State<NewChatPage> {
 
   @override
   Widget build(BuildContext context) {
+    final activeSource =
+        _directoryTab == 'PARENTS' ? _parentContacts : _staffContacts;
     final q = _query.trim().toLowerCase();
-    final filtered = _contacts.where((c) {
+    final filtered = activeSource.where((c) {
       if (q.isEmpty) return true;
       return c['name']!.toLowerCase().contains(q) ||
           c['role']!.toLowerCase().contains(q) ||
@@ -124,7 +152,31 @@ class _NewChatPageState extends State<NewChatPage> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          if (_isStaffCaller) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: Text('Staff (${_staffContacts.length})'),
+                    selected: _directoryTab == 'STAFF',
+                    onSelected: (_) => setState(() => _directoryTab = 'STAFF'),
+                    selectedColor: AppColors.skyBlue.withValues(alpha: 0.14),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text('Parents (${_parentContacts.length})'),
+                    selected: _directoryTab == 'PARENTS',
+                    onSelected: (_) =>
+                        setState(() => _directoryTab = 'PARENTS'),
+                    selectedColor: AppColors.skyBlue.withValues(alpha: 0.14),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
             child: Text('School Directory',
@@ -139,9 +191,9 @@ class _NewChatPageState extends State<NewChatPage> {
                     child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        _contacts.isEmpty
-                            ? 'No staff contacts available for this school yet.'
-                            : 'No staff members match "$_query".',
+                        activeSource.isEmpty
+                            ? 'No contacts available in this directory yet.'
+                            : 'No contacts match "$_query".',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,

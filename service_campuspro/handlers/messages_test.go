@@ -70,3 +70,23 @@ func TestShouldIncludeMessageForCaller(t *testing.T) {
 		t.Fatal("expected peer filter to exclude conversations with other peers")
 	}
 }
+
+func TestValidateMessageAttachment(t *testing.T) {
+	typ, u, err := validateMessageAttachment("image", "https://res.cloudinary.com/demo/photo.jpg")
+	if err != nil || typ != "image" || u == "" {
+		t.Fatalf("expected valid image attachment, got typ=%s err=%v", typ, err)
+	}
+	typ, _, err = validateMessageAttachment("pdf", "https://res.cloudinary.com/demo/circular.pdf")
+	if err != nil || typ != "pdf" {
+		t.Fatalf("expected valid pdf attachment, got typ=%s err=%v", typ, err)
+	}
+	if _, _, err := validateMessageAttachment("video", "https://res.cloudinary.com/demo/clip.mp4"); err == nil {
+		t.Fatal("expected video attachment to be rejected")
+	}
+	if _, _, err := validateMessageAttachment("audio", "https://res.cloudinary.com/demo/voice.mp3"); err == nil {
+		t.Fatal("expected audio attachment to be rejected")
+	}
+	if _, _, err := validateMessageAttachment("image", "javascript:alert(1)"); err == nil {
+		t.Fatal("expected javascript URL to be rejected")
+	}
+}

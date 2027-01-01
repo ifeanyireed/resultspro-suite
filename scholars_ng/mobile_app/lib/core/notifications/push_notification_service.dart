@@ -16,7 +16,14 @@ import '../../features/parent/presentation/pages/fee_management_page.dart';
 import '../../features/parent/presentation/pages/parent_messaging_page.dart';
 import '../../features/parent/presentation/pages/transport_tracking_page.dart';
 import '../../features/student/presentation/pages/exam_center_page.dart';
+import '../../features/student/presentation/pages/flashcards_page.dart';
+import '../../features/student/presentation/pages/my_learning_page.dart';
+import '../../features/student/presentation/pages/my_results_page.dart';
+import '../../features/student/presentation/pages/offline_packs_page.dart';
+import '../../features/student/presentation/pages/quizzes_page.dart';
 import '../../features/student/presentation/pages/timetable_page.dart';
+import '../../features/tutors/presentation/pages/tutor_earnings_page.dart';
+import '../../features/tutors/presentation/pages/tutor_sessions_page.dart';
 import '../services/suite_services.dart';
 import '../session/session_context.dart';
 
@@ -354,6 +361,33 @@ class PushNotificationService {
       case 'examspro':
       case 'tournament':
         target = const ExamCenterPage();
+        break;
+      case 'results':
+      case 'result':
+      case 'report_card':
+      case 'resultspro':
+        target = const MyResultsPage();
+        break;
+      case 'tutors':
+      case 'tutor_sessions':
+      case 'tutorspro':
+        target = const TutorSessionsPage();
+        break;
+      case 'tutor_earnings':
+        target = const TutorEarningsPage();
+        break;
+      case 'classroom_learning':
+      case 'classroom':
+        target = const MyLearningPage();
+        break;
+      case 'classroom_quizzes':
+        target = const QuizzesPage();
+        break;
+      case 'classroom_flashcards':
+        target = const FlashcardsPage();
+        break;
+      case 'classroom_packs':
+        target = const OfflinePacksPage();
         break;
       default:
         target = const NotificationsPage();

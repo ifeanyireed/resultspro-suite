@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import '../../../../core/network/api_client.dart';
 import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
@@ -13,9 +12,17 @@ import '../../../parent/presentation/pages/fee_management_page.dart';
 import '../../../parent/presentation/pages/parent_messaging_page.dart';
 import '../../../parent/presentation/pages/transport_tracking_page.dart';
 import '../../../student/presentation/pages/exam_center_page.dart';
+import '../../../student/presentation/pages/flashcards_page.dart';
+import '../../../student/presentation/pages/my_learning_page.dart';
+import '../../../student/presentation/pages/my_results_page.dart';
+import '../../../student/presentation/pages/offline_packs_page.dart';
+import '../../../student/presentation/pages/quizzes_page.dart';
 import '../../../student/presentation/pages/timetable_page.dart';
+import '../../../tutors/presentation/pages/tutor_earnings_page.dart';
+import '../../../tutors/presentation/pages/tutor_sessions_page.dart';
 
 import '../../../../core/widgets/modern_page_chrome.dart';
+import '../../../../core/widgets/sos_alert_dialog.dart';
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
 
@@ -106,68 +113,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (mounted) setState(() => _loading = false);
   }
 
-  Future<void> _triggerSosDialog() async {
-    final noteCtrl = TextEditingController();
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Emergency SOS Alert'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Send an immediate SOS alert to Campus Security and Administrators?',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: noteCtrl,
-              decoration: const InputDecoration(
-                hintText: 'Optional location or emergency note',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Send SOS'),
-          ),
-        ],
-      ),
-    );
-    final note = noteCtrl.text.trim();
-    noteCtrl.dispose();
-    if (confirm != true || !mounted) return;
-
-    try {
-      await SuiteServices.instance.campus.sendSosAlert({
-        'type': 'SOS',
-        'user_id': SessionContext.instance.userId,
-        'message': note.isEmpty ? 'Emergency SOS triggered from mobile app' : note,
-      });
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Emergency SOS dispatched to campus security.')),
-      );
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not dispatch SOS: $e')),
-      );
-    }
-  }
+  Future<void> _triggerSosDialog() => showSosAlertDialog(context);
 
   Future<void> _addReminderDialog() async {
     final titleCtrl = TextEditingController();
@@ -419,6 +365,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (type.startsWith('exams') || type == 'reminder_exam') {
       return (Icons.quiz_outlined, AppColors.skyBlue);
     }
+    if (type.startsWith('results_') ||
+        type == 'result' ||
+        type == 'classroom_scores_synced') {
+      return (Icons.assessment_outlined, const Color(0xFF4F46E5));
+    }
+    if (type.startsWith('tutor_')) {
+      return (Icons.school_outlined, const Color(0xFF0D9488));
+    }
+    if (type.startsWith('classroom_')) {
+      return (Icons.menu_book_outlined, AppColors.skyBlue);
+    }
     return (Icons.notifications_active_outlined, AppColors.skyBlue);
   }
 
@@ -447,6 +404,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
         type == 'achievement' ||
         type == 'reminder_exam') {
       target = const ExamCenterPage();
+    } else if (type.startsWith('results_') ||
+        type == 'result' ||
+        type == 'classroom_scores_synced') {
+      target = const MyResultsPage();
+    } else if (type == 'tutor_payout_requested') {
+      target = const TutorEarningsPage();
+    } else if (type.startsWith('tutor_')) {
+      target = const TutorSessionsPage();
+    } else if (type == 'classroom_quiz_published') {
+      target = const QuizzesPage();
+    } else if (type == 'classroom_flashcard_added') {
+      target = const FlashcardsPage();
+    } else if (type.startsWith('classroom_pack_')) {
+      target = const OfflinePacksPage();
+    } else if (type.startsWith('classroom_')) {
+      target = const MyLearningPage();
     }
     if (target != null) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => target!));

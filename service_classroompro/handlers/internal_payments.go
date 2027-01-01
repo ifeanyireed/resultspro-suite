@@ -80,5 +80,29 @@ func (h *Handler) HandleInternalPaymentSettled(c *gin.Context) {
 		}
 	}
 
+	if strings.TrimSpace(payload.UserID) != "" {
+		if payload.EventType == "payment.refunded" {
+			dispatchClassroomPushAsync(ClassroomPushRequest{
+				TenantID:    payload.TenantID,
+				UserIDs:     []string{payload.UserID},
+				Title:       "Study Pack Access Revoked",
+				Body:        "Your study pack order was refunded and offline access was revoked.",
+				Route:       "classroom_packs",
+				Type:        "classroom_pack_revoked",
+				ReferenceID: payload.ResourceID,
+			})
+		} else {
+			dispatchClassroomPushAsync(ClassroomPushRequest{
+				TenantID:    payload.TenantID,
+				UserIDs:     []string{payload.UserID},
+				Title:       "Study Pack Unlocked",
+				Body:        "Payment confirmed! Your study pack is now ready to download.",
+				Route:       "classroom_packs",
+				Type:        "classroom_pack_unlocked",
+				ReferenceID: payload.ResourceID,
+			})
+		}
+	}
+
 	c.JSON(http.StatusOK, gin.H{"success": true, "status": "settled"})
 }

@@ -57,6 +57,7 @@ func main() {
 		// Marks & Scores Entry
 		api.POST("/results/scores", handlers.EnterStudentMarks)
 		api.GET("/results/instances/:instanceId/students/:studentId", handlers.GetStudentResult)
+		api.GET("/results/students/:studentId/history", handlers.GetStudentResultHistory)
 		api.GET("/results/instances/:instanceId/broadsheet", handlers.GetClassBroadsheet)
 		api.GET("/results/instances/:instanceId/sections/:sectionId/broadsheet", handlers.GetClassBroadsheet)
 

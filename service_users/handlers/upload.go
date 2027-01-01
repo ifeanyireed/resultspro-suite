@@ -167,18 +167,25 @@ func HandleUploadFile(w http.ResponseWriter, r *http.Request) {
 	isCampusFeed := scope == "campus_feed" ||
 		strings.HasPrefix(folder, "uploads/campus-feed") ||
 		strings.HasPrefix(folder, "campus-feed")
+	isCampusChat := scope == "campus_chat" ||
+		strings.HasPrefix(folder, "uploads/campus-chat") ||
+		strings.HasPrefix(folder, "campus-chat")
 
-	if isCampusFeed {
+	if isCampusFeed || isCampusChat {
 		requestedTenant := strings.TrimSpace(r.Header.Get("X-Tenant-ID"))
 		if requestedTenant == "" {
 			requestedTenant = strings.TrimSpace(r.Header.Get("X-Tenant-Slug"))
 		}
 		verifiedTenant, allowed := claimsBelongToTenant(claims, requestedTenant)
 		if !allowed || verifiedTenant == "" {
-			utils.JSONError(w, http.StatusForbidden, "Forbidden: verified tenant membership required for campus feed uploads")
+			utils.JSONError(w, http.StatusForbidden, "Forbidden: verified tenant membership required for campus uploads")
 			return
 		}
-		folder = "uploads/campus-feed/" + verifiedTenant
+		if isCampusChat {
+			folder = "uploads/campus-chat/" + verifiedTenant
+		} else {
+			folder = "uploads/campus-feed/" + verifiedTenant
+		}
 	}
 
 	file, header, err := r.FormFile("file")
@@ -194,7 +201,7 @@ func HandleUploadFile(w http.ResponseWriter, r *http.Request) {
 		_, _ = seeker.Seek(0, io.SeekStart)
 	}
 
-	contentType, statusErr, errMsg := validateUploadFileContent(sniff[:n], header.Filename, header.Size, isCampusFeed)
+	contentType, statusErr, errMsg := validateUploadFileContent(sniff[:n], header.Filename, header.Size, isCampusFeed || isCampusChat)
 	if statusErr != 0 {
 		utils.JSONError(w, statusErr, errMsg)
 		return

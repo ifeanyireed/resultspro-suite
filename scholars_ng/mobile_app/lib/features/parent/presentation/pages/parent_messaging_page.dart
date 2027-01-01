@@ -19,6 +19,7 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
   String _selectedCategory = 'All';
   bool _loading = false;
   List<Map<String, dynamic>> _threads = <Map<String, dynamic>>[];
+  List<Map<String, dynamic>> _broadcasts = <Map<String, dynamic>>[];
 
   @override
   void initState() {
@@ -69,9 +70,15 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
     if (!mounted) return;
     setState(() => _loading = true);
     try {
-      final resp =
-          await SuiteServices.instance.campus.getMessages(scope: 'direct');
-      final raw = extractMapList(resp, ['messages', 'threads', 'data']);
+      final responses = await Future.wait([
+        SuiteServices.instance.campus.getMessages(scope: 'direct'),
+        SuiteServices.instance.campus
+            .getMessages(scope: 'broadcast')
+            .catchError((_) => <String, dynamic>{}),
+      ]);
+      final raw = extractMapList(responses[0], ['messages', 'threads', 'data']);
+      final rawBroadcasts =
+          extractMapList(responses[1], ['messages', 'threads', 'data']);
       final myId = SessionContext.instance.userId.trim();
       final myEmail = SessionContext.instance.email.trim().toLowerCase();
 
@@ -93,6 +100,8 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
         final isMe = m['is_me'] == true ||
             (myId.isNotEmpty && senderId == myId) ||
             (myEmail.isNotEmpty && senderEmail == myEmail);
+        final isRead = m['is_read'] == true ||
+            (m['delivery_status'] ?? '').toString().toUpperCase() == 'READ';
 
         final peerId = isMe ? recipientId : senderId;
         final peerEmail = isMe ? recipientEmail : senderEmail;
@@ -106,6 +115,10 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
             : (peerId.isNotEmpty ? peerId : peerName.toLowerCase());
 
         if (grouped.containsKey(threadKey)) {
+          if (!isMe && !isRead) {
+            grouped[threadKey]!['unread'] =
+                (grouped[threadKey]!['unread'] as int) + 1;
+          }
           continue; // GET returns newest first (DESC)
         }
 
@@ -118,7 +131,7 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
           'message': (m['body'] ?? m['message'] ?? '').toString(),
           'time': _formatTime(
               (m['created_at'] ?? m['time'] ?? '').toString()),
-          'unread': 0,
+          'unread': (!isMe && !isRead) ? 1 : 0,
           'avatar': 'assets/images/photo09.jpeg',
         };
       }
@@ -126,6 +139,7 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
       if (!mounted) return;
       setState(() {
         _threads = grouped.values.toList();
+        _broadcasts = rawBroadcasts;
       });
     } catch (_) {
     } finally {
@@ -168,110 +182,28 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
       body: Column(
         children: [
           if (_loading) const LinearProgressIndicator(),
-          Padding(
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
             child: Row(
               children: [
-                Expanded(child: _buildTab('All')),
+                _buildTab('All'),
                 const SizedBox(width: 8),
-                Expanded(child: _buildTab('Teachers')),
+                _buildTab('Teachers'),
                 const SizedBox(width: 8),
-                Expanded(child: _buildTab('Admin')),
+                _buildTab('Admin'),
                 const SizedBox(width: 8),
-                Expanded(child: _buildTab('Parents')),
+                _buildTab('Parents'),
+                const SizedBox(width: 8),
+                _buildTab('Broadcasts'),
               ],
             ),
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: !_loading && visible.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.chat_bubble_outline_rounded,
-                            size: 48,
-                            color: AppColors.darkBlue.withValues(alpha: 0.25),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'No direct conversations yet.',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.darkBlue.withValues(alpha: 0.75),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Tap below to start a private conversation with a teacher or school administrator.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.darkBlue.withValues(alpha: 0.5),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton.icon(
-                            onPressed: _openNewChat,
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: const Text('Start a conversation'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.skyBlue,
-                              foregroundColor: Colors.white,
-                              shape: const StadiumBorder(),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _loadMessages,
-                    child: ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(
-                        parent: BouncingScrollPhysics(),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      itemCount: visible.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 16),
-                      itemBuilder: (context, index) {
-                        final t = visible[index];
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(24),
-                          onTap: () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ChatPage(
-                                  contactName: t['name'] as String,
-                                  contactRole: t['role'] as String,
-                                  avatarPath: t['avatar'] as String,
-                                  recipientId: t['peerId'] as String,
-                                  recipientEmail: t['peerEmail'] as String,
-                                ),
-                              ),
-                            );
-                            if (mounted &&
-                                SessionContext.instance.isAuthenticated) {
-                              _loadMessages();
-                            }
-                          },
-                          child: _buildChatRow(
-                            t['name'] as String,
-                            t['role'] as String,
-                            t['message'] as String,
-                            t['time'] as String,
-                            t['unread'] as int,
-                            t['avatar'] as String,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+            child: _selectedCategory == 'Broadcasts'
+                ? _buildBroadcastsList()
+                : _buildDirectThreadsList(visible),
           ),
         ],
       ),
@@ -286,12 +218,203 @@ class _ParentMessagingPageState extends State<ParentMessagingPage> {
     );
   }
 
+  Widget _buildDirectThreadsList(List<Map<String, dynamic>> visible) {
+    if (!_loading && visible.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 48,
+                color: AppColors.darkBlue.withValues(alpha: 0.25),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'No direct conversations yet.',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.darkBlue.withValues(alpha: 0.75),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Tap below to start a private conversation with a teacher or school administrator.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.darkBlue.withValues(alpha: 0.5),
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: _openNewChat,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Start a conversation'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.skyBlue,
+                  foregroundColor: Colors.white,
+                  shape: const StadiumBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _loadMessages,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        itemCount: visible.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 16),
+        itemBuilder: (context, index) {
+          final t = visible[index];
+          return InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ChatPage(
+                    contactName: t['name'] as String,
+                    contactRole: t['role'] as String,
+                    avatarPath: t['avatar'] as String,
+                    recipientId: t['peerId'] as String,
+                    recipientEmail: t['peerEmail'] as String,
+                  ),
+                ),
+              );
+              if (mounted && SessionContext.instance.isAuthenticated) {
+                _loadMessages();
+              }
+            },
+            child: _buildChatRow(
+              t['name'] as String,
+              t['role'] as String,
+              t['message'] as String,
+              t['time'] as String,
+              t['unread'] as int,
+              t['avatar'] as String,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildBroadcastsList() {
+    if (!_loading && _broadcasts.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'No class announcements or school broadcasts yet.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5,
+              color: AppColors.darkBlue.withValues(alpha: 0.55),
+            ),
+          ),
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _loadMessages,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        itemCount: _broadcasts.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (ctx, i) {
+          final b = _broadcasts[i];
+          final classArm = (b['class_arm_name'] ?? '').toString().trim();
+          final attType = (b['attachment_type'] ?? '').toString();
+          final attName = (b['attachment_name'] ?? '').toString();
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        (b['subject'] ?? b['title'] ?? 'Campus Broadcast')
+                            .toString(),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.darkBlue,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      _formatTime((b['created_at'] ?? '').toString()),
+                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  classArm.isNotEmpty
+                      ? '${b['sender_name'] ?? 'School'} • $classArm'
+                      : '${b['sender_name'] ?? 'School'} • ${b['recipient_group'] ?? 'ALL'}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.skyBlue.withValues(alpha: 0.85),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  (b['body'] ?? b['message'] ?? '').toString(),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.darkBlue.withValues(alpha: 0.8),
+                  ),
+                ),
+                if (attType.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Chip(
+                    avatar: Icon(
+                      attType == 'pdf'
+                          ? Icons.picture_as_pdf_outlined
+                          : Icons.image_outlined,
+                      size: 16,
+                    ),
+                    label: Text(
+                      attName.isNotEmpty ? attName : attType.toUpperCase(),
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildTab(String title) {
     final isSelected = _selectedCategory == title;
     return GestureDetector(
       onTap: () => setState(() => _selectedCategory = title),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isSelected ? AppColors.skyBlue : Colors.white,

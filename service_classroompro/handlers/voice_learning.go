@@ -146,6 +146,22 @@ func (h *Handler) RecordVoiceSessionSummary(c *gin.Context) {
 	voiceSessionsMem = append([]models.VoiceLearningSession{rec}, voiceSessionsMem...)
 	voiceLearnMu.Unlock()
 
+	if strings.TrimSpace(req.StudentID) != "" && req.StudentID != "default-student" {
+		summaryText := truncateClassroomPushBody(req.Summary, 120)
+		if summaryText == "" {
+			summaryText = "Great work completing your AI Voice Tutor study session."
+		}
+		dispatchClassroomPushAsync(ClassroomPushRequest{
+			TenantID:    tenantID,
+			UserIDs:     []string{req.StudentID},
+			Title:       "Voice Tutor Session Completed",
+			Body:        summaryText,
+			Route:       "classroom_learning",
+			Type:        "classroom_voice_summary",
+			ReferenceID: rec.ID,
+		})
+	}
+
 	c.JSON(http.StatusCreated, gin.H{
 		"success":        true,
 		"formative_only": true,

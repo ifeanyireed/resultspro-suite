@@ -2,7 +2,7 @@
 
 Distilled from `docs/release/{PROJECT_INVENTORY,ARCHITECTURE_AUDIT,APPLICATION_READINESS,AUTOMATED_TEST_REPORT,BUG_REGISTER,FRONTEND_TEST_REPORT,MODULE_TEST_MATRIX,RELEASE_STATUS,SESSION_LOG}.md`, `TESTING_GUIDE.md`, `COURSESPRO_TESTING_GUIDE.md`, and `last_cli_memory.md`.
 
-*(Snapshot as of 2027-01-01, `main` `805c3067` / `dev` `ea6095f3` — verify against current code before acting.)*
+*(Snapshot as of 2027-01-01, `main` `805c3067` / `dev` `1cd53d87` + Mobile Gaps 1–4 & Tutors/Classroom/Results Push — verify against current code before acting.)*
 
 ---
 

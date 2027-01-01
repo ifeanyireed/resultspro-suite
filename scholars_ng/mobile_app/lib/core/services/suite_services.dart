@@ -312,6 +312,17 @@ class UsersService {
           'folder': 'uploads/campus-feed',
         },
       );
+
+  Future<Map<String, dynamic>> uploadCampusChatFile(String filePath) =>
+      _client.postMultipart(
+        '/api/v1/upload',
+        fileField: 'file',
+        filePath: filePath,
+        fields: const {
+          'scope': 'campus_chat',
+          'folder': 'uploads/campus-chat',
+        },
+      );
 }
 
 class CampusService {
@@ -327,6 +338,9 @@ class CampusService {
 
   Future<Map<String, dynamic>> getStaff() =>
       _client.get('/api/v1/campus/staff');
+
+  Future<Map<String, dynamic>> getParents() =>
+      _client.get('/api/v1/campus/parents');
 
   Future<Map<String, dynamic>> getTimetable() =>
       _client.get('/api/v1/campus/timetable');
@@ -408,6 +422,16 @@ class CampusService {
 
   Future<Map<String, dynamic>> sendMessage(Map<String, dynamic> payload) =>
       _client.post('/api/v1/campus/messages', body: payload);
+
+  Future<Map<String, dynamic>> markMessageThreadRead({
+    String? peerId,
+    String? peerEmail,
+  }) =>
+      _client.patch('/api/v1/campus/messages', body: {
+        'mark_thread_read': true,
+        if (peerId != null && peerId.isNotEmpty) 'peer_id': peerId,
+        if (peerEmail != null && peerEmail.isNotEmpty) 'peer_email': peerEmail,
+      });
 
   Future<Map<String, dynamic>> getNotices() =>
       _client.get('/api/v1/campus/notices');
@@ -642,18 +666,30 @@ class ResultsService {
         body: payload,
       );
 
-  Future<Map<String, dynamic>> getStudentResults({String? studentId}) async {
+  Future<Map<String, dynamic>> getStudentResultHistory(String studentId) =>
+      _client.get('/api/v1/results/students/$studentId/history');
+
+  Future<Map<String, dynamic>> getStudentResults({
+    String? studentId,
+    String? instanceId,
+  }) async {
+    if (instanceId != null &&
+        instanceId.isNotEmpty &&
+        studentId != null &&
+        studentId.isNotEmpty) {
+      return getStudentResult(instanceId, studentId);
+    }
     final instancesResp = await getResultInstances();
     final raw = instancesResp['instances'] ?? instancesResp['data'];
     if (raw is! List || raw.isEmpty) return <String, dynamic>{};
     final first = raw.first;
-    final instanceId = first is Map
+    final resolvedInstanceId = first is Map
         ? (first['id'] ?? first['instance_id'] ?? '').toString()
         : '';
-    if (instanceId.isEmpty || studentId == null || studentId.isEmpty) {
+    if (resolvedInstanceId.isEmpty || studentId == null || studentId.isEmpty) {
       return instancesResp;
     }
-    return getStudentResult(instanceId, studentId);
+    return getStudentResult(resolvedInstanceId, studentId);
   }
 
   Future<Map<String, dynamic>> getBroadsheets() async {
@@ -672,11 +708,16 @@ class ResultsService {
     required String pin,
     required String studentCode,
     required String termId,
+    String? instanceId,
   }) =>
       _client.post('/api/v1/cards/verify', body: {
         'pin': pin,
+        'student_id': studentCode,
+        'admission_number': studentCode,
         'student_code': studentCode,
         'term_id': termId,
+        if (instanceId != null && instanceId.isNotEmpty)
+          'instance_id': instanceId,
       });
 }
 

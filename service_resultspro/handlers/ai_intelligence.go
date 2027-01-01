@@ -391,6 +391,20 @@ func RunAIResultAudit(c *gin.Context) {
 		}
 	}
 
+	if len(anomalies) > 0 {
+		aTitle, aBody := buildAuditAlertCopy(len(anomalies), "")
+		dispatchResultsPushAsync(ResultsPushRequest{
+			TenantID:      tenantID,
+			Roles:         []string{"school_admin", "admin", "principal"},
+			Title:         aTitle,
+			Body:          aBody,
+			Route:         "results",
+			Type:          "results_audit_alert",
+			ReferenceID:   instanceID,
+			ExcludeUserID: strings.TrimSpace(c.GetString("user_id")),
+		})
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"instance_id":      instanceID,
 		"tenant_id":        tenantID,

@@ -481,6 +481,13 @@ func HandleCampusAttendanceLogs(w http.ResponseWriter, r *http.Request) {
 			JSONError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to save attendance record: %v", err))
 			return
 		}
+		if strings.EqualFold(input.PersonType, "STUDENT") {
+			eventType := "ARRIVAL"
+			if strings.TrimSpace(input.TimeOut) != "" {
+				eventType = "DISMISSAL"
+			}
+			notifyStudentAttendanceParent(tenantID, input.PersonID, input.PersonName, input.Status, eventType, input.TerminalName, input.TimeIn, input.TimeOut, id)
+		}
 		JSONResponse(w, http.StatusCreated, map[string]interface{}{"id": id, "message": "Attendance record created"})
 
 	case http.MethodPut:
@@ -506,6 +513,16 @@ func HandleCampusAttendanceLogs(w http.ResponseWriter, r *http.Request) {
 			JSONError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to update log: %v", err))
 			return
 		}
+		var pType, pID, pName, termName string
+		_ = db.DB.QueryRow(`SELECT COALESCE(person_type,''), COALESCE(person_id,''), COALESCE(person_name,''), COALESCE(terminal_name,'Campus Gate') FROM campus_attendance_logs WHERE id = ? AND tenant_id = ?`, input.ID, tenantID).
+			Scan(&pType, &pID, &pName, &termName)
+		if strings.EqualFold(pType, "STUDENT") {
+			eventType := "ARRIVAL"
+			if strings.TrimSpace(input.TimeOut) != "" {
+				eventType = "DISMISSAL"
+			}
+			notifyStudentAttendanceParent(tenantID, pID, pName, input.Status, eventType, termName, input.TimeIn, input.TimeOut, input.ID)
+		}
 		JSONResponse(w, http.StatusOK, map[string]string{"message": "Attendance log updated"})
 
 	case http.MethodDelete:
@@ -526,7 +543,7 @@ func HandleCampusAttendanceLogs(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// HandleCampusAttendanceClock processes live hardware webhook / terminal clock-ins & clock-outs
+
 func HandleCampusAttendanceClock(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		JSONError(w, http.StatusMethodNotAllowed, "Only POST allowed for clock events")
@@ -910,4 +927,191 @@ func HandleCampusAttendancePolicies(w http.ResponseWriter, r *http.Request) {
 	default:
 		JSONError(w, http.StatusMethodNotAllowed, "Method not allowed")
 	}
+}
+
+func normalizeRollcallStatus(raw string, eventType string) string {
+	s := strings.ToUpper(strings.TrimSpace(raw))
+	if strings.EqualFold(strings.TrimSpace(eventType), "DISMISSAL") || s == "DISMISSED" {
+		return "DISMISSED"
+	}
+	switch s {
+	case "LATE":
+		return "LATE"
+	case "ABSENT":
+		return "ABSENT"
+	default:
+		return "PRESENT"
+	}
+}
+
+func buildStudentAttendancePushCopy(studentName, status, eventType, terminal, timeStr string) (title, body, pushType string) {
+	name := strings.TrimSpace(studentName)
+	if name == "" {
+		name = "Your child"
+	}
+	loc := strings.TrimSpace(terminal)
+	if loc == "" {
+		loc = "Campus Rollcall"
+	}
+	norm := normalizeRollcallStatus(status, eventType)
+	switch norm {
+	case "DISMISSED":
+		return fmt.Sprintf("%s dismissed from school", name),
+			fmt.Sprintf("Signed out via %s at %s.", loc, timeStr),
+			"student_departed"
+	case "ABSENT":
+		return fmt.Sprintf("%s marked absent", name),
+			fmt.Sprintf("Recorded absent during %s on %s.", loc, timeStr),
+			"student_absent"
+	case "LATE":
+		return fmt.Sprintf("%s arrived at school (Late)", name),
+			fmt.Sprintf("Checked in at %s at %s (LATE).", loc, timeStr),
+			"student_arrived"
+	default:
+		return fmt.Sprintf("%s arrived at school", name),
+			fmt.Sprintf("Checked in at %s at %s (PRESENT).", loc, timeStr),
+			"student_arrived"
+	}
+}
+
+func notifyStudentAttendanceParent(tenantID, studentID, studentName, status, eventType, terminal, timeIn, timeOut, refID string) {
+	if tenantID == "" {
+		return
+	}
+	if strings.TrimSpace(studentName) == "" && strings.TrimSpace(studentID) != "" && db.DB != nil {
+		_ = db.DB.QueryRow(`SELECT COALESCE(student_name, '') FROM campus_class_students WHERE tenant_id = ? AND student_id = ? LIMIT 1`, tenantID, studentID).Scan(&studentName)
+	}
+	timeStr := strings.TrimSpace(timeIn)
+	if strings.EqualFold(eventType, "DISMISSAL") && strings.TrimSpace(timeOut) != "" {
+		timeStr = strings.TrimSpace(timeOut)
+	}
+	if timeStr == "" {
+		timeStr = time.Now().Format("03:04 PM")
+	}
+	title, body, pushType := buildStudentAttendancePushCopy(studentName, status, eventType, terminal, timeStr)
+	parentEmails, parentUserIDs := resolveStudentParentContacts(tenantID, studentID, studentName)
+	if len(parentEmails) == 0 && len(parentUserIDs) == 0 {
+		return
+	}
+	dispatchCampusPushAsync(tenantID, CampusPushRequest{
+		UserIDs:     parentUserIDs,
+		Emails:      parentEmails,
+		Title:       title,
+		Body:        body,
+		Route:       "notifications",
+		Type:        pushType,
+		ReferenceID: refID,
+	})
+}
+
+// HandleCampusAttendanceRollcall processes batch teacher mobile rollcall for arrival or dismissal and pushes to parents.
+func HandleCampusAttendanceRollcall(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		JSONError(w, http.StatusMethodNotAllowed, "Method not allowed")
+		return
+	}
+	tenantID := resolveHandlerTenantID(r)
+	if tenantID == "" {
+		JSONError(w, http.StatusBadRequest, "Tenant context required")
+		return
+	}
+
+	var input struct {
+		Date         string `json:"date"`
+		ClassArmName string `json:"class_arm_name"`
+		EventType    string `json:"event_type"` // ARRIVAL | DISMISSAL
+		Records      []struct {
+			StudentID   string `json:"student_id"`
+			StudentName string `json:"student_name"`
+			Status      string `json:"status"`
+		} `json:"records"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || len(input.Records) == 0 {
+		JSONError(w, http.StatusBadRequest, "records array is required")
+		return
+	}
+
+	today := strings.TrimSpace(input.Date)
+	if today == "" {
+		today = time.Now().Format("2006-01-02")
+	}
+	nowTime := time.Now().Format("03:04:05 PM")
+	eventType := strings.ToUpper(strings.TrimSpace(input.EventType))
+	if eventType == "" {
+		eventType = "ARRIVAL"
+	}
+	terminal := "Teacher Mobile Rollcall"
+	if strings.TrimSpace(input.ClassArmName) != "" {
+		terminal = strings.TrimSpace(input.ClassArmName) + " Rollcall"
+	}
+
+	saved := 0
+	for _, rec := range input.Records {
+		sID := strings.TrimSpace(rec.StudentID)
+		sName := strings.TrimSpace(rec.StudentName)
+		if sID == "" && sName == "" {
+			continue
+		}
+		if sName == "" && sID != "" && db.DB != nil {
+			_ = db.DB.QueryRow(`SELECT COALESCE(student_name, '') FROM campus_class_students WHERE tenant_id = ? AND student_id = ? LIMIT 1`, tenantID, sID).Scan(&sName)
+		}
+		normStatus := normalizeRollcallStatus(rec.Status, eventType)
+
+		var existingID string
+		if db.DB != nil {
+			_ = db.DB.QueryRow(`
+				SELECT id FROM campus_attendance_logs
+				WHERE tenant_id = ? AND person_type = 'STUDENT' AND log_date = ? AND (person_id = ? OR LOWER(person_name) = LOWER(?))
+				LIMIT 1
+			`, tenantID, today, sID, sName).Scan(&existingID)
+		}
+
+		refID := existingID
+		if normStatus == "DISMISSED" {
+			if existingID != "" {
+				_, _ = db.DB.Exec(`
+					UPDATE campus_attendance_logs
+					SET time_out = ?, terminal_name = ?, updated_at = CURRENT_TIMESTAMP
+					WHERE id = ? AND tenant_id = ?
+				`, nowTime, terminal, existingID, tenantID)
+			} else {
+				refID = uuid.New().String()
+				_, _ = db.DB.Exec(`
+					INSERT INTO campus_attendance_logs (
+						id, tenant_id, person_type, person_id, person_name, identifier, class_arm_name, log_date, time_in, time_out, duration_minutes, status, verification_mode, terminal_name, notes
+					) VALUES (?, ?, 'STUDENT', ?, ?, ?, ?, ?, '', ?, 0, 'PRESENT', 'TEACHER_ROLLCALL', ?, 'Teacher Dismissal Rollcall')
+				`, refID, tenantID, sID, sName, sID, input.ClassArmName, today, nowTime, terminal)
+			}
+			notifyStudentAttendanceParent(tenantID, sID, sName, "DISMISSED", "DISMISSAL", terminal, "", nowTime, refID)
+		} else {
+			timeIn := nowTime
+			if normStatus == "ABSENT" {
+				timeIn = ""
+			}
+			if existingID != "" {
+				_, _ = db.DB.Exec(`
+					UPDATE campus_attendance_logs
+					SET status = ?, time_in = CASE WHEN ? != '' THEN ? ELSE time_in END, terminal_name = ?, verification_mode = 'TEACHER_ROLLCALL', updated_at = CURRENT_TIMESTAMP
+					WHERE id = ? AND tenant_id = ?
+				`, normStatus, timeIn, timeIn, terminal, existingID, tenantID)
+			} else {
+				refID = uuid.New().String()
+				_, _ = db.DB.Exec(`
+					INSERT INTO campus_attendance_logs (
+						id, tenant_id, person_type, person_id, person_name, identifier, class_arm_name, log_date, time_in, time_out, duration_minutes, status, verification_mode, terminal_name, notes
+					) VALUES (?, ?, 'STUDENT', ?, ?, ?, ?, ?, ?, '', 0, ?, 'TEACHER_ROLLCALL', ?, 'Teacher Arrival Rollcall')
+				`, refID, tenantID, sID, sName, sID, input.ClassArmName, today, timeIn, normStatus, terminal)
+			}
+			notifyStudentAttendanceParent(tenantID, sID, sName, normStatus, "ARRIVAL", terminal, nowTime, "", refID)
+		}
+		saved++
+	}
+
+	JSONResponse(w, http.StatusOK, map[string]interface{}{
+		"success":    true,
+		"event_type": eventType,
+		"date":       today,
+		"recorded":   saved,
+		"message":    fmt.Sprintf("Rollcall saved for %d students", saved),
+	})
 }
