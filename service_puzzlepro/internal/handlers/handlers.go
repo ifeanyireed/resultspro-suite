@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"service_puzzlepro/internal/database"
+	"service_puzzlepro/internal/utils"
 )
 
 type GameEngineHandler struct {
@@ -634,6 +635,16 @@ func (g *GameEngineHandler) EventHandler(w http.ResponseWriter, r *http.Request)
 	}
 
 	progressList := g.getUserProgressList(ctx, req.UserID)
+
+	utils.DispatchPuzzlePushAsync(utils.PuzzlePushRequest{
+		TenantID:    tenantScope,
+		UserIDs:     []string{strconv.Itoa(req.UserID)},
+		Title:       fmt.Sprintf("Level %d Cleared!", req.LevelNumber),
+		Body:        fmt.Sprintf("+%d XP earned (%d★) • %d-day coding streak!", req.Score, req.Stars, streak),
+		Route:       "puzzle",
+		Type:        "puzzle_milestone",
+		ReferenceID: fmt.Sprintf("world_%d_adv_%d_lvl_%d", req.WorldID, req.AdventureID, req.LevelNumber),
+	})
 
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(map[string]interface{}{

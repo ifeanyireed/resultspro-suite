@@ -11,6 +11,7 @@ import '../../features/community/data/campus_feed_models.dart';
 import '../../features/community/presentation/pages/community_page.dart';
 import '../../features/community/presentation/pages/moderation_queue_page.dart';
 import '../../features/exams/presentation/pages/exams_battle_lobby_page.dart';
+import '../../features/home/presentation/widgets/puzzlepro_hub_view.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/parent/presentation/pages/fee_management_page.dart';
 import '../../features/parent/presentation/pages/parent_messaging_page.dart';
@@ -388,6 +389,15 @@ class PushNotificationService {
         break;
       case 'classroom_packs':
         target = const OfflinePacksPage();
+        break;
+      case 'puzzle':
+      case 'puzzlepro':
+        target = Scaffold(
+          appBar: AppBar(title: const Text('PuzzlePRO')),
+          body: PuzzleProHubView(
+            mode: SessionContext.instance.role.label.toLowerCase(),
+          ),
+        );
         break;
       default:
         target = const NotificationsPage();
