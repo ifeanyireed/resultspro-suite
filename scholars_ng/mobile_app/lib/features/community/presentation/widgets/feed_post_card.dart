@@ -13,6 +13,7 @@ class FeedPostCard extends StatefulWidget {
   final ValueChanged<String>? onReaction;
   final VoidCallback? onBookmark;
   final ValueChanged<String>? onRsvp;
+  final VoidCallback? onRemindMe;
   final ValueChanged<String>? onVote;
   final VoidCallback? onCommentTap;
   final VoidCallback? onReport;
@@ -31,6 +32,7 @@ class FeedPostCard extends StatefulWidget {
     this.onReaction,
     this.onBookmark,
     this.onRsvp,
+    this.onRemindMe,
     this.onVote,
     this.onCommentTap,
     this.onReport,
@@ -502,20 +504,29 @@ class _FeedPostCardState extends State<FeedPostCard> {
             ],
             const SizedBox(height: 10),
           ],
-          if (post.rsvpEnabled)
-            Row(
+          if (post.rsvpEnabled || widget.onRemindMe != null)
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
               children: [
-                _buildRsvpChip(
-                  label: 'Going (${post.rsvpGoingCount})',
-                  selected: post.viewerRsvp == 'GOING',
-                  onTap: () => widget.onRsvp?.call('GOING'),
-                ),
-                const SizedBox(width: 8),
-                _buildRsvpChip(
-                  label: 'Interested',
-                  selected: post.viewerRsvp == 'INTERESTED',
-                  onTap: () => widget.onRsvp?.call('INTERESTED'),
-                ),
+                if (post.rsvpEnabled) ...[
+                  _buildRsvpChip(
+                    label: 'Going (${post.rsvpGoingCount})',
+                    selected: post.viewerRsvp == 'GOING',
+                    onTap: () => widget.onRsvp?.call('GOING'),
+                  ),
+                  _buildRsvpChip(
+                    label: 'Interested',
+                    selected: post.viewerRsvp == 'INTERESTED',
+                    onTap: () => widget.onRsvp?.call('INTERESTED'),
+                  ),
+                ],
+                if (widget.onRemindMe != null)
+                  _buildRsvpChip(
+                    label: 'Remind Me',
+                    selected: false,
+                    onTap: widget.onRemindMe!,
+                  ),
               ],
             ),
         ],

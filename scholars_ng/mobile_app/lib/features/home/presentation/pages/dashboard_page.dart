@@ -4,6 +4,7 @@ import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/desktop_icons.dart';
 import '../../../../core/widgets/framer_motion.dart';
+import '../../../../core/widgets/sos_alert_dialog.dart';
 import '../../../../core/widgets/user_avatar.dart';
 
 import '../../../notifications/presentation/pages/notifications_page.dart';
@@ -427,6 +428,24 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
             borderRadius: BorderRadius.circular(24),
             child: _buildHeaderIconButton(Icons.forum_outlined),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: () => showSosAlertDialog(context),
+            borderRadius: BorderRadius.circular(24),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFFECACA)),
+              ),
+              child: const Icon(
+                Icons.sos_rounded,
+                color: Colors.redAccent,
+                size: 20,
+              ),
+            ),
           ),
           const SizedBox(width: 8),
           InkWell(

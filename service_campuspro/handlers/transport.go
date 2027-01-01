@@ -25,10 +25,11 @@ type CampusTransportRoute struct {
 	AssistantDriverPhone string    `json:"assistant_driver_phone"`
 	AssistantDriverUID   string    `json:"assistant_driver_user_id"`
 	AttendantName        string    `json:"attendant_name"`
-	Capacity             int       `json:"capacity"`
-	AssignedStudents     int       `json:"assigned_students"`
-	StopsSummary         string    `json:"stops_summary"`
-	MorningDeparture     string    `json:"morning_departure"`
+	Capacity             int         `json:"capacity"`
+	AssignedStudents     int         `json:"assigned_students"`
+	StopsSummary         string      `json:"stops_summary"`
+	Stops                []RouteStop `json:"stops,omitempty"`
+	MorningDeparture     string      `json:"morning_departure"`
 	AfternoonReturn      string    `json:"afternoon_return"`
 	TermFee              float64   `json:"term_fee"`
 	SchoolLat            float64   `json:"school_lat"`
@@ -441,9 +442,10 @@ func HandleCampusTransport(w http.ResponseWriter, r *http.Request) {
 			AssistantDriverPhone string  `json:"assistant_driver_phone"`
 			AssistantDriverUID   string  `json:"assistant_driver_user_id"`
 			AttendantName        string  `json:"attendant_name"`
-			Capacity             int     `json:"capacity"`
-			StopsSummary         string  `json:"stops_summary"`
-			MorningDeparture     string  `json:"morning_departure"`
+			Capacity             int         `json:"capacity"`
+			StopsSummary         string      `json:"stops_summary"`
+			Stops                []RouteStop `json:"stops"`
+			MorningDeparture     string      `json:"morning_departure"`
 			AfternoonReturn      string  `json:"afternoon_return"`
 			TermFee              float64 `json:"term_fee"`
 			SchoolLat            float64 `json:"school_lat"`
@@ -485,12 +487,16 @@ func HandleCampusTransport(w http.ResponseWriter, r *http.Request) {
 			input.SchoolLng = 3.3890
 		}
 
+		stopsBytes, _ := json.Marshal(input.Stops)
+		if len(input.Stops) == 0 {
+			stopsBytes = []byte("[]")
+		}
 		id := uuid.New().String()
 		_, err := db.DB.Exec(`
 			INSERT INTO campus_transport_routes (
-				id, tenant_id, route_name, bus_number, driver_name, driver_phone, driver_user_id, assistant_driver_name, assistant_driver_phone, assistant_driver_user_id, attendant_name, capacity, assigned_students, stops_summary, morning_departure, afternoon_return, term_fee, school_lat, school_lng, gps_status, status
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')
-		`, id, tenantID, strings.TrimSpace(input.RouteName), strings.TrimSpace(input.BusNumber), strings.TrimSpace(input.DriverName), strings.TrimSpace(input.DriverPhone), strings.TrimSpace(input.DriverUserID), strings.TrimSpace(input.AssistantDriverName), strings.TrimSpace(input.AssistantDriverPhone), strings.TrimSpace(input.AssistantDriverUID), strings.TrimSpace(input.AttendantName), input.Capacity, strings.TrimSpace(input.StopsSummary), input.MorningDeparture, input.AfternoonReturn, input.TermFee, input.SchoolLat, input.SchoolLng, input.GpsStatus)
+				id, tenant_id, route_name, bus_number, driver_name, driver_phone, driver_user_id, assistant_driver_name, assistant_driver_phone, assistant_driver_user_id, attendant_name, capacity, assigned_students, stops_summary, stops_json, morning_departure, afternoon_return, term_fee, school_lat, school_lng, gps_status, status
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')
+		`, id, tenantID, strings.TrimSpace(input.RouteName), strings.TrimSpace(input.BusNumber), strings.TrimSpace(input.DriverName), strings.TrimSpace(input.DriverPhone), strings.TrimSpace(input.DriverUserID), strings.TrimSpace(input.AssistantDriverName), strings.TrimSpace(input.AssistantDriverPhone), strings.TrimSpace(input.AssistantDriverUID), strings.TrimSpace(input.AttendantName), input.Capacity, strings.TrimSpace(input.StopsSummary), string(stopsBytes), input.MorningDeparture, input.AfternoonReturn, input.TermFee, input.SchoolLat, input.SchoolLng, input.GpsStatus)
 
 		if err != nil {
 			JSONError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to create transport route: %v", err))
@@ -513,9 +519,10 @@ func HandleCampusTransport(w http.ResponseWriter, r *http.Request) {
 			AssistantDriverPhone string  `json:"assistant_driver_phone"`
 			AssistantDriverUID   string  `json:"assistant_driver_user_id"`
 			AttendantName        string  `json:"attendant_name"`
-			Capacity             int     `json:"capacity"`
-			StopsSummary         string  `json:"stops_summary"`
-			MorningDeparture     string  `json:"morning_departure"`
+			Capacity             int         `json:"capacity"`
+			StopsSummary         string      `json:"stops_summary"`
+			Stops                []RouteStop `json:"stops"`
+			MorningDeparture     string      `json:"morning_departure"`
 			AfternoonReturn      string  `json:"afternoon_return"`
 			TermFee              float64 `json:"term_fee"`
 			SchoolLat            float64 `json:"school_lat"`
@@ -540,11 +547,15 @@ func HandleCampusTransport(w http.ResponseWriter, r *http.Request) {
 			input.SchoolLng = 3.3890
 		}
 
+		stopsBytes, _ := json.Marshal(input.Stops)
+		if len(input.Stops) == 0 {
+			stopsBytes = []byte("[]")
+		}
 		res, err := db.DB.Exec(`
 			UPDATE campus_transport_routes
-			SET route_name = ?, bus_number = ?, driver_name = ?, driver_phone = ?, driver_user_id = ?, assistant_driver_name = ?, assistant_driver_phone = ?, assistant_driver_user_id = ?, attendant_name = ?, capacity = ?, stops_summary = ?, morning_departure = ?, afternoon_return = ?, term_fee = ?, school_lat = ?, school_lng = ?, gps_status = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+			SET route_name = ?, bus_number = ?, driver_name = ?, driver_phone = ?, driver_user_id = ?, assistant_driver_name = ?, assistant_driver_phone = ?, assistant_driver_user_id = ?, attendant_name = ?, capacity = ?, stops_summary = ?, stops_json = ?, morning_departure = ?, afternoon_return = ?, term_fee = ?, school_lat = ?, school_lng = ?, gps_status = ?, status = ?, updated_at = CURRENT_TIMESTAMP
 			WHERE id = ? AND tenant_id = ?
-		`, strings.TrimSpace(input.RouteName), strings.TrimSpace(input.BusNumber), strings.TrimSpace(input.DriverName), strings.TrimSpace(input.DriverPhone), strings.TrimSpace(input.DriverUserID), strings.TrimSpace(input.AssistantDriverName), strings.TrimSpace(input.AssistantDriverPhone), strings.TrimSpace(input.AssistantDriverUID), strings.TrimSpace(input.AttendantName), input.Capacity, strings.TrimSpace(input.StopsSummary), input.MorningDeparture, input.AfternoonReturn, input.TermFee, input.SchoolLat, input.SchoolLng, input.GpsStatus, input.Status, input.ID, tenantID)
+		`, strings.TrimSpace(input.RouteName), strings.TrimSpace(input.BusNumber), strings.TrimSpace(input.DriverName), strings.TrimSpace(input.DriverPhone), strings.TrimSpace(input.DriverUserID), strings.TrimSpace(input.AssistantDriverName), strings.TrimSpace(input.AssistantDriverPhone), strings.TrimSpace(input.AssistantDriverUID), strings.TrimSpace(input.AttendantName), input.Capacity, strings.TrimSpace(input.StopsSummary), string(stopsBytes), input.MorningDeparture, input.AfternoonReturn, input.TermFee, input.SchoolLat, input.SchoolLng, input.GpsStatus, input.Status, input.ID, tenantID)
 
 		if err != nil {
 			JSONError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to update transport route: %v", err))

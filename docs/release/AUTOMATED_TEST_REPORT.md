@@ -1,6 +1,6 @@
 # Scholars.ng / ResultsPRO Suite — Automated Test Report (Level 1)
 
-**Last Updated:** 2026-12-29  
+**Last Updated:** 2027-01-01  
 **Scope:** Batch 1 — Build, Vet, Unit Tests (6 in-scope Go services) & TypeScript/Lint Checks (6 core frontends).  
 **Note:** `examspro` (`service_examspro`) and `coursespro` (`service_coursespro`) are excluded from the CampusPRO integration matrix.
 
@@ -119,3 +119,28 @@
 | :--- | :--- | :--- | :--- |
 | Static Analysis | `flutter analyze --no-fatal-infos --no-fatal-warnings ...` | **PASS** (`0` errors) | Verified `suite_services.dart`, `session_context.dart`, `entitlement_service.dart`, `splash_page.dart`, `features/exams/`, `exam_center_page.dart`, `dashboard_page.dart`, `student_home_view.dart`, `exams_pro_phase1_test.dart`. |
 | Core, Wiring, ExamsPRO & Dashboard Tests | `flutter test test/core_phase1_test.dart test/phase2_wiring_test.dart test/exams_pro_phase1_test.dart test/dashboard_rework_test.dart` | **PASS (`34/34`)** | Covers ExamsPRO Phase 1 & 2 routes, `ExamsArenaView`, iOS Buy Coins web redirect, `EntitlementService.resolveSubscribedModules()`, subscription-gated `DashboardPage` bottom nav with Student `Exams` tab, and all 6 role dashboards (`BUG-008` resolved). |
+
+---
+
+## 8. Batch 6 — Mobile Provisioning, Direct Chat, Campus Feed, Live Transport & Direct FCM HTTP v1 Verification (`main` `805c3067` / `dev` `1cd53d87`, 2027-01-01)
+
+| Target | Verification Command | Result | Details / Evidence |
+| :--- | :--- | :--- | :--- |
+| `service_users` | `go test -v ./services/...`, targeted `./handlers/...` (`TestPush`, `TestHandleDispatchPush`, `TestMobileProvision`, `TestUpload`), `go build -o /tmp/service_users_check .` | **PASS** | Direct FCM HTTP v1 RS256 OAuth2 client (`services/fcm_test.go`), mobile invite provisioning, push token registry & dispatch handlers pass; main server builds cleanly (`BUG-005`/`BUG-017` remain). |
+| `service_campuspro` | `go test -v ./... && go build ./...` | **PASS** | Covers Campus Social Feed, strict 1-to-1 Direct Chat privacy (`messages_test.go`), non-blocking push client (`push_client_test.go`), live transport telemetry & RBAC, and subscription plan limit guard. |
+| `scholars_ng/web_app` | `npx tsc --noEmit` | **PASS** | Verifies `/admin/campus-os/mobile-app` search & `/v1/mobile-accounts` wiring, `/invite` preview/redeem page, and unified Campus Social Feed portals. |
+| `scholars_ng/mobile_app` | `flutter analyze --no-fatal-infos --no-fatal-warnings && flutter test` | **PASS (`65/65`, 11 suites)** | `0` analyze errors and all 65 tests pass across 11 suites (`dashboard_rework_test`, `transport_tracking_test`, `campus_feed_test`, `exams_pro_phase1_test`, `profile_account_test`, `exams_offline_pack_test`, `core_phase1_test`, `phase2_wiring_test`, `phase3_4_test`, `onboarding_test`, `widget_test`). |
+| iOS Xcode / Plist Config | `plutil -lint` on `Info.plist`, `Runner.entitlements`, `GoogleService-Info.plist`, `project.pbxproj` | **PASS** | All 4 iOS Apple plist/Xcode project files lint cleanly for `ng.scholars.app` APNs push & Firebase client config. |
+
+---
+
+## 9. Batch 7 — Mobile Promise Gaps 1–4 + TutorsPRO, ClassroomPRO & ResultsPRO Notifications (2027-01-01)
+
+| Target | Verification Command | Result | Details / Evidence |
+| :--- | :--- | :--- | :--- |
+| `service_resultspro` | `go test -v ./handlers/... && go build -o /dev/null .` | **PASS (4/4)** | Covers `TestBuildStudentResultHistoryItem`, `TestResolveScratchCardStudentInput`, `TestResultsPushHelpersAndDispatch`, `TestAICreditsGuard`, `GET /api/v1/results/students/:studentId/history`, `VerifyScratchCard` `student_code`/`term_id`, and Direct FCM push dispatch (`publish`, `compile`, `marks`, `audit`, `scratch cards`). |
+| `service_tutorspro` | `go test -v ./handlers/... && go build -o /dev/null .` | **PASS (4/4)** | Covers `TestTutorsPushHelpersAndInternalDispatchAuth`, `TestComputeStudentRubricScore`, `TestComputeTutorQualityScore`, `TestDetectLQAFlags`, Direct FCM push dispatch, and 30-min pre-session `POST /api/internal/reminders/dispatch`. |
+| `service_classroompro` | `go test -v ./handlers/... -run "TestContentManifestsAndValidation\|TestRedisNamespaceIsolation\|TestEndToEndPrimary4MathematicsFirstTermScenario\|TestClassroomPushHelpersAndDispatch" && go build -o /dev/null .` | **PASS (4/4 offline)** | Covers `TestClassroomPushHelpersAndDispatch`, NERDC manifests/validation, Redis namespace isolation, and P4 Math E2E (`TestGitHubContentLoaderAndRefreshWebhook` requires external GitHub network unavailable in sandbox). |
+| `service_campuspro` | `go test -v ./middleware/... ./handlers/... && go build -o /dev/null .` | **PASS** | Covers `TestNormalizeRollcallStatus`, `TestBuildStudentAttendancePushCopy`, `TestValidateMessageAttachment`, `TestResolveRouteStopsAndComputeLiveETAs`, `TestShouldDispatchBusStopApproachingAlert`, plus all existing feed, DM, push, reminder, and transport tests. |
+| `service_users` | `go test -v ./handlers -run "TestUploadHardening\|TestUserReminder\|TestPush" && go build -o /dev/null .` | **PASS** | Covers `campus_chat` photo/PDF-only upload hardening (rejects `.mp4`/`.mp3`/HTML, enforces tenant match), Smart Reminders, and push token/dispatch security. |
+| `scholars_ng/mobile_app` | `flutter analyze --no-fatal-infos ... && flutter test test/campus_feed_test.dart` | **PASS (`4/4` tests, `0` errors)** | Verified `MyResultsPage` (CA1/CA2/Exam, term trend chart, official PDF), `ScratchCardPage`, `ParentHomeView`, `SosAlertDialog` (1-tap GPS SOS), `AttendanceRegisterPage` (`ARRIVAL`/`DISMISSAL`), `ChatPage` (photos/PDFs only), `ParentMessagingPage` (`Broadcasts` + unread), `NewChatPage` (Staff+Parents), `CommunicationCenterPage`, `TransportTrackingPage` (per-stop ETAs), and `PushNotificationService`/`NotificationsPage` multi-suite deep-link routing. |

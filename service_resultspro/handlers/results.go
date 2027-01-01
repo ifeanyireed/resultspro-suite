@@ -218,6 +218,29 @@ func EnterStudentMarks(c *gin.Context) {
 		"total_score":   totalScore,
 		"average_score": averageScore,
 	})
+
+	var instStatus, schoolID, termName string
+	_ = db.DB.QueryRow(`SELECT COALESCE(status, ''), COALESCE(school_id, ''), COALESCE(term_name, '') FROM res_instances WHERE id = ? LIMIT 1`, input.InstanceID).
+		Scan(&instStatus, &schoolID, &termName)
+	if strings.EqualFold(instStatus, "PUBLISHED") {
+		tenantID := strings.TrimSpace(c.GetString("tenant_id"))
+		if tenantID == "" {
+			tenantID = schoolID
+		}
+		parentEmails, parentUserIDs := resolveResultsParentContacts(tenantID, input.StudentID, input.StudentName)
+		targets := dedupeResultsUserIDs(append([]string{input.StudentID}, parentUserIDs...)...)
+		dispatchResultsPushAsync(ResultsPushRequest{
+			TenantID:      tenantID,
+			UserIDs:       targets,
+			Emails:        parentEmails,
+			Title:         "Report Card Scores Updated",
+			Body:          fmt.Sprintf("%s scores updated (Average: %.1f%%).", strings.TrimSpace(termName), averageScore),
+			Route:         "results",
+			Type:          "results_marks_updated",
+			ReferenceID:   input.InstanceID,
+			ExcludeUserID: strings.TrimSpace(c.GetString("user_id")),
+		})
+	}
 }
 
 // GetStudentResult fetches a specific student result with Redis caching
@@ -360,6 +383,25 @@ func PublishResults(c *gin.Context) {
 		_ = db.GlobalRedis.Delete(c.Request.Context(), db.GlobalRedis.BuildKey("results", "global", "broadsheet", instanceID))
 		_ = db.GlobalRedis.Delete(c.Request.Context(), db.GlobalRedis.BuildKey("results", "global", "analytics", instanceID))
 	}
+
+	var schoolID, termName, sessionName string
+	_ = db.DB.QueryRow(`SELECT COALESCE(school_id, ''), COALESCE(term_name, ''), COALESCE(session_name, '') FROM res_instances WHERE id = ? LIMIT 1`, instanceID).
+		Scan(&schoolID, &termName, &sessionName)
+	rawTenant := strings.TrimSpace(c.GetString("tenant_id"))
+	if rawTenant == "" {
+		rawTenant = schoolID
+	}
+	pubTitle, pubBody := buildResultsPublishCopy(termName, sessionName)
+	dispatchResultsPushAsync(ResultsPushRequest{
+		TenantID:      rawTenant,
+		Roles:         []string{"parent", "student"},
+		Title:         pubTitle,
+		Body:          pubBody,
+		Route:         "results",
+		Type:          "results_published",
+		ReferenceID:   instanceID,
+		ExcludeUserID: strings.TrimSpace(c.GetString("user_id")),
+	})
 
 	c.JSON(http.StatusOK, gin.H{"message": "Results published successfully and accessible to parents via scratch card or portal"})
 }
@@ -537,11 +579,153 @@ func CompileInstanceFromCampusPRO(c *gin.Context) {
 		compiledCount++
 	}
 
+	if compiledCount > 0 {
+		dispatchResultsPushAsync(ResultsPushRequest{
+			TenantID:      tenantID,
+			Roles:         []string{"school_admin", "admin", "principal"},
+			Title:         "EOT Gradebooks Compiled",
+			Body:          fmt.Sprintf("%d student report cards compiled from CampusPRO ledger and ready for review.", compiledCount),
+			Route:         "results",
+			Type:          "results_compiled",
+			ReferenceID:   instanceID,
+			ExcludeUserID: strings.TrimSpace(c.GetString("user_id")),
+		})
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"status":            "COMPILED",
 		"tenant_id":         tenantID,
 		"instance_id":       instanceID,
 		"students_compiled": compiledCount,
 		"source_of_record":  "CampusPRO Official Exam Score Ledger",
+	})
+}
+
+// StudentResultHistoryItem represents a single term's report card in a student's multi-term progress history.
+type StudentResultHistoryItem struct {
+	InstanceID        string                `json:"instance_id"`
+	SessionName       string                `json:"session_name"`
+	TermName          string                `json:"term_name"`
+	Status            string                `json:"status"`
+	SectionName       string                `json:"section_name"`
+	AverageScore      float64               `json:"average_score"`
+	TotalScore        float64               `json:"total_score"`
+	GPA               float64               `json:"gpa"`
+	Position          int                   `json:"position"`
+	TotalInClass      int                   `json:"total_in_class"`
+	Scores            []models.SubjectScore `json:"scores"`
+	TeacherComment    string                `json:"teacher_comment"`
+	PrincipalComment  string                `json:"principal_comment"`
+	AffectiveDomain   string                `json:"affective_domain"`
+	PsychomotorDomain string                `json:"psychomotor_domain"`
+	AttendanceDays    int                   `json:"attendance_days"`
+	TotalDays         int                   `json:"total_days"`
+}
+
+func buildStudentResultHistoryItem(
+	res models.StudentResult,
+	sessionName, termName, instanceStatus, scoresJSON string,
+) StudentResultHistoryItem {
+	var scores []models.SubjectScore
+	if strings.TrimSpace(scoresJSON) != "" {
+		_ = json.Unmarshal([]byte(scoresJSON), &scores)
+	}
+	if scores == nil {
+		scores = []models.SubjectScore{}
+	}
+	status := strings.TrimSpace(res.Status)
+	if status == "" {
+		status = instanceStatus
+	}
+	return StudentResultHistoryItem{
+		InstanceID:        res.InstanceID,
+		SessionName:       sessionName,
+		TermName:          termName,
+		Status:            status,
+		SectionName:       res.SectionName,
+		AverageScore:      res.AverageScore,
+		TotalScore:        res.TotalScore,
+		GPA:               res.GPA,
+		Position:          res.Position,
+		TotalInClass:      res.TotalInClass,
+		Scores:            scores,
+		TeacherComment:    res.TeacherComment,
+		PrincipalComment:  res.PrincipalComment,
+		AffectiveDomain:   res.AffectiveDomain,
+		PsychomotorDomain: res.PsychomotorDomain,
+		AttendanceDays:    res.AttendanceDays,
+		TotalDays:         res.TotalDays,
+	}
+}
+
+// GetStudentResultHistory returns all term results for a student ordered chronologically for term-by-term progress charts.
+func GetStudentResultHistory(c *gin.Context) {
+	studentID := strings.TrimSpace(c.Param("studentId"))
+	if studentID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "studentId is required"})
+		return
+	}
+
+	tenantID := strings.TrimSpace(c.GetString("tenant_id"))
+	resolvedID := studentID
+	if db.DB != nil {
+		var mappedID string
+		_ = db.DB.QueryRow(`
+			SELECT student_id FROM campus_class_students
+			WHERE (student_id = ? OR LOWER(admission_number) = LOWER(?))
+			LIMIT 1
+		`, studentID, studentID).Scan(&mappedID)
+		if strings.TrimSpace(mappedID) != "" {
+			resolvedID = strings.TrimSpace(mappedID)
+		}
+	}
+
+	if db.DB == nil {
+		c.JSON(http.StatusOK, gin.H{"student_id": resolvedID, "terms": []StudentResultHistoryItem{}})
+		return
+	}
+
+	query := `
+		SELECT r.id, r.instance_id, r.student_id, r.student_name, COALESCE(r.section_id, ''), COALESCE(r.section_name, ''),
+		       COALESCE(r.scores_json, '[]'), r.total_score, r.average_score, r.position, r.total_in_class,
+		       COALESCE(r.principal_comment, ''), COALESCE(r.teacher_comment, ''),
+		       COALESCE(r.affective_domain, '{}'), COALESCE(r.psychomotor_domain, '{}'),
+		       r.attendance_days, r.total_days, COALESCE(r.status, ''),
+		       COALESCE(i.session_name, ''), COALESCE(i.term_name, ''), COALESCE(i.status, 'PUBLISHED')
+		FROM res_student_results r
+		JOIN res_instances i ON r.instance_id = i.id
+		WHERE (r.student_id = ? OR r.student_id = ?)`
+	args := []interface{}{resolvedID, studentID}
+	if tenantID != "" {
+		query += ` AND i.school_id = ?`
+		args = append(args, tenantID)
+	}
+	query += ` ORDER BY i.created_at ASC, r.created_at ASC`
+
+	rows, err := db.DB.Query(query, args...)
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{"student_id": resolvedID, "terms": []StudentResultHistoryItem{}})
+		return
+	}
+	defer rows.Close()
+
+	terms := []StudentResultHistoryItem{}
+	for rows.Next() {
+		var res models.StudentResult
+		var scoresJSON, sessionName, termName, instanceStatus string
+		if scanErr := rows.Scan(
+			&res.ID, &res.InstanceID, &res.StudentID, &res.StudentName, &res.SectionID, &res.SectionName,
+			&scoresJSON, &res.TotalScore, &res.AverageScore, &res.Position, &res.TotalInClass,
+			&res.PrincipalComment, &res.TeacherComment, &res.AffectiveDomain, &res.PsychomotorDomain,
+			&res.AttendanceDays, &res.TotalDays, &res.Status,
+			&sessionName, &termName, &instanceStatus,
+		); scanErr == nil {
+			terms = append(terms, buildStudentResultHistoryItem(res, sessionName, termName, instanceStatus, scoresJSON))
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"student_id": resolvedID,
+		"terms":      terms,
 	})
 }

@@ -1008,6 +1008,7 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 		JSONError(w, http.StatusBadRequest, "Tenant context required")
 		return
 	}
+	ensureCampusMessagesSchema()
 	seedTenantOperationalDataIfEmpty(tenantID)
 
 	authUserID := middleware.GetUserID(r)
@@ -1049,6 +1050,7 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 			SELECT id, tenant_id, COALESCE(sender_id, ''), COALESCE(sender_email, ''), sender_name, COALESCE(sender_role, 'admin'),
 			       COALESCE(recipient_group, 'ALL_PARENTS'), COALESCE(recipient_id, ''), COALESCE(recipient_email, ''), COALESCE(recipient_name, ''),
 			       COALESCE(channel, 'IN_APP'), subject, COALESCE(body, message, ''),
+			       COALESCE(attachment_url, ''), COALESCE(attachment_type, ''), COALESCE(attachment_name, ''), COALESCE(class_arm_name, ''),
 			       COALESCE(delivery_status, 'DELIVERED'), read_count, COALESCE(created_at, sent_at, CURRENT_TIMESTAMP)
 			FROM campus_messages WHERE tenant_id = ?`
 		args := []interface{}{tenantID}
@@ -1082,10 +1084,10 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 
 		list := []map[string]interface{}{}
 		for rows.Next() {
-			var id, tID, senderID, senderEmail, sender, role, group, recipientID, recipientEmail, recipientName, chanType, subj, body, status string
+			var id, tID, senderID, senderEmail, sender, role, group, recipientID, recipientEmail, recipientName, chanType, subj, body, attURL, attType, attName, classArmName, status string
 			var reads int
 			var created time.Time
-			if err := rows.Scan(&id, &tID, &senderID, &senderEmail, &sender, &role, &group, &recipientID, &recipientEmail, &recipientName, &chanType, &subj, &body, &status, &reads, &created); err == nil {
+			if err := rows.Scan(&id, &tID, &senderID, &senderEmail, &sender, &role, &group, &recipientID, &recipientEmail, &recipientName, &chanType, &subj, &body, &attURL, &attType, &attName, &classArmName, &status, &reads, &created); err == nil {
 				direct := isDirectMessage(group, recipientID, recipientEmail)
 				senderMatches := matchesMessageIdentity(senderID, senderEmail, myIDs, authEmail)
 				recipientMatches := matchesMessageIdentity(recipientID, recipientEmail, myIDs, authEmail)
@@ -1111,7 +1113,12 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 					"channel":         chanType,
 					"subject":         subj,
 					"body":            body,
+					"attachment_url":  attURL,
+					"attachment_type": attType,
+					"attachment_name": attName,
+					"class_arm_name":  classArmName,
 					"delivery_status": status,
+					"is_read":         senderMatches || strings.EqualFold(status, "READ"),
 					"read_count":      reads,
 					"is_me":           senderMatches,
 					"created_at":      created.Format(time.RFC3339),
@@ -1133,14 +1140,34 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 			Channel        string `json:"channel"`
 			Subject        string `json:"subject"`
 			Body           string `json:"body"`
+			AttachmentURL  string `json:"attachment_url"`
+			AttachmentType string `json:"attachment_type"`
+			AttachmentName string `json:"attachment_name"`
+			ClassArmName   string `json:"class_arm_name"`
 			DeliveryStatus string `json:"delivery_status"`
 			ReadCount      int    `json:"read_count"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || strings.TrimSpace(input.Body) == "" {
-			JSONError(w, http.StatusBadRequest, "body is required")
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			JSONError(w, http.StatusBadRequest, "Invalid request body")
 			return
 		}
 		input.Body = strings.TrimSpace(input.Body)
+		attType, attURL, attErr := validateMessageAttachment(input.AttachmentType, input.AttachmentURL)
+		if attErr != nil {
+			JSONError(w, http.StatusBadRequest, attErr.Error())
+			return
+		}
+		if input.Body == "" && attURL == "" {
+			JSONError(w, http.StatusBadRequest, "body or attachment_url is required")
+			return
+		}
+		if input.Body == "" && attURL != "" {
+			if attType == "pdf" {
+				input.Body = "Sent a PDF document"
+			} else {
+				input.Body = "Sent a photo"
+			}
+		}
 		if authUserID != "" {
 			input.SenderID = authUserID
 		}
@@ -1200,9 +1227,9 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 		}
 		id := uuid.New().String()
 		_, err := db.DB.Exec(`
-			INSERT INTO campus_messages (id, tenant_id, sender_id, sender_email, sender_name, sender_role, recipient_group, recipient_id, recipient_email, recipient_name, channel, subject, body, message, delivery_status, read_count, created_at, sent_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-			id, tenantID, input.SenderID, strings.ToLower(strings.TrimSpace(input.SenderEmail)), input.SenderName, input.SenderRole, input.RecipientGroup, input.RecipientID, strings.ToLower(strings.TrimSpace(input.RecipientEmail)), input.RecipientName, input.Channel, input.Subject, input.Body, input.Body, input.DeliveryStatus, input.ReadCount,
+			INSERT INTO campus_messages (id, tenant_id, sender_id, sender_email, sender_name, sender_role, recipient_group, recipient_id, recipient_email, recipient_name, channel, subject, body, message, attachment_url, attachment_type, attachment_name, class_arm_name, delivery_status, read_count, created_at, sent_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+			id, tenantID, input.SenderID, strings.ToLower(strings.TrimSpace(input.SenderEmail)), input.SenderName, input.SenderRole, input.RecipientGroup, input.RecipientID, strings.ToLower(strings.TrimSpace(input.RecipientEmail)), input.RecipientName, input.Channel, input.Subject, input.Body, input.Body, attURL, attType, strings.TrimSpace(input.AttachmentName), strings.TrimSpace(input.ClassArmName), input.DeliveryStatus, input.ReadCount,
 		)
 		if err != nil {
 			JSONError(w, http.StatusInternalServerError, "Failed to dispatch message")
@@ -1227,15 +1254,22 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 				ExcludeUserID: authUserID,
 			})
 		} else {
-			dispatchCampusPushAsync(tenantID, CampusPushRequest{
-				Roles:         rolesForMessageGroup(input.RecipientGroup),
+			classEmails, classUserIDs := resolveClassParentContacts(tenantID, input.ClassArmName)
+			pushReq := CampusPushRequest{
 				Title:         input.Subject,
 				Body:          input.Body,
 				Route:         "notifications",
 				Type:          "campus_broadcast",
 				ReferenceID:   id,
 				ExcludeUserID: authUserID,
-			})
+			}
+			if len(classEmails) > 0 || len(classUserIDs) > 0 {
+				pushReq.Emails = classEmails
+				pushReq.UserIDs = classUserIDs
+			} else {
+				pushReq.Roles = rolesForMessageGroup(input.RecipientGroup)
+			}
+			dispatchCampusPushAsync(tenantID, pushReq)
 		}
 		JSONResponse(w, http.StatusCreated, map[string]interface{}{
 			"id":              id,
@@ -1245,6 +1279,10 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 			"recipient_id":    input.RecipientID,
 			"recipient_email": strings.ToLower(strings.TrimSpace(input.RecipientEmail)),
 			"recipient_group": input.RecipientGroup,
+			"attachment_url":  attURL,
+			"attachment_type": attType,
+			"attachment_name": strings.TrimSpace(input.AttachmentName),
+			"class_arm_name":  strings.TrimSpace(input.ClassArmName),
 			"created_at":      time.Now().UTC().Format(time.RFC3339),
 			"message":         "Broadcast message dispatched",
 		})
@@ -1254,8 +1292,30 @@ func HandleCampusMessages(w http.ResponseWriter, r *http.Request) {
 			ID             string `json:"id"`
 			DeliveryStatus string `json:"delivery_status"`
 			ReadIncrement  bool   `json:"read_increment"`
+			MarkThreadRead bool   `json:"mark_thread_read"`
+			PeerID         string `json:"peer_id"`
+			PeerEmail      string `json:"peer_email"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.ID == "" {
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+			JSONError(w, http.StatusBadRequest, "Invalid request body")
+			return
+		}
+		if input.MarkThreadRead {
+			cleanPeerEmail := strings.ToLower(strings.TrimSpace(input.PeerEmail))
+			cleanPeerID := strings.TrimSpace(input.PeerID)
+			if cleanPeerEmail != "" || cleanPeerID != "" {
+				_, _ = db.DB.Exec(`
+					UPDATE campus_messages
+					SET delivery_status = 'READ', read_count = GREATEST(read_count, 1)
+					WHERE tenant_id = ?
+					  AND (recipient_id = ? OR LOWER(recipient_email) = LOWER(?))
+					  AND ((? != '' AND sender_id = ?) OR (? != '' AND LOWER(sender_email) = ?))
+				`, tenantID, authUserID, authEmail, cleanPeerID, cleanPeerID, cleanPeerEmail, cleanPeerEmail)
+			}
+			JSONResponse(w, http.StatusOK, map[string]string{"message": "Thread marked read"})
+			return
+		}
+		if input.ID == "" {
 			JSONError(w, http.StatusBadRequest, "id is required")
 			return
 		}

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -69,6 +70,36 @@ func (h *Handler) HandleInternalPaymentSettled(c *gin.Context) {
 			db.DB.Model(&models.Booking{}).
 				Where("id = ?", payload.ResourceID).
 				Updates(map[string]interface{}{"status": "CONFIRMED", "updated_at": now})
+		}
+
+		var booking models.Booking
+		if err := db.DB.Where("id = ?", payload.ResourceID).First(&booking).Error; err == nil {
+			parentID := ""
+			if booking.ParentID != nil {
+				parentID = *booking.ParentID
+			}
+			targets := dedupeTutorsUserIDs(resolveTutorUserID(booking.TutorID), booking.StudentID, parentID)
+			if payload.EventType == "payment.refunded" {
+				dispatchTutorsPushAsync(TutorsPushRequest{
+					TenantID:    booking.TenantID,
+					UserIDs:     targets,
+					Title:       fmt.Sprintf("%s Booking Cancelled", booking.Subject),
+					Body:        fmt.Sprintf("Your %s session on %s was refunded and cancelled.", booking.Subject, booking.ScheduledDate.Format("Jan 02")),
+					Route:       "tutor_sessions",
+					Type:        "tutor_booking_cancelled",
+					ReferenceID: booking.ID,
+				})
+			} else {
+				dispatchTutorsPushAsync(TutorsPushRequest{
+					TenantID:    booking.TenantID,
+					UserIDs:     targets,
+					Title:       fmt.Sprintf("%s Session Confirmed", booking.Subject),
+					Body:        fmt.Sprintf("Payment settled for %s at %s. Meeting link is ready.", booking.ScheduledDate.Format("Jan 02"), booking.StartTime),
+					Route:       "tutor_sessions",
+					Type:        "tutor_booking_confirmed",
+					ReferenceID: booking.ID,
+				})
+			}
 		}
 	}
 

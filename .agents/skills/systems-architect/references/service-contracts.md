@@ -50,7 +50,13 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
   - `POST /api/v1/organisations`, `POST /api/v1/player/users`
   - `GET /api/v1/public/referrals/resolve?code=...`, `POST /api/v1/public/agents/onboard`, `GET /api/v1/agent/dashboard`, `PUT /api/v1/agent/referral-code` (`RequireRole("agent")`), `GET /intelligence/agent/{agentId}/portfolio`, `GET /api/v1/agents/{agentId}/commissions`, `POST /api/v1/agents/{agentId}/payout`
   - `agent_commissions.referral_slug` + automatic referral/commission attribution wired through `handlers/auth.go`, `handlers/tenant.go`, and `handlers/checkout.go`.
-- **Canonical Seeded Demo Accounts (`service_users/seed/`)**:
+- **Mobile Provisioning & Direct FCM HTTP v1 Push (`handlers/mobile_provisioning.go`, `handlers/push_notifications.go`, `services/fcm.go`)**:
+  - `GET|POST|PATCH|DELETE /api/v1/mobile-accounts` (admin/principal role-gated): creates or links `public.users`, upserts `user_tenant_roles`, writes `campus_mobile_app_accounts` (`MOB-{PRN|TCH|STD|DRV|ADM}-*`), dispatches Brevo Email + Termii SMS invites, supports `action: "resend"`, and syncs `SUSPENDED` / `REVOKED` to `user_tenant_roles.status`.
+  - `GET /api/v1/public/mobile-invites/preview?code=...` & `POST /api/v1/public/mobile-invites/redeem` (first-time password setup, signed-in school linking, or active re-login).
+  - `POST|DELETE /api/v1/mobile-accounts/push-token` (`RequireAuth`, `mobile_push_tokens` table) & `POST /api/v1/push/send` (`X-Internal-Secret` or admin/staff JWT; RS256 OAuth2 -> FCM HTTP v1, persists in-app `notifications`, auto-deactivates `ErrFCMTokenInvalid` tokens).
+  - `POST /api/v1/upload` (`handlers/upload.go`): supports `campus_feed` and `campus_chat` tenant-verified scopes (JPEG/PNG/WebP ≤5 MB & PDF ≤10 MB only; rejects video/audio/HTML/SVG/executables with `400`).
+  - `GET|POST|PATCH|DELETE /api/v1/reminders` & `POST /api/internal/reminders/dispatch` (`handlers/reminders.go`): Smart Reminders CRUD + recurring dispatch worker.
+  - **Canonical Seeded Demo Accounts (`service_users/seed/`)**:
   - `service_users/seed/main.go` seeds `agent@scholars.ng` (`role='agent'`, active `AGENT` `PRO` subscription, `agent_commissions` `referral_slug='chinedu-partner'`, and `agent_earnings` linked to `tenant-greenwoodhigh`) alongside `student`/`parent`/`teacher`/`admin@scholars.ng`.
   - `service_users/seed/seed_tutors.go` seeds independent `tutor@scholars.ng` (`role='TUTOR'`, zero `user_tenant_roles` rows, verified `tut_profiles`, and 4 weekly `tut_availability_slots`), all with password `Password123!`.
 
@@ -61,16 +67,18 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 **Role**: Authoritative institutional & academic ERP (`WHERE tenant_id = ?`).
 
 - **Core Tables**: `campus_branches`, `campus_academic_sessions`, `campus_academic_terms`, `campus_classes`, `campus_class_arms`, `campus_subjects`, `campus_class_subjects`, `campus_subject_teachers` / `campus_subject_allocations`, `campus_staff`, `campus_tutors`, `campus_class_students`, `campus_parents`, `campus_parent_wards`, `campus_attendance_logs`, `campus_clinic_visits`, `campus_facility_bookings`, `campus_hostel_exeats`, `campus_library_loans`, `campus_transport_routes` (incl. `driver_user_id`, `assistant_driver_*`, `school_lat/lng`), `campus_transport_riders`, `campus_transport_trips`, `campus_transport_boarding_events`.
-- **Uber-Style Live Transport Endpoints**: `POST /api/v1/campus/transport/trips/start`, `POST /api/v1/campus/transport/trips/end`, `POST /api/v1/campus/transport/ping`, `POST /api/v1/campus/transport/boarding` (**Driver / Assistant Driver only**, `403` for other roles); `GET /api/v1/campus/transport/live` (Redis-backed hot GPS only while `IN_PROGRESS`, ward boarding state); `GET /api/v1/campus/transport/activity` (**Principal/School Admin & Transport Crew**, `403` for parents/students/teachers).
+- **Uber-Style Live Transport Endpoints**: `POST /api/v1/campus/transport/trips/start`, `POST /api/v1/campus/transport/trips/end`, `POST /api/v1/campus/transport/ping`, `POST /api/v1/campus/transport/boarding` (**Driver / Assistant Driver only**, `403` for other roles); `GET /api/v1/campus/transport/live` (Redis-backed hot GPS only while `IN_PROGRESS`, structured `stops_json` / `stops` with per-stop ETAs & `PASSED`/`NEXT`/`UPCOMING` progression, `ward_stop_name`/`ward_stop_eta`, and `bus_stop_approaching` push alerts); `GET /api/v1/campus/transport/activity` (**Principal/School Admin & Transport Crew**, `403` for parents/students/teachers).
 - **Official Exam Score Ledger**: `campus_official_exam_scores` (`school_id`, `campus_id`, `session_id`, `term_id`, `class_id`, `arm_id`, `subject_id`, `student_id`, `component_code` [`CA1`|`CA2`|`PROJECT`|`EXAM`], `score`, `max_obtainable`, `source_system` [`CLASSROOMPRO_CBT`|`RESULTSPRO_OCR_MARKSHEET`|`CAMPUSPRO_MANUAL`], `source_reference_id`, `approved_by_user_id`, `sync_version`, `sync_status` [`SYNCED`|`SUPERSEDED`|`LOCKED`]; unique on `(school_id, campus_id, session_id, term_id, subject_id, student_id, component_code)`).
 - **Key APIs**:
   - `GET /api/public/campus/website-config`
   - `POST /api/v1/campus/{academic-sessions,classes,classes/arms,subjects,subjects/allocations,staff,tutors,parents}`
   - `GET /api/v1/campus/staff`, `GET|POST /api/v1/campus/classes/arms/students?search=...`
   - `POST /api/v1/campus/exam-scores/sync`
-  - `/v1/campus/attendance/{clock,rollcall}`, `/v1/campus/homework`
+  - `/v1/campus/attendance/{clock,rollcall}` (`HandleCampusAttendanceRollCall` supports `ARRIVAL`/`DISMISSAL` + parent push; `HandleCampusAttendanceLogs` also pushes on student logs), `/v1/campus/homework`, `/v1/campus/security` (`sos` with optional `lat`/`lng` GPS, `dismiss_student`)
   - `POST /api/v1/campus/student/{exeat,facility-report,clinic-appointment,library-reserve}`
   - `POST /api/internal/payments/settled` (HMAC-SHA256 `X-Internal-Payment-Signature` receiver from `service_users` outbox to mark `campus_fee_invoices` paid)
+  - Campus Social Feed (`handlers/campus_feed.go`): tenant-isolated feed posts, polls, reactions, RSVPs, comments, reports, and moderation queue (`/api/v1/campus/feed/*`).
+  - Scoped Direct Chat & Non-Blocking Push (`handlers/campus_ops.go`, `handlers/messages_helpers.go`, `handlers/push_client.go`): `POST /api/v1/campus/messages` derives sender from JWT (`sender_email`/`recipient_email`, `DIRECT` group, photo/PDF-only `attachment_url`/`attachment_type`/`attachment_name`, `class_arm_name` targeted parent broadcast push); `GET` enforces strict 1-to-1 privacy (`scope=direct|broadcast`, `peer_id`/`peer_email`, `order=asc`, `is_me`, `is_read`); `PATCH` supports `mark_thread_read`; `dispatchCampusPushAsync` pushes to `service_users` `/api/v1/push/send` on messages, notices, bus trip start/boarding/stop-approaching, rollcall arrival/absence/dismissal, reminders, and security/SOS alerts.
   - Plan limit guard (`handlers/subscription_guard.go`): enforces `402 PLAN_LIMIT_EXCEEDED` via `service_users` `/api/v1/subscriptions/limits` on branch, student, and teaching-staff creation (`ENFORCE_SUBSCRIPTION_LIMITS=strict` fails closed)
 
 ---
@@ -81,9 +89,12 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 
 - **Key Tables**: `cls_curriculum_topics`, `cls_notes`, `cls_lesson_versions`, `cls_flashcards`, `cls_flashcard_progress`, `cls_video_lessons`, `cls_quizzes`, `cls_quiz_attempts`, `cls_package_manifests`, `cls_gamification_profiles`, `clp_student_topic_mastery`, plus Study Pack tables `cls_study_packs`, `cls_pack_exams`, `cls_pack_badges`, `cls_student_pack_badges`, `cls_study_pack_items`, `cls_study_pack_versions`, `cls_pack_orders`, `cls_pack_entitlements`, `cls_pack_downloads`.
 - **Key APIs**:
+  - `GET /api/content/{manifests,packages/:packageId}`: Serves NERDC curriculum manifests and compiled Study Pack bundles from **GitHub/jsDelivr CDN** (`CLASSROOM_CONTENT_BASE_URL`, `CLASSROOM_CONTENT_FALLBACK_URL`, `GITHUB_TOKEN`, `CLASSROOM_CONTENT_CACHE_TTL_SEC`) with Cloudinary `asset://cld-*` resolution and Redis caching (falls back to local `classroom-content/` when unset).
+  - `POST /api/admin/content/refresh`: Clears in-memory + Redis content caches and reloads the remote GitHub manifest/bundles (authenticated via `X-Internal-Content-Secret` matching `CLASSROOM_CONTENT_WEBHOOK_SECRET`, or admin/teacher JWT).
   - `POST /api/packs/:packId/{claim,checkout}`, `POST /api/webhooks/paystack` *(legacy; new checkouts route via `service_users` `/api/v1/checkout/sessions` -> `POST /api/internal/payments/settled` HMAC-SHA256)*
   - `POST /api/sync/push` (offline quiz/exam attempts, progress, `BADGE_EARNED`)
   - `GET /api/sync/status` (returns `revoked_pack_ids` and manifest updates)
+  - **Direct FCM Push (`handlers/push_client.go`)**: `dispatchClassroomPushAsync` -> `service_users` `/api/v1/push/send` on note/lesson publish, quiz publish, Redis-debounced flashcard creation, Study Pack moderation/unlock/revocation, Trio score sync (`ApproveAndSyncAssessment`), and Voice Tutor summary.
 
 ---
 
@@ -92,6 +103,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 **Role**: Assessment consolidation, broadsheets, PDF report cards, SHA-256 scratch cards, AI marksheet OCR / audit / remarks.
 
 - **Key Tables**: `res_instances`, `res_student_results`, `res_scratch_card_batches`, `res_scratch_cards`.
+- **Key APIs & Push**: `GET /api/v1/results/students/:studentId/history` (chronological multi-term report card history), `POST /api/v1/cards/verify` (supports `student_code` & `term_id`), plus **Direct FCM Push (`handlers/push_client.go`)** on result publish (`roles: ["parent","student"]`), CampusPRO compile, published marks updates, AI audit anomaly flags, scratch card batch generation, and PIN verification access alerts.
 - **AI Credit Enforcement (`handlers/ai_credits_guard.go`)**: Enforces `402 AI_CREDITS_EXHAUSTED` via `service_users` `POST /api/v1/subscriptions/ai-credits/consume` on OCR (`5`), AI Audit (`10`), Comment Studio (`1`), and Intelligence Query (`1`; `ENFORCE_AI_CREDITS=strict` fails closed).
 
 ---
@@ -99,7 +111,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 ## 6. `service_tutorspro` (Go Gin, `:8080`)
 
 **Role**: Tutor marketplace, calendar slots, bookings, reviews, payouts, and the **Lesson Quality & Student Progress Assessment System** (Lesson Management, Virtual Classroom, 5-dimension Student Rubric, decoupled 6-dimension Tutor Quality, Student Experience, 6-stage Skill Mastery, and LQA records — see [`tutorspro-lesson-assessment.md`](./tutorspro-lesson-assessment.md)).
-- **Key Endpoints**: `POST /api/v1/tutor/onboarding`, `GET /api/entitlements/check` (proxies `service_users` `/api/v1/subscriptions/entitlements/check?app_module=TutorsPRO`), `POST /api/internal/payments/settled` (HMAC-SHA256 `X-Internal-Payment-Signature` booking settlement receiver), `POST /api/lessons/assessment`, `GET /api/lessons/assessments`, `POST /api/lessons/experience`, `GET /api/admin/lqa-report`, plus `/api/public/*` (`directory:v2` Redis cache, skips caching empty lists), `/api/auth/me`, `/api/tutor/*`, `/api/student/*`, `/api/parent/*`, `/api/school/*`, `/api/platform-admin/*`, `/api/super-admin/*`.
+- **Key Endpoints**: `POST /api/v1/tutor/onboarding`, `GET /api/entitlements/check` (proxies `service_users` `/api/v1/subscriptions/entitlements/check?app_module=TutorsPRO`), `POST /api/internal/payments/settled` (HMAC-SHA256 `X-Internal-Payment-Signature` booking settlement receiver), `POST /api/lessons/assessment`, `GET /api/lessons/assessments`, `POST /api/lessons/experience`, `GET /api/admin/lqa-report`, `POST /api/internal/reminders/dispatch` (30-min pre-session confirmed booking sweep + 5-min worker), plus **Direct FCM Push (`handlers/push_client.go`)** on tutor onboarding, booking create/confirm/cancel, lesson assessment + LQA flags, reviews, and payout requests.
 
 ---
 
@@ -113,6 +125,6 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 ## 8. Standalone Services (Excluded from CampusPRO Integration)
 
 - **`service_coursespro` (Go Gin + Gorilla WS, `:8080`)**: BuilderOS (`crs_*` tables, `db.WithTenant(c)` via `X-Tenant-Domain`), plus `POST /api/internal/payments/settled` (HMAC-SHA256 `X-Internal-Payment-Signature` enrollment activation receiver from `service_users` outbox). Planned 4-phase migration (`coursespro/ARCHITECTURE_MIGRATION_PLAN.md`): edge `x-tenant-slug` injection, React Query, stateless JWT `tenants` claims (eliminating per-request `/auth/introspect`), and Neon Postgres RLS (`SET LOCAL app.current_tenant = $1`).
-- **`service_examspro` (Go Gin + Melody WS, `:8080`)**: CBT engine, question banks, `gemini-1.5-flash` AI study assistant, coin economy (`-5` topic, `-2` chat/ask, `-3` hint, `+1/+3/+15` quiz/streak, `+25` referral), live battle rooms.
+- **`service_examspro` (Go Gin + Melody WS, `:8080`)**: CBT engine, question banks, `gemini-1.5-flash` AI study assistant, coin economy (`-5` topic, `-2` chat/ask, `-3` hint, `+1/+3/+15` quiz/streak, `+25` referral), live battle rooms, and Direct FCM HTTP v1 push notifications (`internal/utils/push.go`) for battles, live rooms, tournaments, and payouts.
 - **`service_users` Central Account & SSO Handoff**: `POST /api/v1/auth/sso-code` (60s single-use Redis token), `POST /api/v1/auth/sso-exchange`, `GET /api/v1/account/overview` (strictly JWT `sub`-scoped profile, workspaces, cross-app subscriptions, `payment_intents`, and referral wallet), `POST /api/v1/account/subscriptions/cancel` (step-up TOTP/password verified).
 - **`service_users` Canonical Plans Seeder**: Startup `EnsureDefaultPlansSeeded` + `POST /api/v1/admin/plans/seed` (`5` canonical plans: `FREE`, `FAMILY PLUS`, `SCHOOL PRO`, `ENTERPRISE`, `ACADEMY` + free Agents + Pay-As-You-Go Add-Ons).

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"strings"
@@ -173,6 +174,33 @@ func (h *Handler) SubmitLessonAssessment(c *gin.Context) {
 			}
 			_ = db.WithTenant(c).Create(&quality).Error
 		}
+	}
+
+	parentID := ""
+	if assessment.ParentID != nil {
+		parentID = *assessment.ParentID
+	}
+	dispatchTutorsPushAsync(TutorsPushRequest{
+		TenantID:      tenantID,
+		UserIDs:       dedupeTutorsUserIDs(assessment.StudentID, parentID),
+		Title:         fmt.Sprintf("%s Lesson Report Ready", assessment.Subject),
+		Body:          fmt.Sprintf("Score: %.0f%% (%s). %s", assessment.WeightedScore, assessment.PerformanceLevel, truncateTutorsPushBody(assessment.TutorObservation, 100)),
+		Route:         "tutor_sessions",
+		Type:          "tutor_lesson_assessed",
+		ReferenceID:   assessment.ID,
+		ExcludeUserID: tutorID,
+	})
+	if len(flags) > 0 {
+		dispatchTutorsPushAsync(TutorsPushRequest{
+			TenantID:      tenantID,
+			Roles:         []string{"school_admin", "admin"},
+			Title:         fmt.Sprintf("Tutor LQA Alert (%s)", assessment.Subject),
+			Body:          fmt.Sprintf("Flags raised: %s", strings.Join(flags, ", ")),
+			Route:         "tutor_sessions",
+			Type:          "tutor_lqa_flag",
+			ReferenceID:   assessment.ID,
+			ExcludeUserID: tutorID,
+		})
 	}
 
 	c.JSON(http.StatusCreated, gin.H{

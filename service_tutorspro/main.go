@@ -81,6 +81,9 @@ func main() {
 	}
 
 	r.POST("/api/internal/payments/settled", h.HandleInternalPaymentSettled)
+	r.POST("/api/internal/reminders/dispatch", h.HandleInternalTutorRemindersDispatch)
+
+	handlers.StartTutorRemindersWorker()
 
 	port := os.Getenv("PORT")
 	if port == "" {

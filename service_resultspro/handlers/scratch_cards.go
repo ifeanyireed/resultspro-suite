@@ -71,6 +71,24 @@ func GenerateScratchCards(c *gin.Context) {
 		plainCards = append(plainCards, PlainCard{SerialNumber: serial, Pin: pin})
 	}
 
+	schoolScope := ""
+	if input.SchoolID != nil {
+		schoolScope = strings.TrimSpace(*input.SchoolID)
+	}
+	if schoolScope == "" {
+		schoolScope = strings.TrimSpace(c.GetString("tenant_id"))
+	}
+	dispatchResultsPushAsync(ResultsPushRequest{
+		TenantID:      schoolScope,
+		Roles:         []string{"school_admin", "admin"},
+		Title:         "Scratch Cards Generated",
+		Body:          fmt.Sprintf("Batch %s (%d PINs) generated and ready for distribution.", batchNumber, input.Quantity),
+		Route:         "results",
+		Type:          "results_cards_generated",
+		ReferenceID:   batchID,
+		ExcludeUserID: strings.TrimSpace(c.GetString("user_id")),
+	})
+
 	c.JSON(http.StatusCreated, gin.H{
 		"message":      "Scratch cards generated successfully",
 		"batch_id":     batchID,
@@ -78,6 +96,15 @@ func GenerateScratchCards(c *gin.Context) {
 		"total_cards":  input.Quantity,
 		"cards":        plainCards, // Returned once upon generation for printing
 	})
+}
+
+func resolveScratchCardStudentInput(studentID, studentAdmissionNumber, admissionNumber, studentCode string) string {
+	for _, candidate := range []string{studentID, studentAdmissionNumber, admissionNumber, studentCode} {
+		if trimmed := strings.TrimSpace(candidate); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
 }
 
 // VerifyScratchCard validates a scratch card PIN and unlocks student result access.
@@ -90,6 +117,8 @@ func VerifyScratchCard(c *gin.Context) {
 		StudentID              string `json:"student_id"`
 		StudentAdmissionNumber string `json:"studentAdmissionNumber"`
 		AdmissionNumber        string `json:"admission_number"`
+		StudentCode            string `json:"student_code"`
+		TermID                 string `json:"term_id"`
 		InstanceID             string `json:"instance_id"`
 	}
 	if err := c.ShouldBindJSON(&rawReq); err != nil {
@@ -99,13 +128,12 @@ func VerifyScratchCard(c *gin.Context) {
 
 	reqPin := strings.TrimSpace(rawReq.Pin)
 	reqSerial := strings.TrimSpace(rawReq.SerialNumber)
-	reqStudent := strings.TrimSpace(rawReq.StudentID)
-	if reqStudent == "" {
-		reqStudent = strings.TrimSpace(rawReq.StudentAdmissionNumber)
-	}
-	if reqStudent == "" {
-		reqStudent = strings.TrimSpace(rawReq.AdmissionNumber)
-	}
+	reqStudent := resolveScratchCardStudentInput(
+		rawReq.StudentID,
+		rawReq.StudentAdmissionNumber,
+		rawReq.AdmissionNumber,
+		rawReq.StudentCode,
+	)
 
 	if reqPin == "" || reqStudent == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Student Admission Number/ID and Scratch Card PIN are required", "valid": false})
@@ -226,14 +254,24 @@ func VerifyScratchCard(c *gin.Context) {
 	}
 
 	// Fetch EOT Result from ResultsPRO (res_student_results)
+	targetInstanceID := strings.TrimSpace(rawReq.InstanceID)
+	if targetInstanceID == "" && strings.TrimSpace(rawReq.TermID) != "" {
+		termLookup := strings.TrimSpace(rawReq.TermID)
+		_ = db.DB.QueryRow(`
+			SELECT id FROM res_instances
+			WHERE school_id = ? AND (LOWER(term_id) = LOWER(?) OR LOWER(term_name) = LOWER(?))
+			ORDER BY created_at DESC LIMIT 1
+		`, tenantID, termLookup, termLookup).Scan(&targetInstanceID)
+	}
+
 	var res models.StudentResult
 	var scoresJSON string
 	query := `SELECT id, instance_id, student_id, student_name, section_id, section_name, scores_json, total_score, average_score, position, total_in_class, principal_comment, teacher_comment, affective_domain, psychomotor_domain, attendance_days, total_days, status, created_at, updated_at 
 	          FROM res_student_results WHERE (student_id = ? OR student_id = ? OR LOWER(student_name) = LOWER(?))`
 	qArgs := []interface{}{resolvedStudentID, resolvedAdmissionNo, resolvedStudentName}
-	if strings.TrimSpace(rawReq.InstanceID) != "" {
+	if targetInstanceID != "" {
 		query += " AND instance_id = ?"
-		qArgs = append(qArgs, strings.TrimSpace(rawReq.InstanceID))
+		qArgs = append(qArgs, targetInstanceID)
 	}
 	query += " ORDER BY updated_at DESC LIMIT 1"
 
@@ -289,6 +327,19 @@ func VerifyScratchCard(c *gin.Context) {
 			"remark": s.Remark,
 		})
 	}
+
+	parentEmails, parentUserIDs := resolveResultsParentContacts(tenantID, resolvedStudentID, resolvedStudentName)
+	targets := dedupeResultsUserIDs(append([]string{resolvedStudentID}, parentUserIDs...)...)
+	dispatchResultsPushAsync(ResultsPushRequest{
+		TenantID:    tenantID,
+		UserIDs:     targets,
+		Emails:      parentEmails,
+		Title:       "Report Card Accessed via PIN",
+		Body:        fmt.Sprintf("%s's %s (%s) report card was unlocked (%d PIN uses remaining).", resolvedStudentName, termName, sessionName, card.MaxUsages-newUsageCount),
+		Route:       "results",
+		Type:        "results_card_accessed",
+		ReferenceID: res.ID,
+	})
 
 	c.JSON(http.StatusOK, gin.H{
 		"valid":           true,

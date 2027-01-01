@@ -786,6 +786,11 @@ func main() {
 	mux.HandleFunc("/api/v1/notifications/read-all", middleware.RequireAuth(handlers.HandleMarkAllNotificationsRead))
 	mux.HandleFunc("/api/notifications/", middleware.RequireAuth(handlers.HandleNotificationSubroutes))
 	mux.HandleFunc("/api/v1/notifications/", middleware.RequireAuth(handlers.HandleNotificationSubroutes))
+	mux.HandleFunc("/api/reminders", middleware.RequireAuth(handlers.HandleUserReminders))
+	mux.HandleFunc("/api/v1/reminders", middleware.RequireAuth(handlers.HandleUserReminders))
+	mux.HandleFunc("/api/reminders/", middleware.RequireAuth(handlers.HandleUserReminderByID))
+	mux.HandleFunc("/api/v1/reminders/", middleware.RequireAuth(handlers.HandleUserReminderByID))
+	mux.HandleFunc("/api/internal/reminders/dispatch", handlers.HandleInternalRemindersDispatch)
 
 	// Admin Notifications, Campaigns & Popups
 	adminNotifAuth := middleware.RequireRole("admin", "ADMIN")
@@ -812,6 +817,8 @@ func main() {
 	log.Printf("🧠 Academic Intelligence & Profiles active on /intelligence/* & /api/v1/*")
 	log.Printf("💳 Central Subscription & Tier Enforcement active")
 	log.Printf("=========================================================")
+
+	handlers.StartUserRemindersWorker()
 
 	if err := http.ListenAndServe(":"+port, handler); err != nil {
 		log.Fatalf("Server startup failed: %v", err)

@@ -1,5 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
@@ -30,6 +34,7 @@ class _ChatPageState extends State<ChatPage> {
   final TextEditingController _msgController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   bool _sending = false;
+  bool _uploading = false;
   bool _loading = false;
   Timer? _pollTimer;
   List<Map<String, dynamic>> _messages = <Map<String, dynamic>>[];
@@ -101,6 +106,7 @@ class _ChatPageState extends State<ChatPage> {
       final myId = SessionContext.instance.userId.trim();
       final myEmail = SessionContext.instance.email.trim().toLowerCase();
 
+      bool hasUnreadIncoming = false;
       final mapped = raw
           .map((m) {
             final senderId = (m['sender_id'] ?? '').toString().trim();
@@ -109,15 +115,37 @@ class _ChatPageState extends State<ChatPage> {
             final isMe = m['is_me'] == true ||
                 (myId.isNotEmpty && senderId == myId) ||
                 (myEmail.isNotEmpty && senderEmail == myEmail);
+            final isRead = m['is_read'] == true ||
+                (m['delivery_status'] ?? '').toString().toUpperCase() ==
+                    'READ';
+            if (!isMe && !isRead) {
+              hasUnreadIncoming = true;
+            }
             return {
               'text': (m['body'] ?? m['message'] ?? '').toString(),
               'isMe': isMe,
               'time': _formatTime(
                   (m['created_at'] ?? m['time'] ?? '').toString()),
+              'attachment_url': (m['attachment_url'] ?? '').toString(),
+              'attachment_type': (m['attachment_type'] ?? '').toString(),
+              'attachment_name': (m['attachment_name'] ?? '').toString(),
             };
           })
-          .where((m) => (m['text'] as String).isNotEmpty)
+          .where((m) =>
+              (m['text'] as String).isNotEmpty ||
+              (m['attachment_url'] as String).isNotEmpty)
           .toList();
+
+      if (hasUnreadIncoming) {
+        unawaited(
+          SuiteServices.instance.campus
+              .markMessageThreadRead(
+                peerId: widget.recipientId,
+                peerEmail: widget.recipientEmail,
+              )
+              .catchError((_) => <String, dynamic>{}),
+        );
+      }
 
       if (!mounted) return;
       final shouldScroll = mapped.length != _messages.length;
@@ -141,12 +169,29 @@ class _ChatPageState extends State<ChatPage> {
     super.dispose();
   }
 
-  Future<void> _sendMessage() async {
+  Future<void> _sendMessage({
+    String? attachmentUrl,
+    String? attachmentType,
+    String? attachmentName,
+  }) async {
     final text = _msgController.text.trim();
-    if (text.isEmpty || _sending) return;
+    final hasAtt = attachmentUrl != null && attachmentUrl.isNotEmpty;
+    if ((text.isEmpty && !hasAtt) || _sending) return;
     _msgController.clear();
+
+    final displayBody = text.isNotEmpty
+        ? text
+        : (attachmentType == 'pdf' ? 'Sent a PDF document' : 'Sent a photo');
+
     setState(() {
-      _messages.add({'text': text, 'isMe': true, 'time': 'Now'});
+      _messages.add({
+        'text': displayBody,
+        'isMe': true,
+        'time': 'Now',
+        'attachment_url': attachmentUrl ?? '',
+        'attachment_type': attachmentType ?? '',
+        'attachment_name': attachmentName ?? '',
+      });
       _sending = true;
     });
     _scrollToBottom();
@@ -164,7 +209,10 @@ class _ChatPageState extends State<ChatPage> {
         'recipient_id': widget.recipientId,
         'recipient_email': widget.recipientEmail,
         'recipient_name': widget.contactName,
-        'body': text,
+        'body': displayBody,
+        if (hasAtt) 'attachment_url': attachmentUrl,
+        if (hasAtt && attachmentType != null) 'attachment_type': attachmentType,
+        if (hasAtt && attachmentName != null) 'attachment_name': attachmentName,
       });
       await _loadMessages();
     } on ApiException catch (e) {
@@ -176,6 +224,232 @@ class _ChatPageState extends State<ChatPage> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  Future<void> _pickAndSendPhoto(ImageSource source) async {
+    try {
+      final picked =
+          await ImagePicker().pickImage(source: source, imageQuality: 85);
+      if (picked == null || !mounted) return;
+      setState(() => _uploading = true);
+      final resp =
+          await SuiteServices.instance.users.uploadCampusChatFile(picked.path);
+      final url = (resp['url'] ?? '').toString();
+      if (url.isNotEmpty) {
+        await _sendMessage(
+          attachmentUrl: url,
+          attachmentType: 'image',
+          attachmentName: (resp['filename'] ?? picked.name).toString(),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Photo upload failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _openPdfPickerSheet() async {
+    List<File> savedPdfs = [];
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      savedPdfs = dir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.toLowerCase().endsWith('.pdf'))
+          .toList();
+    } catch (_) {}
+
+    if (!mounted) return;
+    final nameCtrl = TextEditingController();
+    final urlCtrl = TextEditingController();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          18,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Attach PDF Document',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.darkBlue,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (savedPdfs.isNotEmpty) ...[
+                const Text(
+                  'Saved Device PDFs (e.g. Report Cards)',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ...savedPdfs.take(4).map((f) {
+                  final fname = f.path.split('/').last;
+                  return ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.picture_as_pdf_outlined,
+                      color: Colors.redAccent,
+                    ),
+                    title: Text(fname, overflow: TextOverflow.ellipsis),
+                    trailing: const Icon(Icons.upload_rounded, size: 18),
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      setState(() => _uploading = true);
+                      try {
+                        final resp = await SuiteServices.instance.users
+                            .uploadCampusChatFile(f.path);
+                        final url = (resp['url'] ?? '').toString();
+                        if (url.isNotEmpty) {
+                          await _sendMessage(
+                            attachmentUrl: url,
+                            attachmentType: 'pdf',
+                            attachmentName: fname,
+                          );
+                        }
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('PDF upload failed: $e')),
+                        );
+                      } finally {
+                        if (mounted) setState(() => _uploading = false);
+                      }
+                    },
+                  );
+                }),
+                const Divider(height: 20),
+              ],
+              const Text(
+                'Or Attach PDF Link (HTTPS)',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'PDF Display Name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: urlCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'PDF HTTPS URL',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    final u = urlCtrl.text.trim();
+                    if (!u.startsWith('https://') && !u.startsWith('http://')) {
+                      return;
+                    }
+                    final n = nameCtrl.text.trim().isNotEmpty
+                        ? nameCtrl.text.trim()
+                        : 'Document.pdf';
+                    Navigator.pop(ctx);
+                    _sendMessage(
+                      attachmentUrl: u,
+                      attachmentType: 'pdf',
+                      attachmentName: n,
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.skyBlue,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text('Send PDF Link'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    urlCtrl.dispose();
+  }
+
+  void _showAttachmentMenu() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined,
+                    color: AppColors.skyBlue),
+                title: const Text('Photo from Gallery'),
+                subtitle: const Text('JPEG, PNG, or WebP (max 5 MB)'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickAndSendPhoto(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined,
+                    color: AppColors.skyBlue),
+                title: const Text('Take Photo'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickAndSendPhoto(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.picture_as_pdf_outlined,
+                    color: Colors.redAccent),
+                title: const Text('Attach PDF Document'),
+                subtitle: const Text('Report cards or circulars (PDF only)'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openPdfPickerSheet();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -218,7 +492,7 @@ class _ChatPageState extends State<ChatPage> {
       ),
       body: Column(
         children: [
-          if (_loading) const LinearProgressIndicator(),
+          if (_loading || _uploading) const LinearProgressIndicator(),
           Expanded(
             child: _messages.isEmpty
                 ? Center(
@@ -246,6 +520,9 @@ class _ChatPageState extends State<ChatPage> {
                         m['text'] as String,
                         m['isMe'] == true,
                         m['time'] as String,
+                        attUrl: (m['attachment_url'] ?? '') as String,
+                        attType: (m['attachment_type'] ?? '') as String,
+                        attName: (m['attachment_name'] ?? '') as String,
                       );
                     },
                   ),
@@ -256,7 +533,14 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  Widget _buildChatBubble(String message, bool isMe, String time) {
+  Widget _buildChatBubble(
+    String message,
+    bool isMe,
+    String time, {
+    String attUrl = '',
+    String attType = '',
+    String attName = '',
+  }) {
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -272,23 +556,95 @@ class _ChatPageState extends State<ChatPage> {
           ),
           boxShadow: [
             BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 4)),
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
           ],
         ),
         child: Column(
           crossAxisAlignment:
               isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
-            Text(
-              message,
-              style: TextStyle(
-                color: isMe ? Colors.white : AppColors.darkBlue,
-                fontSize: 14,
-                height: 1.4,
+            if (attUrl.isNotEmpty && attType == 'image') ...[
+              GestureDetector(
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => Dialog(
+                    backgroundColor: Colors.black,
+                    child: InteractiveViewer(
+                      child: Image.network(attUrl, fit: BoxFit.contain),
+                    ),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    attUrl,
+                    width: 230,
+                    height: 150,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+            ],
+            if (attUrl.isNotEmpty && attType == 'pdf') ...[
+              InkWell(
+                onTap: () async {
+                  final uri = Uri.tryParse(attUrl);
+                  if (uri != null && await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isMe
+                        ? Colors.white.withValues(alpha: 0.18)
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.picture_as_pdf_outlined,
+                        size: 18,
+                        color: isMe ? Colors.white : Colors.redAccent,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          attName.isNotEmpty ? attName : 'PDF Document',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: isMe ? Colors.white : AppColors.darkBlue,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (message.isNotEmpty)
+              Text(
+                message,
+                style: TextStyle(
+                  color: isMe ? Colors.white : AppColors.darkBlue,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
             const SizedBox(height: 4),
             Text(
               time,
@@ -308,19 +664,28 @@ class _ChatPageState extends State<ChatPage> {
 
   Widget _buildMessageInput() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 20,
-              offset: const Offset(0, -5))
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, -5),
+          )
         ],
       ),
       child: SafeArea(
         child: Row(
           children: [
+            IconButton(
+              tooltip: 'Attach Photo or PDF',
+              icon: const Icon(
+                Icons.attach_file_rounded,
+                color: AppColors.skyBlue,
+              ),
+              onPressed: _uploading || _sending ? null : _showAttachmentMenu,
+            ),
             Expanded(
               child: TextField(
                 controller: _msgController,
@@ -342,10 +707,12 @@ class _ChatPageState extends State<ChatPage> {
             const SizedBox(width: 8),
             Container(
               decoration: const BoxDecoration(
-                  color: AppColors.skyBlue, shape: BoxShape.circle),
+                color: AppColors.skyBlue,
+                shape: BoxShape.circle,
+              ),
               child: IconButton(
                 icon: const Icon(Icons.send, color: Colors.white, size: 20),
-                onPressed: _sending ? null : _sendMessage,
+                onPressed: _sending ? null : () => _sendMessage(),
               ),
             ),
           ],

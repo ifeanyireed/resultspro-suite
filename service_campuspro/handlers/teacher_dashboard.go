@@ -2,14 +2,12 @@ package handlers
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"service_campuspro.resultspro.ng/db"
-	"service_campuspro.resultspro.ng/middleware"
 )
 
 // HandleTeacherDashboard provides persistent, tenant-isolated operations data for the Teacher Desk
@@ -586,6 +584,7 @@ func HandleCampusAttendanceRollCall(w http.ResponseWriter, r *http.Request) {
 			ClassName string `json:"class_name"`
 			LogDate   string `json:"log_date"`
 			TakenBy   string `json:"taken_by"`
+			EventType string `json:"event_type"`
 			Records   []struct {
 				StudentID       string `json:"student_id"`
 				StudentName     string `json:"student_name"`
@@ -617,15 +616,11 @@ func HandleCampusAttendanceRollCall(w http.ResponseWriter, r *http.Request) {
 			if strings.TrimSpace(rec.StudentID) == "" {
 				continue
 			}
-			if rec.Status == "" {
-				rec.Status = "PRESENT"
-			}
-
-			timeIn := "08:00 AM"
-			if rec.Status == "ABSENT" {
-				timeIn = ""
-			} else if rec.Status == "LATE" {
-				timeIn = "08:35 AM"
+			normStatus := normalizeRollcallStatus(rec.Status, input.EventType)
+			nowTime := time.Now().Format("03:04 PM")
+			terminal := "Classroom Register"
+			if strings.TrimSpace(classArmCombined) != "" {
+				terminal = strings.TrimSpace(classArmCombined) + " Register"
 			}
 
 			var existingID string
@@ -635,12 +630,43 @@ func HandleCampusAttendanceRollCall(w http.ResponseWriter, r *http.Request) {
 				LIMIT 1
 			`, tenantID, rec.StudentID, input.LogDate).Scan(&existingID)
 
+			if normStatus == "DISMISSED" {
+				refID := existingID
+				if existingID != "" {
+					_, _ = db.DB.Exec(`
+						UPDATE campus_attendance_logs
+						SET time_out = ?, notes = ?, verification_mode = 'ROLL_CALL', updated_at = CURRENT_TIMESTAMP
+						WHERE id = ? AND tenant_id = ?
+					`, nowTime, rec.Notes, existingID, tenantID)
+				} else {
+					refID = uuid.New().String()
+					_, _ = db.DB.Exec(`
+						INSERT INTO campus_attendance_logs (
+							id, tenant_id, person_type, person_id, person_name, identifier,
+							class_arm_name, department, log_date, time_in, time_out, duration_minutes,
+							status, verification_mode, terminal_name, notes
+						) VALUES (?, ?, 'STUDENT', ?, ?, ?, ?, 'Academic', ?, '', ?, 0, 'PRESENT', 'ROLL_CALL', ?, ?)
+					`, refID, tenantID, rec.StudentID, rec.StudentName, rec.AdmissionNumber, classArmCombined, input.LogDate, nowTime, terminal, rec.Notes)
+				}
+				notifyStudentAttendanceParent(tenantID, rec.StudentID, rec.StudentName, "DISMISSED", "DISMISSAL", terminal, "", nowTime, refID)
+				savedCount++
+				continue
+			}
+
+			timeIn := "08:00 AM"
+			if normStatus == "ABSENT" {
+				timeIn = ""
+			} else if normStatus == "LATE" {
+				timeIn = "08:35 AM"
+			}
+
 			if existingID != "" {
 				_, _ = db.DB.Exec(`
 					UPDATE campus_attendance_logs
 					SET status = ?, time_in = ?, notes = ?, verification_mode = 'ROLL_CALL', updated_at = CURRENT_TIMESTAMP
 					WHERE id = ? AND tenant_id = ?
-				`, rec.Status, timeIn, rec.Notes, existingID, tenantID)
+				`, normStatus, timeIn, rec.Notes, existingID, tenantID)
+				notifyStudentAttendanceParent(tenantID, rec.StudentID, rec.StudentName, normStatus, "ARRIVAL", terminal, timeIn, "", existingID)
 			} else {
 				logID := uuid.New().String()
 				_, _ = db.DB.Exec(`
@@ -649,31 +675,8 @@ func HandleCampusAttendanceRollCall(w http.ResponseWriter, r *http.Request) {
 						class_arm_name, department, log_date, time_in, time_out, duration_minutes,
 						status, verification_mode, terminal_name, notes
 					) VALUES (?, ?, 'STUDENT', ?, ?, ?, ?, 'Academic', ?, ?, '', 0, ?, 'ROLL_CALL', 'Classroom Register', ?)
-				`, logID, tenantID, rec.StudentID, rec.StudentName, rec.AdmissionNumber, classArmCombined, input.LogDate, timeIn, rec.Status, rec.Notes)
-
-				if rec.Status == "PRESENT" || rec.Status == "LATE" || rec.Status == "ABSENT" {
-					parentEmails, parentUserIDs := resolveStudentParentContacts(tenantID, rec.StudentID, rec.StudentName)
-					if len(parentEmails) > 0 || len(parentUserIDs) > 0 {
-						pushType := "student_arrived"
-						pushTitle := fmt.Sprintf("%s arrived in class", rec.StudentName)
-						pushBody := fmt.Sprintf("Marked %s in %s.", rec.Status, strings.TrimSpace(classArmCombined))
-						if rec.Status == "ABSENT" {
-							pushType = "student_absent"
-							pushTitle = fmt.Sprintf("%s marked absent", rec.StudentName)
-							pushBody = fmt.Sprintf("%s was marked absent during %s roll call.", rec.StudentName, strings.TrimSpace(classArmCombined))
-						}
-						dispatchCampusPushAsync(tenantID, CampusPushRequest{
-							UserIDs:       parentUserIDs,
-							Emails:        parentEmails,
-							Title:         pushTitle,
-							Body:          pushBody,
-							Route:         "notifications",
-							Type:          pushType,
-							ReferenceID:   logID,
-							ExcludeUserID: middleware.GetUserID(r),
-						})
-					}
-				}
+				`, logID, tenantID, rec.StudentID, rec.StudentName, rec.AdmissionNumber, classArmCombined, input.LogDate, timeIn, normStatus, rec.Notes)
+				notifyStudentAttendanceParent(tenantID, rec.StudentID, rec.StudentName, normStatus, "ARRIVAL", terminal, timeIn, "", logID)
 			}
 			savedCount++
 		}

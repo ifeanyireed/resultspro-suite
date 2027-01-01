@@ -1,10 +1,83 @@
 package handlers
 
 import (
+	"fmt"
+	"net/url"
 	"strings"
 
 	"service_campuspro.resultspro.ng/db"
 )
+
+func ensureCampusMessagesSchema() {
+	if db.DB == nil {
+		return
+	}
+	stmts := []string{
+		"ALTER TABLE campus_messages ADD COLUMN IF NOT EXISTS attachment_url TEXT DEFAULT ''",
+		"ALTER TABLE campus_messages ADD COLUMN IF NOT EXISTS attachment_type VARCHAR(32) DEFAULT ''",
+		"ALTER TABLE campus_messages ADD COLUMN IF NOT EXISTS attachment_name VARCHAR(255) DEFAULT ''",
+		"ALTER TABLE campus_messages ADD COLUMN IF NOT EXISTS class_arm_name VARCHAR(128) DEFAULT ''",
+	}
+	for _, stmt := range stmts {
+		_, _ = db.DB.Exec(stmt)
+	}
+}
+
+// validateMessageAttachment enforces photo (image) and PDF-only attachments with HTTPS/HTTP URLs.
+func validateMessageAttachment(attType, attURL string) (string, string, error) {
+	cleanURL := strings.TrimSpace(attURL)
+	cleanType := strings.ToLower(strings.TrimSpace(attType))
+	if cleanURL == "" && cleanType == "" {
+		return "", "", nil
+	}
+	if cleanURL == "" {
+		return "", "", fmt.Errorf("attachment_url is required when attachment_type is set")
+	}
+	parsed, err := url.Parse(cleanURL)
+	if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" {
+		return "", "", fmt.Errorf("attachment_url must be a valid http(s) URL")
+	}
+	switch cleanType {
+	case "image", "photo":
+		return "image", cleanURL, nil
+	case "pdf":
+		return "pdf", cleanURL, nil
+	default:
+		return "", "", fmt.Errorf("only image and pdf attachments are allowed")
+	}
+}
+
+func resolveClassParentContacts(tenantID, classArmName string) (emails []string, userIDs []string) {
+	if db.DB == nil || strings.TrimSpace(tenantID) == "" || strings.TrimSpace(classArmName) == "" {
+		return nil, nil
+	}
+	rows, err := db.DB.Query(`
+		SELECT DISTINCT LOWER(COALESCE(p.email, '')), COALESCE(p.user_id, '')
+		FROM campus_class_students s
+		LEFT JOIN campus_class_arms a ON s.arm_id = a.id AND s.tenant_id = a.tenant_id
+		LEFT JOIN campus_classes c ON a.class_id = c.id AND s.tenant_id = c.tenant_id
+		JOIN campus_parent_wards w ON s.tenant_id = w.tenant_id AND s.student_id = w.student_id
+		JOIN campus_parents p ON w.tenant_id = p.tenant_id AND w.parent_id = p.id
+		WHERE s.tenant_id = ?
+		  AND (LOWER(COALESCE(c.name, '')) = LOWER(?) OR LOWER(TRIM(COALESCE(c.name, '') || ' ' || COALESCE(a.name, ''))) = LOWER(?) OR LOWER(COALESCE(a.name, '')) = LOWER(?))
+	`, tenantID, classArmName, classArmName, classArmName)
+	if err != nil {
+		return nil, nil
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var em, uid string
+		if scanErr := rows.Scan(&em, &uid); scanErr == nil {
+			if strings.TrimSpace(em) != "" {
+				emails = append(emails, strings.TrimSpace(em))
+			}
+			if strings.TrimSpace(uid) != "" {
+				userIDs = append(userIDs, strings.TrimSpace(uid))
+			}
+		}
+	}
+	return emails, userIDs
+}
 
 // isDirectMessage returns true when a message is a 1-to-1 direct message rather than a school broadcast.
 func isDirectMessage(recipientGroup, recipientID, recipientEmail string) bool {

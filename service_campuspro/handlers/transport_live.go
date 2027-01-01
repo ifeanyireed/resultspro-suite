@@ -83,6 +83,7 @@ func ensureTransportLiveSchema() {
 		"ALTER TABLE campus_transport_routes ADD COLUMN IF NOT EXISTS assistant_driver_user_id VARCHAR(64) DEFAULT ''",
 		"ALTER TABLE campus_transport_routes ADD COLUMN IF NOT EXISTS school_lat DOUBLE PRECISION DEFAULT 6.5355",
 		"ALTER TABLE campus_transport_routes ADD COLUMN IF NOT EXISTS school_lng DOUBLE PRECISION DEFAULT 3.3890",
+		"ALTER TABLE campus_transport_routes ADD COLUMN IF NOT EXISTS stops_json TEXT DEFAULT '[]'",
 		`CREATE TABLE IF NOT EXISTS campus_transport_trips (
 			id VARCHAR(64) PRIMARY KEY,
 			tenant_id VARCHAR(64) NOT NULL,
@@ -165,6 +166,182 @@ func estimateETAMinutes(distKm, speedKmh float64) int {
 		return 240
 	}
 	return mins
+}
+
+// RouteStop represents a configured bus stop along a transport corridor.
+type RouteStop struct {
+	Name          string  `json:"name"`
+	Lat           float64 `json:"lat"`
+	Lng           float64 `json:"lng"`
+	Order         int     `json:"order"`
+	ScheduledTime string  `json:"scheduled_time"`
+}
+
+// LiveRouteStop represents a bus stop enriched with real-time distance, ETA, and progression status.
+type LiveRouteStop struct {
+	Name          string  `json:"name"`
+	Lat           float64 `json:"lat"`
+	Lng           float64 `json:"lng"`
+	Order         int     `json:"order"`
+	ScheduledTime string  `json:"scheduled_time"`
+	DistanceKm    float64 `json:"distance_km"`
+	ETAMinutes    int     `json:"eta_minutes"`
+	ETA           string  `json:"eta"`
+	Status        string  `json:"status"` // PASSED | NEXT | UPCOMING
+}
+
+func resolveRouteStops(stopsJSON, stopsSummary string, schoolLat, schoolLng float64) []RouteStop {
+	if schoolLat == 0 {
+		schoolLat = transportDefaultSchoolLat
+	}
+	if schoolLng == 0 {
+		schoolLng = transportDefaultSchoolLng
+	}
+
+	var parsed []RouteStop
+	if strings.TrimSpace(stopsJSON) != "" && strings.TrimSpace(stopsJSON) != "[]" {
+		_ = json.Unmarshal([]byte(stopsJSON), &parsed)
+	}
+	if len(parsed) > 0 {
+		for i := range parsed {
+			if parsed[i].Order <= 0 {
+				parsed[i].Order = i + 1
+			}
+			if parsed[i].Lat == 0 || parsed[i].Lng == 0 {
+				offset := float64(len(parsed)-i) * 0.008
+				parsed[i].Lat = math.Round((schoolLat-offset)*1000000) / 1000000
+				parsed[i].Lng = math.Round((schoolLng-offset)*1000000) / 1000000
+			}
+		}
+		return parsed
+	}
+
+	cleanSummary := strings.ReplaceAll(stopsSummary, "→", ",")
+	cleanSummary = strings.ReplaceAll(cleanSummary, "->", ",")
+	parts := strings.Split(cleanSummary, ",")
+	var names []string
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			names = append(names, trimmed)
+		}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+
+	out := make([]RouteStop, 0, len(names))
+	for i, name := range names {
+		isLast := i == len(names)-1 && strings.Contains(strings.ToLower(name), "campus")
+		var lat, lng float64
+		if isLast {
+			lat, lng = schoolLat, schoolLng
+		} else {
+			step := float64(len(names)-i) * 0.008
+			lat = math.Round((schoolLat-step)*1000000) / 1000000
+			lng = math.Round((schoolLng-step*0.8)*1000000) / 1000000
+		}
+		out = append(out, RouteStop{
+			Name:  name,
+			Lat:   lat,
+			Lng:   lng,
+			Order: i + 1,
+		})
+	}
+	return out
+}
+
+func computeLiveStopETAs(stops []RouteStop, busLat, busLng, speedKmh float64, direction string, isLive bool) []LiveRouteStop {
+	if len(stops) == 0 {
+		return []LiveRouteStop{}
+	}
+	ordered := make([]RouteStop, len(stops))
+	copy(ordered, stops)
+	if strings.EqualFold(strings.TrimSpace(direction), "AFTERNOON_DROPOFF") {
+		for i, j := 0, len(ordered)-1; i < j; i, j = i+1, j-1 {
+			ordered[i], ordered[j] = ordered[j], ordered[i]
+		}
+	}
+
+	out := make([]LiveRouteStop, 0, len(ordered))
+	if !isLive || !validLatLng(busLat, busLng) {
+		for _, s := range ordered {
+			etaStr := s.ScheduledTime
+			if etaStr == "" {
+				etaStr = "Scheduled"
+			}
+			out = append(out, LiveRouteStop{
+				Name:          s.Name,
+				Lat:           s.Lat,
+				Lng:           s.Lng,
+				Order:         s.Order,
+				ScheduledTime: s.ScheduledTime,
+				Status:        "UPCOMING",
+				ETA:           etaStr,
+			})
+		}
+		return out
+	}
+
+	// Identify closest stop as progression anchor
+	closestIdx := 0
+	minDist := math.MaxFloat64
+	dists := make([]float64, len(ordered))
+	for i, s := range ordered {
+		d := haversineKm(busLat, busLng, s.Lat, s.Lng)
+		dists[i] = d
+		if d < minDist {
+			minDist = d
+			closestIdx = i
+		}
+	}
+
+	nextAssigned := false
+	for i, s := range ordered {
+		d := dists[i]
+		etaMins := estimateETAMinutes(d, speedKmh)
+		status := "UPCOMING"
+		if i < closestIdx || (i == closestIdx && d <= 0.25) {
+			status = "PASSED"
+			etaMins = 0
+		} else if !nextAssigned {
+			status = "NEXT"
+			nextAssigned = true
+		}
+
+		etaLabel := fmt.Sprintf("%d min", etaMins)
+		if status == "PASSED" {
+			etaLabel = "Passed"
+		}
+		out = append(out, LiveRouteStop{
+			Name:          s.Name,
+			Lat:           s.Lat,
+			Lng:           s.Lng,
+			Order:         s.Order,
+			ScheduledTime: s.ScheduledTime,
+			DistanceKm:    d,
+			ETAMinutes:    etaMins,
+			ETA:           etaLabel,
+			Status:        status,
+		})
+	}
+	return out
+}
+
+func matchStopForRider(pickupStop string, stops []LiveRouteStop) (LiveRouteStop, bool) {
+	needle := strings.ToLower(strings.TrimSpace(pickupStop))
+	if needle == "" || len(stops) == 0 {
+		return LiveRouteStop{}, false
+	}
+	for _, s := range stops {
+		cand := strings.ToLower(strings.TrimSpace(s.Name))
+		if cand == "" {
+			continue
+		}
+		if strings.Contains(needle, cand) || strings.Contains(cand, needle) {
+			return s, true
+		}
+	}
+	return LiveRouteStop{}, false
 }
 
 func computeSignalState(updatedAt time.Time) (string, int) {
@@ -712,6 +889,55 @@ func HandleCampusTransportPing(w http.ResponseWriter, r *http.Request) {
 		dispatchCampusPushAsync(tenantID, pushReq)
 	}
 
+	// Per-stop proximity alert for the NEXT stop on this route.
+	if db.DB != nil {
+		var stopsJSON, stopsSummary string
+		_ = db.DB.QueryRow(`SELECT COALESCE(stops_json, '[]'), COALESCE(stops_summary, '') FROM campus_transport_routes WHERE id = ? AND tenant_id = ?`, input.RouteID, tenantID).
+			Scan(&stopsJSON, &stopsSummary)
+		routeStops := resolveRouteStops(stopsJSON, stopsSummary, schoolLat, schoolLng)
+		liveStops := computeLiveStopETAs(routeStops, tel.Lat, tel.Lng, tel.SpeedKmh, direction, true)
+		for _, ls := range liveStops {
+			if ls.Status != "NEXT" {
+				continue
+			}
+			if shouldDispatchBusStopApproachingAlert(r.Context(), tenantID, input.TripID, ls.Name, ls.DistanceKm, ls.ETAMinutes) {
+				var stopParentEmails []string
+				sRows, sErr := db.DB.Query(`
+					SELECT DISTINCT LOWER(COALESCE(p.email, ''))
+					FROM campus_transport_riders r
+					JOIN campus_parent_wards w ON r.tenant_id = w.tenant_id AND r.student_id = w.student_id
+					JOIN campus_parents p ON w.tenant_id = p.tenant_id AND w.parent_id = p.id
+					WHERE r.tenant_id = ? AND r.route_id = ? AND COALESCE(p.email, '') != ''
+					  AND (LOWER(COALESCE(r.pickup_stop, '')) LIKE ? OR ? LIKE '%' || LOWER(COALESCE(r.pickup_stop, '')) || '%')
+				`, tenantID, input.RouteID, "%"+strings.ToLower(ls.Name)+"%", strings.ToLower(ls.Name))
+				if sErr == nil {
+					defer sRows.Close()
+					for sRows.Next() {
+						var em string
+						if scanErr := sRows.Scan(&em); scanErr == nil && strings.TrimSpace(em) != "" {
+							stopParentEmails = append(stopParentEmails, strings.TrimSpace(em))
+						}
+					}
+				}
+				if len(stopParentEmails) > 0 {
+					etaLabel := ls.ETAMinutes
+					if etaLabel < 1 {
+						etaLabel = 1
+					}
+					dispatchCampusPushAsync(tenantID, CampusPushRequest{
+						Emails:        stopParentEmails,
+						Title:         fmt.Sprintf("Bus Approaching %s", ls.Name),
+						Body:          fmt.Sprintf("Your child's bus is ~%d min away from %s.", etaLabel, ls.Name),
+						Route:         "transport",
+						Type:          "bus_stop_approaching",
+						ReferenceID:   input.TripID,
+						ExcludeUserID: userID,
+					})
+				}
+			}
+		}
+	}
+
 	JSONResponse(w, http.StatusOK, map[string]interface{}{
 		"ok":                    true,
 		"signal_state":          "LIVE",
@@ -973,7 +1199,7 @@ func HandleCampusTransportLive(w http.ResponseWriter, r *http.Request) {
 		SELECT id, route_name, COALESCE(bus_number,''), driver_name, COALESCE(driver_phone,''),
 		       COALESCE(driver_user_id,''), COALESCE(assistant_driver_name,''), COALESCE(assistant_driver_phone,''),
 		       COALESCE(assistant_driver_user_id,''), COALESCE(attendant_name,''),
-		       COALESCE(capacity,30), COALESCE(assigned_students,0), COALESCE(stops_summary,''),
+		       COALESCE(capacity,30), COALESCE(assigned_students,0), COALESCE(stops_summary,''), COALESCE(stops_json,'[]'),
 		       COALESCE(morning_departure,'06:45 AM'), COALESCE(afternoon_return,'03:30 PM'),
 		       COALESCE(school_lat,6.5355), COALESCE(school_lng,3.3890),
 		       COALESCE(gps_status,'PARKED_ON_CAMPUS'), COALESCE(status,'ACTIVE')
@@ -995,9 +1221,9 @@ func HandleCampusTransportLive(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 
 	type routeRow struct {
-		id, name, bus, dName, dPhone, dUID, aName, aPhone, aUID, attName, stops, morn, aft, gps, st string
-		cap, assigned                                                                                int
-		sLat, sLng                                                                                   float64
+		id, name, bus, dName, dPhone, dUID, aName, aPhone, aUID, attName, stops, stopsJSON, morn, aft, gps, st string
+		cap, assigned                                                                                           int
+		sLat, sLng                                                                                              float64
 	}
 	var allRoutes []routeRow
 	for rows.Next() {
@@ -1005,7 +1231,7 @@ func HandleCampusTransportLive(w http.ResponseWriter, r *http.Request) {
 		if err := rows.Scan(
 			&rr.id, &rr.name, &rr.bus, &rr.dName, &rr.dPhone, &rr.dUID,
 			&rr.aName, &rr.aPhone, &rr.aUID, &rr.attName,
-			&rr.cap, &rr.assigned, &rr.stops, &rr.morn, &rr.aft,
+			&rr.cap, &rr.assigned, &rr.stops, &rr.stopsJSON, &rr.morn, &rr.aft,
 			&rr.sLat, &rr.sLng, &rr.gps, &rr.st,
 		); err == nil {
 			if rr.sLat == 0 {
@@ -1137,6 +1363,15 @@ func HandleCampusTransportLive(w http.ResponseWriter, r *http.Request) {
 			item["eta"] = rr.morn
 		}
 
+		busLat, _ := item["lat"].(float64)
+		busLng, _ := item["lng"].(float64)
+		busSpeed, _ := item["speed_kmh"].(float64)
+		dirStr, _ := item["direction"].(string)
+		isLiveBool := item["is_live"] == true
+		routeStops := resolveRouteStops(rr.stopsJSON, rr.stops, rr.sLat, rr.sLng)
+		liveStops := computeLiveStopETAs(routeStops, busLat, busLng, busSpeed, dirStr, isLiveBool)
+		item["stops"] = liveStops
+
 		// Attach full manifest for crew/admin; ward status for parent/student.
 		if isCrew || isAdmin {
 			item["riders"] = fetchRouteRidersWithStatus(tenantID, rr.id, tripID)
@@ -1149,6 +1384,14 @@ func HandleCampusTransportLive(w http.ResponseWriter, r *http.Request) {
 			var wardRiders []map[string]interface{}
 			for _, rd := range riders {
 				if sid, ok := rd["student_id"].(string); ok && matchedStudentIDs[sid] {
+					if matchedStop, okStop := matchStopForRider(fmt.Sprintf("%v", rd["pickup_stop"]), liveStops); okStop {
+						rd["stop_eta"] = matchedStop.ETA
+						rd["stop_status"] = matchedStop.Status
+						if item["ward_stop_name"] == nil {
+							item["ward_stop_name"] = matchedStop.Name
+							item["ward_stop_eta"] = matchedStop.ETA
+						}
+					}
 					wardRiders = append(wardRiders, rd)
 				}
 			}

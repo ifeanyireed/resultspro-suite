@@ -64,6 +64,7 @@ func main() {
 			content.GET("/content/packages/:packageId", h.GetContentPackage)
 			content.GET("/content/versions/:contentId", h.GetLessonVersions)
 			content.POST("/content/publish", h.PublishLessonContent)
+			content.POST("/admin/content/refresh", h.RefreshGitHubContent)
 			content.POST("/sync/push", h.PushOfflineSync)
 			content.GET("/sync/status", h.GetOfflineSyncStatus)
 

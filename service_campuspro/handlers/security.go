@@ -169,6 +169,11 @@ func HandleCampusSecurity(w http.ResponseWriter, r *http.Request) {
 			if strings.TrimSpace(msg) == "" {
 				msg = "Emergency SOS triggered from mobile app"
 			}
+			if lat, okLat := payload["lat"].(float64); okLat {
+				if lng, okLng := payload["lng"].(float64); okLng && validLatLng(lat, lng) {
+					msg = fmt.Sprintf("%s\nLocation: https://maps.google.com/?q=%.6f,%.6f", strings.TrimSpace(msg), lat, lng)
+				}
+			}
 			reporter := strings.TrimSpace(middleware.GetUserName(r))
 			if reporter == "" {
 				reporter = strings.TrimSpace(middleware.GetUserEmail(r))
@@ -198,6 +203,22 @@ func HandleCampusSecurity(w http.ResponseWriter, r *http.Request) {
 				ReferenceID: id,
 			})
 			JSONResponse(w, http.StatusCreated, map[string]interface{}{"success": true, "id": id, "message": "Emergency SOS alert dispatched"})
+
+		case "dismiss_student":
+			stuID, _ := payload["student_id"].(string)
+			stuName, _ := payload["student_name"].(string)
+			gateName, _ := payload["terminal_name"].(string)
+			if strings.TrimSpace(gateName) == "" {
+				gateName = "Security Gate"
+			}
+			if strings.TrimSpace(stuID) == "" && strings.TrimSpace(stuName) == "" {
+				JSONError(w, http.StatusBadRequest, "student_id or student_name is required")
+				return
+			}
+			nowTime := time.Now().Format("03:04:05 PM")
+			refID := uuid.New().String()
+			notifyStudentAttendanceParent(tenantID, stuID, stuName, "DISMISSED", "DISMISSAL", gateName, "", nowTime, refID)
+			JSONResponse(w, http.StatusOK, map[string]interface{}{"success": true, "id": refID, "message": "Dismissal alert dispatched"})
 
 		case "register_pickup":
 			stuID, _ := payload["student_id"].(string)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -450,6 +451,46 @@ class _CommunityPageState extends State<CommunityPage> {
     }
   }
 
+  Future<void> _handleRemindMe(FeedPost post) async {
+    final parsed = DateTime.tryParse(post.eventDate);
+    final now = DateTime.now();
+    final remindAt = parsed != null && parsed.isAfter(now)
+        ? DateTime(parsed.year, parsed.month, parsed.day, 8, 0)
+        : now.add(const Duration(hours: 2));
+    final title = 'Event: ${post.title}';
+    final body = [post.eventDate, post.eventTime, post.location]
+        .where((s) => s.isNotEmpty)
+        .join(' · ');
+
+    String reminderId = 'evt_${post.id}';
+    try {
+      final resp = await SuiteServices.instance.users.createReminder({
+        'tenant_id': SessionContext.instance.tenantId,
+        'category': 'SCHOOL_EVENT',
+        'title': title,
+        'notes': body,
+        'remind_at': remindAt.toUtc().toIso8601String(),
+        'reference_id': post.id,
+      });
+      if (resp['reminder'] is Map && resp['reminder']['id'] != null) {
+        reminderId = resp['reminder']['id'].toString();
+      }
+    } catch (_) {}
+
+    await PushNotificationService.instance.scheduleLocalReminder(
+      reminderId: reminderId,
+      title: title,
+      body: body,
+      scheduledAt: remindAt,
+      category: 'SCHOOL_EVENT',
+    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Reminder set for ${post.title}.')),
+      );
+    }
+  }
+
   Future<void> _openComposer() async {
     final created = await showCreatePostSheet(context, isStaff: _isStaff);
     if (created != null && mounted) {
@@ -722,6 +763,9 @@ class _CommunityPageState extends State<CommunityPage> {
           onReaction: (type) => _handleReaction(post, type),
           onBookmark: () => _handleBookmark(post),
           onRsvp: (status) => _handleRsvp(post, status),
+          onRemindMe: post.postType == 'EVENT'
+              ? () => _handleRemindMe(post)
+              : null,
           onVote: (optId) => _handleVote(post, optId),
           onReport: () => _handleReport(post),
           onDelete: () => _handleDelete(post),

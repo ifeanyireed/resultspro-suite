@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"sort"
 	"strings"
@@ -106,6 +107,24 @@ func (h *Handler) ApproveAndSyncAssessment(c *gin.Context) {
 		return
 	}
 
+	studentIDs := extractScoreSyncStudentIDs(input.Entries)
+	if len(studentIDs) > 0 {
+		subj := strings.TrimSpace(input.SubjectName)
+		if subj == "" {
+			subj = "Subject"
+		}
+		dispatchClassroomPushAsync(ClassroomPushRequest{
+			TenantID:      resolveClassroomTenantForPush(c),
+			UserIDs:       studentIDs,
+			Title:         fmt.Sprintf("%s %s Scores Synced", subj, input.ComponentCode),
+			Body:          fmt.Sprintf("Your %s (%s) assessment scores have been approved and synced.", subj, input.ComponentCode),
+			Route:         "results",
+			Type:          "classroom_scores_synced",
+			ReferenceID:   assessmentID,
+			ExcludeUserID: approvedBy,
+		})
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"status":                     "SYNCED_TO_CAMPUSPRO",
 		"classroompro_assessment_id": assessmentID,
@@ -161,7 +180,7 @@ func (h *Handler) GetStudentLearningGaps(c *gin.Context) {
 	studentID := strings.TrimSpace(c.Param("studentId"))
 	attempts := loadQuizAttemptsForStudent(c, studentID)
 
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	packsMu.RLock()
 	quizTitleMap := make(map[string]string)
 	quizSubjectMap := make(map[string]string)
@@ -247,7 +266,7 @@ func (h *Handler) GetStudentLearningGaps(c *gin.Context) {
 func (h *Handler) GetSubjects(c *gin.Context) {
 	campusSubjects, err := fetchCampusSubjects(c)
 
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	packsMu.RLock()
 	topicsBySubject := make(map[string]int)
 	for _, bundle := range studyPackBundles {
@@ -303,7 +322,7 @@ func (h *Handler) GetDashboardSubjects(c *gin.Context) {
 	campusSubjects, _ := fetchCampusSubjects(c)
 	studentID := resolveCurrentStudentID(c)
 
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	packsMu.RLock()
 	topicsBySubject := make(map[string]int)
 	lessonMeta := make(map[string]struct {
@@ -379,7 +398,7 @@ func (h *Handler) GetDashboardSyllabus(c *gin.Context) {
 		offlineMu.RUnlock()
 	}
 
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	packsMu.RLock()
 	termTopics := make(map[int][]gin.H)
 	for _, bundle := range studyPackBundles {
@@ -451,7 +470,7 @@ func (h *Handler) GetDashboardProgress(c *gin.Context) {
 		offlineMu.RUnlock()
 	}
 
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	packsMu.RLock()
 	subjectTotals := make(map[string]int)
 	subjectDone := make(map[string]int)
@@ -586,7 +605,7 @@ func (h *Handler) GetLeaderboard(c *gin.Context) {
 
 // GetTopics returns syllabus topics derived from persisted Study Packs for syllabus administration.
 func (h *Handler) GetTopics(c *gin.Context) {
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	packsMu.RLock()
 	topics := make([]gin.H, 0)
 	for _, bundle := range studyPackBundles {
@@ -613,7 +632,7 @@ func (h *Handler) GetTopics(c *gin.Context) {
 }
 
 func (h *Handler) GetExams(c *gin.Context) {
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	packsMu.RLock()
 	exams := make([]gin.H, 0)
 	for _, bundle := range studyPackBundles {
@@ -641,7 +660,7 @@ func (h *Handler) GetExams(c *gin.Context) {
 }
 
 func (h *Handler) GetVideos(c *gin.Context) {
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	packsMu.RLock()
 	videos := make([]gin.H, 0)
 	for _, bundle := range studyPackBundles {
@@ -678,7 +697,7 @@ func (h *Handler) GetVideos(c *gin.Context) {
 }
 
 func (h *Handler) GetVideoByID(c *gin.Context) {
-	EnsureSampleStudyPacksSeeded()
+	EnsureCatalogHydrated()
 	id := c.Param("id")
 	packsMu.RLock()
 	defer packsMu.RUnlock()

@@ -113,4 +113,47 @@ func TestUploadHardening(t *testing.T) {
 			t.Fatalf("expected 400 for oversized image, got %d", status)
 		}
 	})
+
+	t.Run("campus_chat scope rejects mismatched tenant 403 and audio/video 400, accepts PNG & PDF", func(t *testing.T) {
+		tok := signUploadTestJWT(t, jwt.MapClaims{
+			"sub":       "usr-1",
+			"tenant_id": "tenant-greenwoodhigh",
+			"exp":       time.Now().Add(time.Hour).Unix(),
+		})
+
+		pngHeader := []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}
+		reqForbidden := makeMultipartUploadReq(t, "uploads/campus-chat", "campus_chat", "photo.png", pngHeader)
+		reqForbidden.Header.Set("Authorization", "Bearer "+tok)
+		reqForbidden.Header.Set("X-Tenant-ID", "tenant-other")
+		rrForbidden := httptest.NewRecorder()
+		HandleUploadFile(rrForbidden, reqForbidden)
+		if rrForbidden.Code != http.StatusForbidden {
+			t.Fatalf("expected 403 for mismatched tenant on campus_chat, got %d", rrForbidden.Code)
+		}
+
+		// Reject audio/video uploads
+		mp4Header := []byte{0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6D, 0x70, 0x34, 0x32}
+		reqVideo := makeMultipartUploadReq(t, "uploads/campus-chat", "campus_chat", "clip.mp4", mp4Header)
+		reqVideo.Header.Set("Authorization", "Bearer "+tok)
+		reqVideo.Header.Set("X-Tenant-ID", "tenant-greenwoodhigh")
+		rrVideo := httptest.NewRecorder()
+		HandleUploadFile(rrVideo, reqVideo)
+		if rrVideo.Code != http.StatusBadRequest {
+			t.Fatalf("expected 400 for mp4 upload in campus_chat, got %d", rrVideo.Code)
+		}
+
+		mp3Header := []byte("ID3\x03\x00\x00\x00\x00\x00\x21")
+		if _, status, _ := validateUploadFileContent(mp3Header, "voice.mp3", 1024, true); status != http.StatusBadRequest {
+			t.Fatalf("expected 400 for mp3 upload in campus_chat, got %d", status)
+		}
+
+		// Accept valid PNG and PDF
+		if ct, status, msg := validateUploadFileContent(pngHeader, "photo.png", 1024, true); status != 0 || ct != "image/png" {
+			t.Fatalf("expected valid PNG, got status=%d ct=%s msg=%s", status, ct, msg)
+		}
+		pdfHeader := []byte("%PDF-1.7\n1 0 obj\n")
+		if ct, status, msg := validateUploadFileContent(pdfHeader, "circular.pdf", 2048, true); status != 0 || ct != "application/pdf" {
+			t.Fatalf("expected valid PDF, got status=%d ct=%s msg=%s", status, ct, msg)
+		}
+	})
 }

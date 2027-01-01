@@ -135,3 +135,44 @@ func TestTransportTelemetryHelpersAndRedisRoundTrip(t *testing.T) {
 		t.Fatalf("expected live telemetry to be deleted after end trip")
 	}
 }
+
+func TestResolveRouteStopsAndComputeLiveETAs(t *testing.T) {
+	stops := resolveRouteStops("", "Admiralty Way → Ikate Elegushi → Campus Gate", 6.5355, 3.3890)
+	if len(stops) != 3 {
+		t.Fatalf("expected 3 stops from summary, got %d", len(stops))
+	}
+	if stops[0].Name != "Admiralty Way" || stops[2].Name != "Campus Gate" {
+		t.Fatalf("unexpected stop names: %+v", stops)
+	}
+
+	// Place bus right at the first stop
+	live := computeLiveStopETAs(stops, stops[0].Lat, stops[0].Lng, 25.0, "MORNING_PICKUP", true)
+	if len(live) != 3 {
+		t.Fatalf("expected 3 live stops, got %d", len(live))
+	}
+	if live[0].Status != "PASSED" {
+		t.Fatalf("expected stop 0 to be PASSED when bus is at stop 0, got %s", live[0].Status)
+	}
+	if live[1].Status != "NEXT" || live[1].ETAMinutes < 1 {
+		t.Fatalf("expected stop 1 to be NEXT with positive ETA, got %+v", live[1])
+	}
+	if live[2].Status != "UPCOMING" {
+		t.Fatalf("expected stop 2 to be UPCOMING, got %s", live[2].Status)
+	}
+}
+
+func TestShouldDispatchBusStopApproachingAlert(t *testing.T) {
+	db.InitRedis()
+	if shouldDispatchBusStopApproachingAlert(context.Background(), "tenant-a", "trip-stop-1", "Ikate", 3.5, 12) {
+		t.Fatal("did not expect stop alert when far away")
+	}
+	if !shouldDispatchBusStopApproachingAlert(context.Background(), "tenant-a", "trip-stop-1", "Ikate", 0.8, 3) {
+		t.Fatal("expected first stop approaching alert to fire")
+	}
+	if shouldDispatchBusStopApproachingAlert(context.Background(), "tenant-a", "trip-stop-1", "Ikate", 0.6, 2) {
+		t.Fatal("expected duplicate stop alert for same trip+stop to be suppressed")
+	}
+	if !shouldDispatchBusStopApproachingAlert(context.Background(), "tenant-a", "trip-stop-1", "Chevron", 0.6, 2) {
+		t.Fatal("expected separate stop on same trip to receive its own alert")
+	}
+}

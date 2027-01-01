@@ -27,6 +27,7 @@ class _TransportTrackingPageState extends State<TransportTrackingPage>
   LatLng _busLocation = const LatLng(6.5244, 3.3792);
   LatLng _schoolLocation = const LatLng(6.5355, 3.3890);
 
+  bool _loaded = false;
   double _busHeading = 0.0;
   double _speedKmh = 0.0;
   int _lastPingAgoSec = 0;
@@ -36,14 +37,17 @@ class _TransportTrackingPageState extends State<TransportTrackingPage>
   List<Map<String, dynamic>> _routes = const [];
   int _selectedRouteIdx = 0;
 
-  String _routeName = 'Bus #42 - Morning Route';
-  String _eta = '08:15 AM';
-  String _status = 'ON TIME';
-  String _driverName = 'Michael Driver';
-  String _driverPhone = '+234 803 000 0000';
+  String _routeName = 'Assigned School Bus';
+  String _eta = '--';
+  String _status = 'OFFLINE';
+  String _driverName = 'Assigned Driver';
+  String _driverPhone = '';
   String _assistantDriverName = '';
+  String _wardStopName = '';
+  String _wardStopEta = '';
 
   List<Map<String, dynamic>> _wardBoarding = const [];
+  List<Map<String, dynamic>> _stops = const [];
 
   @override
   void initState() {
@@ -81,18 +85,25 @@ class _TransportTrackingPageState extends State<TransportTrackingPage>
     try {
       final resp = await SuiteServices.instance.campus.getTransportLive();
       final raw = resp['routes'] ?? resp['data'];
+      if (!mounted) return;
       if (raw is List && raw.isNotEmpty) {
         final parsed = raw
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
-        if (parsed.isEmpty) return;
+        if (parsed.isEmpty) {
+          setState(() => _loaded = true);
+          return;
+        }
         final safeIdx =
             _selectedRouteIdx < parsed.length ? _selectedRouteIdx : 0;
-        if (!mounted) return;
         _applyRoute(parsed, safeIdx);
+      } else {
+        setState(() => _loaded = true);
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) setState(() => _loaded = true);
+    }
   }
 
   void _applyRoute(List<Map<String, dynamic>> allRoutes, int idx) {
@@ -114,23 +125,35 @@ class _TransportTrackingPageState extends State<TransportTrackingPage>
             .map((e) => Map<String, dynamic>.from(e))
             .toList()
         : <Map<String, dynamic>>[];
+    final rawStops = route['stops'];
+    final stopsList = rawStops is List
+        ? rawStops
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList()
+        : <Map<String, dynamic>>[];
 
     setState(() {
+      _loaded = true;
       _routes = allRoutes;
       _selectedRouteIdx = idx;
       _routeName =
           (route['route_name'] ?? route['name'] ?? _routeName).toString();
-      _eta = (route['eta'] ?? _eta).toString();
-      _status = (route['status'] ?? _status).toString().toUpperCase();
-      _driverName = (route['driver_name'] ?? _driverName).toString();
-      _driverPhone = (route['driver_phone'] ?? _driverPhone).toString();
+      _eta = (route['eta'] ?? '--').toString();
+      _status = (route['status'] ?? 'OFFLINE').toString().toUpperCase();
+      _driverName =
+          (route['driver_name'] ?? 'Assigned Driver').toString();
+      _driverPhone = (route['driver_phone'] ?? '').toString();
       _assistantDriverName = (route['assistant_driver_name'] ?? '').toString();
+      _wardStopName = (route['ward_stop_name'] ?? '').toString();
+      _wardStopEta = (route['ward_stop_eta'] ?? '').toString();
       _busHeading = heading;
       _speedKmh = speed;
       _lastPingAgoSec = ageSec;
       _isLive = isLive;
       _signalState = sigState.toUpperCase();
       _wardBoarding = wardList;
+      _stops = stopsList;
       if (sLat != null && sLng != null) {
         _schoolLocation = LatLng(sLat, sLng);
       }
@@ -242,13 +265,15 @@ class _TransportTrackingPageState extends State<TransportTrackingPage>
                       polylineId: const PolylineId('bus_route'),
                       points: [
                         _busLocation,
-                        LatLng(
-                          (_busLocation.latitude + _schoolLocation.latitude) /
-                              2,
-                          (_busLocation.longitude +
-                                  _schoolLocation.longitude) /
-                              2,
-                        ),
+                        ..._stops
+                            .where((s) =>
+                                (s['status'] ?? '') != 'PASSED' &&
+                                s['lat'] is num &&
+                                s['lng'] is num)
+                            .map((s) => LatLng(
+                                  (s['lat'] as num).toDouble(),
+                                  (s['lng'] as num).toDouble(),
+                                )),
                         _schoolLocation,
                       ],
                       color: AppColors.skyBlue,
@@ -271,6 +296,33 @@ class _TransportTrackingPageState extends State<TransportTrackingPage>
                             : 'ETA $_eta • $_status',
                       ),
                     ),
+                    ..._stops
+                        .where((s) => s['lat'] is num && s['lng'] is num)
+                        .toList()
+                        .asMap()
+                        .entries
+                        .map((entry) {
+                      final s = entry.value;
+                      final st = (s['status'] ?? 'UPCOMING').toString();
+                      return Marker(
+                        markerId: MarkerId('stop_${entry.key}'),
+                        position: LatLng(
+                          (s['lat'] as num).toDouble(),
+                          (s['lng'] as num).toDouble(),
+                        ),
+                        icon: BitmapDescriptor.defaultMarkerWithHue(
+                          st == 'NEXT'
+                              ? BitmapDescriptor.hueOrange
+                              : (st == 'PASSED'
+                                  ? BitmapDescriptor.hueViolet
+                                  : BitmapDescriptor.hueYellow),
+                        ),
+                        infoWindow: InfoWindow(
+                          title: (s['name'] ?? 'Stop').toString(),
+                          snippet: 'ETA ${s['eta'] ?? '--'} ($st)',
+                        ),
+                      );
+                    }),
                     Marker(
                       markerId: const MarkerId('school'),
                       position: _schoolLocation,
@@ -297,9 +349,94 @@ class _TransportTrackingPageState extends State<TransportTrackingPage>
                 )
               ],
             ),
-            child: Column(
+            child: _loaded && _routes.isEmpty
+                ? const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'No Bus Route Assigned Yet',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.darkBlue,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'Contact your school transport office to enroll your ward on a bus corridor for live GPS tracking and stop ETAs.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (_stops.isNotEmpty) ...[
+                  SizedBox(
+                    height: 56,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _stops.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (ctx, i) {
+                        final st = _stops[i];
+                        final name = (st['name'] ?? 'Stop').toString();
+                        final eta = (st['eta'] ?? '--').toString();
+                        final status = (st['status'] ?? 'UPCOMING').toString();
+                        final isWardStop = _wardStopName.isNotEmpty &&
+                            name.toLowerCase().contains(
+                                  _wardStopName.toLowerCase(),
+                                );
+                        final c = status == 'NEXT'
+                            ? const Color(0xFFD97706)
+                            : (status == 'PASSED'
+                                ? const Color(0xFF059669)
+                                : AppColors.skyBlue);
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isWardStop
+                                ? c.withValues(alpha: 0.14)
+                                : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isWardStop
+                                  ? c
+                                  : c.withValues(alpha: 0.25),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                isWardStop ? '$name (Your Stop)' : name,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: c,
+                                ),
+                              ),
+                              Text(
+                                '$status · $eta',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (_wardBoarding.isNotEmpty) ...[
                   ..._wardBoarding.map((w) {
                     final st = (w['boarding_status'] ?? 'PENDING').toString();
@@ -444,7 +581,9 @@ class _TransportTrackingPageState extends State<TransportTrackingPage>
                           Text(
                             _assistantDriverName.isNotEmpty
                                 ? 'Driver · $_driverPhone · Asst: $_assistantDriverName'
-                                : 'Driver • $_driverPhone',
+                                : (_driverPhone.isNotEmpty
+                                    ? 'Driver • $_driverPhone'
+                                    : 'Driver assigned'),
                             style: TextStyle(
                               fontSize: 12.5,
                               color: AppColors.darkBlue.withValues(alpha: 0.5),
@@ -455,24 +594,36 @@ class _TransportTrackingPageState extends State<TransportTrackingPage>
                         ],
                       ),
                     ),
-                    InkWell(
-                      onTap: _callDriver,
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.skyBlue.withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.call_outlined,
-                          color: AppColors.skyBlue,
-                          size: 24,
+                    if (_driverPhone.isNotEmpty)
+                      InkWell(
+                        onTap: _callDriver,
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.skyBlue.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.call_outlined,
+                            color: AppColors.skyBlue,
+                            size: 24,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
+                if (_wardStopEta.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Stop ETA ($_wardStopName): $_wardStopEta',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.skyBlue,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

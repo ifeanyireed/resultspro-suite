@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -154,6 +155,46 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
           .showSnackBar(SnackBar(content: Text('Checkout failed: $e')));
     } finally {
       if (mounted) setState(() => _paying = false);
+    }
+  }
+
+  Future<void> _scheduleFeeReminder(Map<String, dynamic> inv) async {
+    final title = 'Pay ${(inv['title'] ?? 'School Fee').toString()}';
+    final amountStr =
+        _formatAmount(((inv['amount'] as num?) ?? 0).toDouble());
+    final body = '${inv['student'] ?? 'Student'} · $amountStr';
+    final remindAt = DateTime.now().add(const Duration(days: 1));
+    final scheduled =
+        DateTime(remindAt.year, remindAt.month, remindAt.day, 9, 0);
+    String reminderId = 'fee_${inv['id'] ?? title.hashCode}';
+
+    try {
+      final resp = await SuiteServices.instance.users.createReminder({
+        'tenant_id': SessionContext.instance.tenantId,
+        'category': 'FEE_PAYMENT',
+        'title': title,
+        'notes': body,
+        'remind_at': scheduled.toUtc().toIso8601String(),
+        'reference_id': (inv['id'] ?? '').toString(),
+      });
+      if (resp['reminder'] is Map && resp['reminder']['id'] != null) {
+        reminderId = resp['reminder']['id'].toString();
+      }
+    } catch (_) {}
+
+    await PushNotificationService.instance.scheduleLocalReminder(
+      reminderId: reminderId,
+      title: title,
+      body: body,
+      scheduledAt: scheduled,
+      category: 'FEE_PAYMENT',
+    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Fee reminder scheduled for tomorrow 9:00 AM.'),
+        ),
+      );
     }
   }
 
@@ -314,6 +355,7 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
                                 (inv['amount'] as num).toDouble()),
                             inv['status'] as String,
                             true,
+                            onRemind: () => _scheduleFeeReminder(inv),
                           ),
                         )),
                   const SizedBox(height: 24),
@@ -343,7 +385,8 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
   }
 
   Widget _buildInvoiceCard(
-      String title, String student, String amount, String status, bool isPending) {
+      String title, String student, String amount, String status, bool isPending,
+      {VoidCallback? onRemind}) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -400,6 +443,18 @@ class _FeeManagementPageState extends State<FeeManagementPage> {
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
                   color: AppColors.darkBlue)),
+          if (onRemind != null) ...[
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: 'Remind Me',
+              icon: const Icon(
+                Icons.alarm_add_outlined,
+                color: AppColors.skyBlue,
+                size: 20,
+              ),
+              onPressed: onRemind,
+            ),
+          ],
         ],
       ),
     );

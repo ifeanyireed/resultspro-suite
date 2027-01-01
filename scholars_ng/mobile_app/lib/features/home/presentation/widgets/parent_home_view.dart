@@ -7,6 +7,7 @@ import '../../../../core/widgets/desktop_icons.dart';
 import '../../../../core/widgets/framer_motion.dart';
 import '../../../parent/presentation/pages/fee_management_page.dart';
 import '../../../parent/presentation/pages/transport_tracking_page.dart';
+import '../../../student/presentation/pages/my_results_page.dart';
 import '../../../student/presentation/pages/scratch_card_page.dart';
 import '../../../tutors/presentation/pages/tutor_marketplace_page.dart';
 import 'dashboard_helpers.dart';
@@ -680,7 +681,6 @@ class _ParentHomeViewState extends State<ParentHomeView> {
 
     final hwList = extractMapList(classroom['homework_due']);
     final tutorList = extractMapList(tutors['assigned_tutors']);
-    final subjectList = extractMapList(results['subjects']);
 
     if (tabIndex == 1) {
       return SpecialistHubShell(
@@ -755,15 +755,12 @@ class _ParentHomeViewState extends State<ParentHomeView> {
       tabs: [
         SpecialistSubtab(
           id: 'broadsheet',
-          label: 'Term Broadsheet',
+          label: 'Term Report Card',
           icon: Icons.auto_graph_rounded,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
-            child: _buildInfoPanel(
-              title: 'Term Broadsheet',
-              subtitle: '${results['latest_term'] ?? 'Latest Report'} · ${results['percentile'] ?? ''}',
-              rows: subjectList.map((s) => '${s['subject']}: ${s['total']}% (${s['grade']})').toList(),
-            ),
+          child: MyResultsPage(
+            embedded: true,
+            studentId: (activeWard['student_id'] ?? activeWard['id'] ?? '').toString(),
+            studentName: (activeWard['name'] ?? 'Ward').toString(),
           ),
         ),
         const SpecialistSubtab(
