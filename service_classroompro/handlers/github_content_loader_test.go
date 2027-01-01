@@ -25,6 +25,7 @@ func setupGitHubContentTestRouter() *gin.Engine {
 		api.POST("/admin/content/refresh", h.RefreshGitHubContent)
 		api.GET("/packs/catalog", h.GetStudyPacksCatalog)
 		api.GET("/notes", h.GetNotes)
+		api.GET("/notes/:id", h.GetNoteByID)
 		api.GET("/quizzes", h.GetQuizzes)
 		api.GET("/flashcards", h.GetFlashcards)
 		api.GET("/topics", h.GetTopics)
@@ -220,6 +221,18 @@ func TestGitHubContentLoaderAndRefreshWebhook(t *testing.T) {
 		if !strings.Contains(w.Body.String(), "nerdc-jss1-math-t1-w01") {
 			t.Fatalf("Expected remote nerdc-jss1-math-t1-w01 content in %s, got: %s", ep, w.Body.String())
 		}
+	}
+
+	// 3b. Single note detail returns {"note": ...} with resolved Cloudinary URL (not raw asset://)
+	reqNote, _ := http.NewRequest(http.MethodGet, "/api/notes/nerdc-jss1-math-t1-w01", nil)
+	wNote := httptest.NewRecorder()
+	r.ServeHTTP(wNote, reqNote)
+	if wNote.Code != http.StatusOK {
+		t.Fatalf("Expected 200 for /api/notes/nerdc-jss1-math-t1-w01, got %d: %s", wNote.Code, wNote.Body.String())
+	}
+	noteBody := wNote.Body.String()
+	if !strings.Contains(noteBody, `"note"`) || !strings.Contains(noteBody, "https://res.cloudinary.com/testcloud/image/upload/f_auto,q_auto,w_800/whole_numbers.webp") || strings.Contains(noteBody, "asset://cld-jss1-math-whole-numbers") {
+		t.Fatalf("Expected /api/notes/:id to resolve Cloudinary URL, got: %s", noteBody)
 	}
 
 	// 4. Refresh webhook rejects invalid secret (401) and accepts valid secret (200)

@@ -120,6 +120,27 @@ func (h *Handler) CreateNote(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"note": note})
 }
 
+func resolveLessonMarkdownForNote(l LessonEntry, reg map[string]AssetMetaEntry) string {
+	md := l.ResolvedMarkdown
+	if md == "" {
+		md = l.MarkdownContent
+	}
+	if md == "" {
+		return ""
+	}
+	for k, v := range l.ResolvedAssets {
+		if k != "" && v != "" {
+			md = strings.ReplaceAll(md, k, v)
+		}
+	}
+	for k, meta := range reg {
+		if k != "" && meta.DeliveryURL != "" {
+			md = strings.ReplaceAll(md, k, meta.DeliveryURL)
+		}
+	}
+	return md
+}
+
 func (h *Handler) GetNotes(c *gin.Context) {
 	subjectID := c.Query("subject_id")
 	tenantScope := "global"
@@ -166,7 +187,7 @@ func (h *Handler) GetNotes(c *gin.Context) {
 					TopicID:   &topID,
 					TeacherID: bundle.CreatorID,
 					Title:     fmt.Sprintf("Week %d: %s — %s", l.Week, l.Topic, l.Subtopic),
-					Content:   l.MarkdownContent,
+					Content:   resolveLessonMarkdownForNote(l, bundle.AssetRegistry),
 					IsPublic:  bundle.PricingType == "FREE",
 					CreatedAt: time.Now().Add(-24 * time.Hour),
 					UpdatedAt: time.Now(),
@@ -216,7 +237,7 @@ func (h *Handler) GetNoteByID(c *gin.Context) {
 						TopicID:   &topID,
 						TeacherID: bundle.CreatorID,
 						Title:     fmt.Sprintf("Week %d: %s — %s", l.Week, l.Topic, l.Subtopic),
-						Content:   l.MarkdownContent,
+						Content:   resolveLessonMarkdownForNote(l, bundle.AssetRegistry),
 						IsPublic:  true,
 						CreatedAt: time.Now().Add(-24 * time.Hour),
 						UpdatedAt: time.Now(),

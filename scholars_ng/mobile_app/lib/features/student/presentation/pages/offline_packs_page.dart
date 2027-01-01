@@ -5,7 +5,7 @@ import '../../../../core/offline/sqlite_offline_store.dart';
 import '../../../../core/services/suite_services.dart';
 import '../../../../core/session/session_context.dart';
 import '../../../../core/theme/app_colors.dart';
-
+import '../../../../core/widgets/markdown_lesson_view.dart';
 import '../../../../core/widgets/modern_page_chrome.dart';
 /// SCR-202: Offline Study Packs & Sync Manager (`MobileSyncEngine` + `SqliteOfflineStore`).
 class OfflinePacksPage extends StatefulWidget {
@@ -99,11 +99,17 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
           _packs = raw.map((e) {
             final m = Map<String, dynamic>.from(e as Map);
             final id = (m['package_id'] ?? m['id'] ?? '').toString();
+            final sizeBytes = (m['size_bytes'] as num?)?.toInt();
+            final sizeLabel = sizeBytes != null && sizeBytes > 0
+                ? (sizeBytes >= 1024 * 1024
+                    ? '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB'
+                    : '${(sizeBytes / 1024).ceil()} KB')
+                : '${m['size_mb'] ?? '1.0'} MB';
             return {
               'id': id,
               'title':
                   (m['title'] ?? m['subject_name'] ?? 'Study Pack').toString(),
-              'size': '${m['size_mb'] ?? '12.0'} MB',
+              'size': sizeLabel,
               'status': downloadedIds.contains(id)
                   ? 'Downloaded'
                   : (m['status'] ?? 'Not downloaded').toString(),
@@ -162,6 +168,64 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
     }
   }
 
+  Future<void> _openOfflinePack(Map<String, dynamic> pack) async {
+    final engine = await _ensureEngine();
+    final lessons = await engine.store.getLessonsForPackage(pack['id'].toString());
+    if (!mounted) return;
+    if (lessons.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No offline lessons cached for this pack yet.')),
+      );
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.75,
+        maxChildSize: 0.95,
+        builder: (ctx, scrollController) => ListView.separated(
+          controller: scrollController,
+          padding: const EdgeInsets.all(20),
+          itemCount: lessons.length + 1,
+          separatorBuilder: (_, __) => const Divider(height: 28),
+          itemBuilder: (ctx, idx) {
+            if (idx == 0) {
+              return Text(
+                pack['title'].toString(),
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.darkBlue,
+                ),
+              );
+            }
+            final l = lessons[idx - 1];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Week ${l.week}: ${l.topic}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF146EF5),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                MarkdownLessonView(content: l.markdownContent),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -195,6 +259,7 @@ class _OfflinePacksPageState extends State<OfflinePacksPage> {
                   ),
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(16),
+                    onTap: downloaded ? () => _openOfflinePack(p) : () => _downloadPack(p),
                     title: Text(
                       p['title'] as String,
                       style: const TextStyle(

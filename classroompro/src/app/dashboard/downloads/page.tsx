@@ -19,6 +19,7 @@ import {
   IconSparkles as Sparkles,
 } from "@tabler/icons-react";
 import { Button } from "../../../components/ui/button";
+import { MarkdownLessonRenderer } from "../../../components/MarkdownLessonRenderer";
 import {
   offlineDb,
   OfflinePackageRecord,
@@ -242,79 +243,13 @@ export default function DownloadsPage() {
     setSyncing(false);
   };
 
-  const renderOfflineMarkdown = (lesson: OfflineLessonRecord) => {
-    const lines = (lesson.markdown_content || "").split("\n");
-    return (
-      <div className="space-y-4 text-gray-800 leading-relaxed">
-        {lines.map((line, idx) => {
-          const trimmed = line.trim();
-          if (!trimmed || trimmed === "---") return null;
-          if (
-            trimmed.startsWith("curriculum:") ||
-            trimmed.startsWith("content_id:") ||
-            trimmed.startsWith("class:") ||
-            trimmed.startsWith("subject:") ||
-            trimmed.startsWith("term:") ||
-            trimmed.startsWith("week:")
-          ) {
-            return null;
-          }
-
-          const imgMatch = trimmed.match(/^!\[(.*?)\]\((.*?)\)$/);
-          if (imgMatch) {
-            const alt = imgMatch[1];
-            const assetKey = imgMatch[2];
-            const resolvedSrc = lesson.resolved_assets?.[assetKey] || assetKey;
-            return (
-              <div
-                key={idx}
-                className="my-4 rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 p-3"
-              >
-                <img
-                  src={resolvedSrc}
-                  alt={alt}
-                  className="w-full h-auto rounded-xl object-contain"
-                />
-                <p className="text-xs text-gray-500 font-semibold mt-2 text-center">
-                  {alt} •{" "}
-                  <span className="text-emerald-700">
-                    Cached Offline in IndexedDB ({assetKey})
-                  </span>
-                </p>
-              </div>
-            );
-          }
-
-          if (trimmed.startsWith("# ")) {
-            return (
-              <h2 key={idx} className="text-xl font-bold text-gray-900 pt-2">
-                {trimmed.replace("# ", "")}
-              </h2>
-            );
-          }
-          if (trimmed.startsWith("## ")) {
-            return (
-              <h3 key={idx} className="text-lg font-bold text-[#146ef5] pt-2">
-                {trimmed.replace("## ", "")}
-              </h3>
-            );
-          }
-          if (trimmed.startsWith("### ")) {
-            return (
-              <h4 key={idx} className="text-base font-bold text-gray-900 pt-1">
-                {trimmed.replace("### ", "")}
-              </h4>
-            );
-          }
-          return (
-            <p key={idx} className="text-sm text-gray-700">
-              {trimmed}
-            </p>
-          );
-        })}
-      </div>
-    );
-  };
+  const renderOfflineMarkdown = (lesson: OfflineLessonRecord) => (
+    <MarkdownLessonRenderer
+      content={lesson.resolved_markdown || lesson.markdown_content || ""}
+      resolvedAssets={lesson.resolved_assets}
+      offlineBadge
+    />
+  );
 
   const formattedKB = Math.max(1, Math.round(storageBytes / 1024));
   const earnedBadgesCount = localBadges.filter((b) => b.earned).length;

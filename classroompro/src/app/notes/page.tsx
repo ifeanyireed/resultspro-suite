@@ -17,6 +17,7 @@ import Link from "next/link";
 import api from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { MotionRise, MotionStagger } from "@/components/ScrollRiseProvider";
+import { extractMarkdownPreview } from "@/components/MarkdownLessonRenderer";
 
 export default function PublicNotesIndex() {
   const [search, setSearch] = useState("");
@@ -43,9 +44,10 @@ export default function PublicNotesIndex() {
           api.get("/subjects"),
           api.get("/classes")
         ]);
-        setNotes(notesRes.data);
-        setSubjects(subjectsRes.data);
-        setClasses(classesRes.data);
+        const rawNotes = notesRes.data?.notes || notesRes.data || [];
+        setNotes(Array.isArray(rawNotes) ? rawNotes : []);
+        setSubjects(Array.isArray(subjectsRes.data) ? subjectsRes.data : []);
+        setClasses(Array.isArray(classesRes.data) ? classesRes.data : []);
       } catch (error) {
         console.error("Error fetching data:", error);
       } finally {
@@ -232,7 +234,7 @@ export default function PublicNotesIndex() {
                     </h3>
                     
                     <p className="text-sm text-gray-600 mb-6 line-clamp-2">
-                      {note.content.substring(0, 150)}...
+                      {extractMarkdownPreview(note.content || note.markdown_content || "", 150)}
                     </p>
                     
                     <div className="mt-auto flex items-center justify-between pt-6 border-t border-gray-100">
