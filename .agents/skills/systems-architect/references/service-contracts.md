@@ -36,7 +36,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
   - `GET /intelligence/tenant/{tenantId}/hierarchy`, `GET|POST /api/v1/tenants/{tenantId}/branding`, `POST /api/v1/tenants/{tenantId}/roles`
 - **Central Checkout, Subscriptions, Entitlements & AI Credits**:
   - `POST /api/v1/checkout/quote` (server-side price, discount, 7.5% VAT, gateway fee breakdown)
-  - `POST /api/v1/checkout/sessions` (idempotent Paystack session initialization across `platform`, `tenant_subaccount`, `tenant_byo`)
+  - `POST /api/v1/checkout/sessions` (idempotent Paystack session initialization across `platform`, `tenant_subaccount`, `tenant_byo`; supports optional `currency` `NGN`/`USD` via `PAYSTACK_ALLOW_USD` + `USD_NGN_RATE`)
   - `GET /api/v1/checkout/sessions/{reference}` & `POST /api/v1/checkout/sessions/{reference}/verify`
   - `POST /api/webhooks/paystack` (unified HMAC-SHA512 webhook -> `FinalizePaymentIntent()`)
   - `GET /api/v1/admin/payments/intents`, `POST /api/v1/admin/payments/{reference}/refund`, `POST /api/v1/admin/payments/{reference}/retry-fulfillment`
@@ -119,6 +119,7 @@ Distilled from `service_users/{API,BLUEPRINT,DOCUMENTATION}.md`, `campuspro_clas
 
 **Role**: Game worlds, 636 adventures, levels, waypoints, execution telemetry, XP leaderboards.
 - Paired with `service_users` for `organisations`, `groups`, `users` (`assigned_world_id`), and `subscriptions`.
+- **Direct FCM Push (`internal/utils/push.go`)**: `DispatchPuzzlePushAsync` -> `service_users` `/api/v1/push/send` (`route: "puzzle"`, `type: "puzzle_milestone"`) on level completion in `EventHandler`.
 
 ---
 

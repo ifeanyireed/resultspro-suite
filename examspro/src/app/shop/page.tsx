@@ -7,6 +7,8 @@ import { MotionRise } from '@/components/ScrollRiseProvider';
 import { IconCoins as Coins, IconBolt as Zap, IconShieldCheck as ShieldCheck, IconHistory as History, IconSparkles as Sparkles, IconGift as Gift, IconLoader2 as Loader2, IconInfoCircle as Info, IconCircleCheck as CheckCircle2, IconBook, IconBooks, IconCertificate } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
+import { getUsersApiBase } from '@/lib/auth/jwt';
+import { getStoredAccessToken } from '@/lib/auth/clientSession';
 import { useAuthStore } from '@/store/useAuthStore';
 
 interface CoinPack {
@@ -59,23 +61,56 @@ export default function CoinShopPage() {
   const [walletBalance, setWalletBalance] = useState<number>(0);
   const [allPacks, setAllPacks] = useState<CoinPack[]>([]);
   const [loadingPacks, setLoadingPacks] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [currency, setCurrency] = useState<'NGN' | 'USD'>('NGN');
+
+  const usdRate = Number(process.env.NEXT_PUBLIC_USD_RATE || 1600) || 1600;
+
+  const formatMoney = (amountNgn: number) => {
+    if (currency === 'USD') {
+      const usd = amountNgn / usdRate;
+      return `$${usd.toFixed(2)}`;
+    }
+    return `₦${Math.round(amountNgn).toLocaleString()}`;
+  };
 
   useEffect(() => {
     setIsMounted(true);
+    try {
+      const saved = window.localStorage.getItem('examspro_shop_currency');
+      if (saved === 'USD' || saved === 'NGN') setCurrency(saved);
+    } catch {}
     fetchCoinPacks();
     if (user) {
       api.get('/user/dashboard').then(res => setWalletBalance(res.data.user?.walletBalance || 0)).catch(() => {});
     }
   }, [user]);
 
-  const fetchCoinPacks = async () => {
+  const handleCurrencyChange = (next: 'NGN' | 'USD') => {
+    setCurrency(next);
     try {
-      const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
-      const EXAMS_API = process.env.NEXT_PUBLIC_EXAMS_API || '';
-      
-      const [plansRes, packsRes] = await Promise.all([
+      window.localStorage.setItem('examspro_shop_currency', next);
+    } catch {}
+  };
+
+  const fetchCoinPacks = async () => {
+    setLoadingPacks(true);
+    setLoadError(null);
+    try {
+      const USERS_API = getUsersApiBase();
+      const EXAMS_API = (
+        process.env.NEXT_PUBLIC_EXAMS_API ||
+        (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/?$/, '') ||
+        'https://resultspro-service-examspro.onrender.com'
+      ).replace(/\/+$/, '');
+
+      const [plansRes, packsAxiosRes] = await Promise.all([
         fetch(`${USERS_API}/api/v1/billing/plans`).catch(() => null),
-        fetch(`${EXAMS_API}/api/payment/packs`).catch(() => null)
+        api.get('/payment/packs').catch(async () => {
+          const r = await fetch(`${EXAMS_API}/api/payment/packs`);
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return { data: await r.json() };
+        }).catch(() => null),
       ]);
 
       let combined: CoinPack[] = [];
@@ -105,28 +140,30 @@ export default function CoinShopPage() {
       }
 
       // 2. Process Coin Packs from EXAMS_API
-      if (packsRes && packsRes.ok) {
-        const packsRaw = await packsRes.json();
-        if (Array.isArray(packsRaw)) {
-          const mappedPacks = packsRaw.map((p: any) => ({
-            id: p.id,
-            name: p.name,
-            coins: p.coins,
-            price: p.price || 0,
-            type: p.type || 'COIN',
-            popular: p.popular,
-            color: p.color || 'blue',
-            discount: p.discount,
-            bonus: p.bonus,
-            description: p.description
-          }));
-          combined = [...combined, ...mappedPacks];
-        }
+      const packsRaw = packsAxiosRes?.data;
+      if (Array.isArray(packsRaw)) {
+        const mappedPacks = packsRaw.map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          coins: p.coins,
+          price: p.price || 0,
+          type: p.type || 'COIN',
+          popular: p.popular,
+          color: p.color || 'blue',
+          discount: p.discount,
+          bonus: p.bonus,
+          description: p.description
+        }));
+        combined = [...combined, ...mappedPacks];
       }
 
+      if (combined.length === 0) {
+        setLoadError('Unable to load shop packs right now. Please try again.');
+      }
       setAllPacks(combined);
     } catch (err) {
       console.error('Failed to fetch store packs:', err);
+      setLoadError('Unable to load shop packs right now. Please try again.');
       setAllPacks([]);
     } finally {
       setLoadingPacks(false);
@@ -151,27 +188,27 @@ export default function CoinShopPage() {
     
     setLoadingPack(packId);
     try {
-      const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
-      const EXAMS_API = process.env.NEXT_PUBLIC_EXAMS_API || '';
-      const token = Cookies.get('token');
+      const USERS_API = getUsersApiBase();
+      const token = Cookies.get('token') || getStoredAccessToken();
 
       // Determine if pack is COIN or PLAN
       const pack = allPacks.find(p => p.id === packId);
       const isCoin = pack?.type === 'COIN';
 
-      const idempotencyKey = `examspro_${packId}_${payWithWallet ? 'wallet' : 'card'}_${Math.floor(Date.now() / 60000)}`;
+      const idempotencyKey = `examspro_${packId}_${currency}_${payWithWallet ? 'wallet' : 'card'}_${Math.floor(Date.now() / 60000)}`;
 
       let res = await fetch(`${USERS_API}/api/v1/checkout/sessions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           app_module: 'examspro',
           payment_type: isCoin ? 'pack_entitlement' : 'subscription',
           resource_id: packId,
           billing_cycle: isCoin ? 'once' : 'monthly',
+          currency,
           callback_url: window.location.origin + '/shop/verify',
           pay_with_wallet: payWithWallet,
           idempotency_key: idempotencyKey
@@ -179,19 +216,13 @@ export default function CoinShopPage() {
       });
 
       if (res.status === 404) {
-        res = await fetch(`${USERS_API}/api/v1/billing/initialize`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            packId,
-            callbackUrl: window.location.origin + '/shop/verify',
-            type: isCoin ? 'COIN' : 'PLAN',
-            payWithWallet
-          })
+        const fallback = await api.post('/payment/initialize', {
+          packId,
+          callbackUrl: window.location.origin + '/shop/verify',
         });
+        const fData = fallback.data;
+        window.location.href = fData.checkout_url || fData.authorization_url;
+        return;
       }
 
       const data = await res.json();
@@ -228,6 +259,22 @@ export default function CoinShopPage() {
               Fuel your study journey. Get access plans, coins for AI deep-dives, 
               battle stakes, and premium content.
             </p>
+            <div className="mt-5 inline-flex items-center gap-1 rounded-2xl bg-white border border-gray-200 p-1 shadow-sm">
+              <button
+                type="button"
+                onClick={() => handleCurrencyChange('NGN')}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-colors ${currency === 'NGN' ? 'bg-navy text-white' : 'text-gray-600 hover:text-navy'}`}
+              >
+                NGN (₦)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCurrencyChange('USD')}
+                className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-colors ${currency === 'USD' ? 'bg-navy text-white' : 'text-gray-600 hover:text-navy'}`}
+              >
+                USD ($)
+              </button>
+            </div>
           </div>
           
           {isMounted && user && (
@@ -276,7 +323,7 @@ export default function CoinShopPage() {
               </div>
               <div className="text-center md:text-right">
                 <div className="text-3xl font-display font-black text-navy mb-1">
-                  ₦{calculateFinalTotal(premiumPack.price).toLocaleString()}
+                  {formatMoney(calculateFinalTotal(premiumPack.price))}
                   <span className="text-sm text-gray-500 font-bold italic">/mo</span>
                 </div>
                 <div className="text-[10px] text-gray-500 mb-4 italic flex items-center justify-center md:justify-end gap-1">
@@ -348,7 +395,7 @@ export default function CoinShopPage() {
                     <div className="flex flex-col items-center gap-1.5 mb-8">
                       <div className="flex items-center gap-1 text-[10px] text-gray-500 font-medium">
                         <Info className="w-3 h-3" stroke={3} />
-                        <span>₦{pack.price.toLocaleString()} + VAT & Fees</span>
+                        <span>{formatMoney(pack.price)} + VAT & Fees</span>
                       </div>
                     </div>
                     
@@ -361,7 +408,7 @@ export default function CoinShopPage() {
                         {loadingPack === pack.id ? (
                           <Loader2 className="w-5 h-5 animate-spin" />
                         ) : (
-                          `Buy ₦${finalPrice.toLocaleString()}`
+                          `Buy ${formatMoney(finalPrice)}`
                         )}
                       </Button>
                     </div>
@@ -378,6 +425,13 @@ export default function CoinShopPage() {
           <div className="flex flex-col items-center justify-center py-24 gap-4">
             <Loader2 className="w-12 h-12 text-red-600 animate-spin" />
             <p className="text-gray-600 font-bold">Loading Shop...</p>
+          </div>
+        ) : loadError && coinPacks.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 px-6 mb-16 rounded-[32px] bg-white border border-gray-200 text-center gap-4">
+            <p className="text-gray-700 font-semibold">{loadError}</p>
+            <Button onClick={fetchCoinPacks} variant="outline" className="rounded-xl">
+              Retry
+            </Button>
           </div>
         ) : (
           <>
@@ -425,7 +479,7 @@ export default function CoinShopPage() {
                   <div className="flex flex-col items-center gap-1.5 mb-8">
                     <div className="flex items-center gap-1 text-[10px] text-gray-500 font-medium">
                       <Info className="w-3 h-3" stroke={3} />
-                      <span>₦{pack.price.toLocaleString()} + VAT & Fees</span>
+                      <span>{formatMoney(pack.price)} + VAT & Fees</span>
                     </div>
                   </div>
                   
@@ -438,7 +492,7 @@ export default function CoinShopPage() {
                       {loadingPack === pack.id ? (
                         <Loader2 className="w-5 h-5 animate-spin" />
                       ) : (
-                        `Buy ₦${finalPrice.toLocaleString()}`
+                        `Buy ${formatMoney(finalPrice)}`
                       )}
                     </Button>
                   </div>

@@ -201,11 +201,19 @@ func (c *PaystackClient) VerifyWebhookSignature(payload []byte, signature string
 
 // InitializeTransaction starts a Paystack transaction
 func (c *PaystackClient) InitializeTransaction(amount int, email, reference, subaccount, callbackURL string, forceCard bool, meta map[string]interface{}) (string, string, string, error) {
+	return c.InitializeTransactionWithCurrency(amount, "", email, reference, subaccount, callbackURL, forceCard, meta)
+}
+
+func (c *PaystackClient) InitializeTransactionWithCurrency(amount int, currency, email, reference, subaccount, callbackURL string, forceCard bool, meta map[string]interface{}) (string, string, string, error) {
 	payload := map[string]interface{}{
 		"amount":       amount,
 		"email":        email,
 		"reference":    reference,
 		"callback_url": callbackURL,
+	}
+
+	if cur := strings.ToUpper(strings.TrimSpace(currency)); cur != "" {
+		payload["currency"] = cur
 	}
 
 	if forceCard {

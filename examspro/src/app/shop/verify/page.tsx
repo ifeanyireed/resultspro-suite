@@ -6,6 +6,8 @@ import Cookies from 'js-cookie';
 import { IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconLoader2 as Loader2, IconArrowRight as ArrowRight, IconShieldCheck as ShieldCheck, IconCoins as Coins } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
+import { getUsersApiBase } from '@/lib/auth/jwt';
+import { getStoredAccessToken } from '@/lib/auth/clientSession';
 import { useAuthStore } from '@/store/useAuthStore';
 import Navbar from '@/components/Navbar';
 import { MotionRise } from '@/components/ScrollRiseProvider';
@@ -28,8 +30,8 @@ function VerifyContent() {
 
     const verify = async () => {
       try {
-        const USERS_API = process.env.NEXT_PUBLIC_USERS_API || '';
-        const token = Cookies.get('token');
+        const USERS_API = getUsersApiBase();
+        const token = Cookies.get('token') || getStoredAccessToken();
         if (USERS_API && token) {
           const centralRes = await fetch(`${USERS_API}/api/v1/checkout/sessions/${encodeURIComponent(reference)}/verify`, {
             method: 'POST',

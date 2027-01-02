@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,6 +32,7 @@ type CheckoutSessionInput struct {
 	IdempotencyKey string  `json:"idempotency_key"`
 	ForceCard      bool    `json:"force_card"`
 	PayWithWallet  bool    `json:"pay_with_wallet"`
+	Currency       string  `json:"currency"` // NGN (default) | USD
 	AmountNaira    float64 `json:"amount"` // Optional fallback ONLY for tenant-scoped fee/booking/cohort items
 	Units          int     `json:"units"`  // Voice minutes or AI credit units
 }
@@ -532,10 +535,44 @@ func HandleCreateCheckoutSession(w http.ResponseWriter, r *http.Request) {
 
 	var metaMap map[string]interface{}
 	_ = json.Unmarshal(metaBytes, &metaMap)
+	if metaMap == nil {
+		metaMap = map[string]interface{}{}
+	}
+
+	requestedCurrency := strings.ToUpper(strings.TrimSpace(input.Currency))
+	if requestedCurrency != "USD" {
+		requestedCurrency = "NGN"
+	}
+	metaMap["requested_currency"] = requestedCurrency
+
+	chargeAmount := int(breakdown.TotalAmountKobo)
+	chargeCurrency := "NGN"
+	if requestedCurrency == "USD" && strings.EqualFold(strings.TrimSpace(os.Getenv("PAYSTACK_ALLOW_USD")), "true") {
+		usdRate := 1600.0
+		if rawRate := strings.TrimSpace(os.Getenv("USD_NGN_RATE")); rawRate != "" {
+			if parsed, err := strconv.ParseFloat(rawRate, 64); err == nil && parsed > 0 {
+				usdRate = parsed
+			}
+		}
+		totalNaira := float64(breakdown.TotalAmountKobo) / 100.0
+		usdCents := int(math.Ceil((totalNaira / usdRate) * 100.0))
+		if usdCents < 100 {
+			usdCents = 100
+		}
+		chargeAmount = usdCents
+		chargeCurrency = "USD"
+		if intent.Currency != "USD" {
+			intent.Currency = "USD"
+			if db.GormDB != nil {
+				_ = db.GormDB.Model(&intent).Update("currency", "USD").Error
+			}
+		}
+	}
 
 	paystack := services.NewPaystackClient(resolved.SecretKey)
-	authURL, accessCode, psRef, err := paystack.InitializeTransaction(
-		int(breakdown.TotalAmountKobo),
+	authURL, accessCode, psRef, err := paystack.InitializeTransactionWithCurrency(
+		chargeAmount,
+		chargeCurrency,
 		payerEmail,
 		reference,
 		resolved.SubaccountCode,
@@ -564,6 +601,7 @@ func HandleCreateCheckoutSession(w http.ResponseWriter, r *http.Request) {
 		"authorization_url": authURL,
 		"access_code":       accessCode,
 		"settlement_mode":   resolved.SettlementMode,
+		"currency":          chargeCurrency,
 		"breakdown":         breakdown,
 	})
 }
